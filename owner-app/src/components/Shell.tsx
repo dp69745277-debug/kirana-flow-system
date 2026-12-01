@@ -5,6 +5,7 @@ import {
   LayoutDashboard, Package, ShoppingCart, Users, Calculator,
   Truck, Skull, BarChart3, UserCog, Store as StoreIcon,
   IndianRupee, Menu, X, LogOut, Copy, Check, Inbox, QrCode, Navigation,
+  Warehouse, Handshake,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useBrand } from '@/context/BrandContext';
@@ -19,10 +20,10 @@ import { AiMascotHelper } from '@/components/AiMascotHelper';
 import { t as legacyT } from '@/lib/i18n';
 import { formatINR } from '@/lib/format';
 import { playClick } from '@/lib/sound';
-import type { PriceAlert, InventoryItem, ModuleKey } from '@/lib/types';
+import type { PriceAlert, InventoryItem, ModuleKey, StoreType } from '@/lib/types';
 
 export type PageKey =
-  | 'dashboard' | 'inventory' | 'orders' | 'dispatches' | 'customers' | 'hisaab'
+  | 'dashboard' | 'inventory' | 'orders' | 'mandi' | 'buyers' | 'dispatches' | 'customers' | 'hisaab'
   | 'agencies' | 'deadstock' | 'reports' | 'staff' | 'profile';
 
 interface NavItem {
@@ -33,14 +34,17 @@ interface NavItem {
   wholesaleOnly?: boolean;
   ownerOnly?: boolean;
   moduleKey?: ModuleKey;
+  allowedTypes?: StoreType[];
 }
 
 const NAV: NavItem[] = [
   { key: 'dashboard', labelKey: 'dashboard', dictKey: 'nav.dashboard', icon: <LayoutDashboard size={20} /> },
   { key: 'inventory', labelKey: 'inventory', dictKey: 'nav.inventory', icon: <Package size={20} />, moduleKey: 'godown' },
   { key: 'orders', labelKey: 'orders', dictKey: 'nav.orders', icon: <ShoppingCart size={20} />, wholesaleOnly: true },
-  { key: 'dispatches', labelKey: 'dispatches', dictKey: 'nav.dispatches', icon: <Navigation size={20} />, moduleKey: 'truck_dispatch' },
-  { key: 'customers', labelKey: 'customers', dictKey: 'nav.customers', icon: <Users size={20} />, wholesaleOnly: true, moduleKey: 'khata' },
+  { key: 'mandi', labelKey: 'mandi', dictKey: 'nav.mandi', icon: <Warehouse size={20} />, allowedTypes: ['wholesale', 'mix'] },
+  { key: 'buyers', labelKey: 'buyers', dictKey: 'nav.buyers', icon: <Handshake size={20} />, allowedTypes: ['mandi'] },
+  { key: 'dispatches', labelKey: 'dispatches', dictKey: 'nav.dispatches', icon: <Navigation size={20} />, moduleKey: 'truck_dispatch', allowedTypes: ['mandi'] },
+  { key: 'customers', labelKey: 'customers', dictKey: 'nav.customers', icon: <Users size={20} />, moduleKey: 'khata' },
   { key: 'hisaab', labelKey: 'hisaab', dictKey: 'nav.hisaab', icon: <Calculator size={20} />, ownerOnly: true },
   { key: 'agencies', labelKey: 'agencies', dictKey: 'nav.agencies', icon: <Truck size={20} /> },
   { key: 'deadstock', labelKey: 'deadStock', dictKey: 'nav.deadstock', icon: <Skull size={20} />, moduleKey: 'godown' },
@@ -49,7 +53,7 @@ const NAV: NavItem[] = [
   { key: 'profile', labelKey: 'profile', dictKey: 'nav.profile', icon: <StoreIcon size={20} /> },
 ];
 
-const MOBILE_PRIORITY: PageKey[] = ['dashboard', 'orders', 'dispatches', 'inventory', 'customers', 'hisaab'];
+const MOBILE_PRIORITY: PageKey[] = ['dashboard', 'orders', 'mandi', 'dispatches', 'inventory', 'customers', 'hisaab'];
 
 export default function Shell({ page, setPage, children }: { page: PageKey; setPage: (p: PageKey) => void; children: ReactNode }) {
   const { store, user, lang, signOut, hasFeature, isOwner, isModuleEnabled } = useApp();
@@ -105,6 +109,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   if (!store || !user) return null;
 
   const visibleNav = NAV.filter((n) => {
+    if (n.allowedTypes && !n.allowedTypes.includes(store.store_type)) return false;
     if (n.wholesaleOnly && !(store.store_type !== 'retail' && hasFeature('wholesale_module'))) return false;
     if (n.ownerOnly && !isOwner) return false;
     if (n.moduleKey && !isModuleEnabled(n.moduleKey)) return false;
@@ -196,7 +201,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
           <button
             type="button"
             onClick={() => setPedhiCardOpen(true)}
-            title={t('pedhi.cardTitle')}
+            title={store.store_type === 'mandi' ? t('pedhi.cardTitle') : t('shop.cardTitle')}
             className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-300 tactile-btn"
           >
             <QrCode size={15} /> Card

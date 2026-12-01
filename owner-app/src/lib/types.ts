@@ -23,18 +23,40 @@ export const DEFAULT_ENABLED_MODULES: EnabledModules = {
   billing: true,
   khata: true,
   godown: true,
-  truck_dispatch: true,
+  truck_dispatch: false,
   customer_catalog: true,
   voice_order: true,
 };
 
-export function normalizeEnabledModules(raw?: Partial<EnabledModules> | Record<string, unknown> | null): EnabledModules {
+export function defaultModulesForStoreType(storeType?: StoreType | null): EnabledModules {
+  const isMandi = storeType === 'mandi';
+  const isRetail = storeType === 'retail';
+  return {
+    billing: true,
+    khata: true,
+    godown: true,
+    truck_dispatch: isMandi,
+    customer_catalog: !isRetail,
+    voice_order: true,
+  };
+}
+
+export function normalizeEnabledModules(
+  raw?: Partial<EnabledModules> | Record<string, unknown> | null,
+  storeType?: StoreType | null
+): EnabledModules {
   const input = raw && typeof raw === 'object' ? raw : {};
+  const isMandi = storeType === 'mandi';
   return {
     billing: input.billing !== false,
     khata: input.khata !== false,
     godown: input.godown !== false,
-    truck_dispatch: input.truck_dispatch !== false,
+    truck_dispatch:
+      storeType !== undefined && storeType !== null
+        ? isMandi
+          ? input.truck_dispatch !== false
+          : false
+        : input.truck_dispatch !== false,
     customer_catalog: input.customer_catalog !== false,
     voice_order: input.voice_order !== false,
   };
@@ -425,4 +447,53 @@ export interface AppNotification {
   entity_id: string | null;
   is_read: boolean;
   created_at: string;
+}
+
+export type ConnectionStatus = 'pending' | 'approved' | 'rejected';
+
+export interface ConnectedStoreSummary {
+  id: string;
+  store_code: string;
+  shop_name: string;
+  owner_name: string;
+  store_type: StoreType;
+  phone: string;
+  whatsapp_number: string | null;
+  address: string | null;
+  market_yard?: string | null;
+  gala_number?: string | null;
+  city: string | null;
+  state: string | null;
+  maps_url: string | null;
+  upi_id?: string | null;
+  gstin?: string | null;
+  photo_url: string | null;
+  enabled_modules?: EnabledModules;
+}
+
+export interface StoreConnection {
+  id: string;
+  mandi_store_id: string;
+  buyer_store_id: string;
+  initiated_by: 'mandi' | 'buyer';
+  status: ConnectionStatus;
+  created_at: string;
+  updated_at?: string;
+  mandi_store?: ConnectedStoreSummary;
+  buyer_store?: ConnectedStoreSummary;
+}
+
+export interface B2BMandiOrder extends Order {
+  items?: OrderItem[];
+}
+
+export interface BuyerMandiWorkspace {
+  mandi_store: ConnectedStoreSummary;
+  customer_account: WholesaleCustomer;
+  categories: Category[];
+  items: InventoryItem[];
+  orders: B2BMandiOrder[];
+  dispatches: TruckDispatch[];
+  cash_handovers: CashHandover[];
+  khata_transactions: KhataTransaction[];
 }

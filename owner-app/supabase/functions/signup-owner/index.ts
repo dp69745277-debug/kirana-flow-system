@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
     const address = (body.address ?? "").toString().trim() || null;
     const rawType = (body.storeType ?? "").toString().trim().toLowerCase();
     const storeType = ["retail", "wholesale", "mix", "mandi"].includes(rawType) ? rawType : "retail";
-    const enabledModules = normalizeModules(body.enabledModules);
+    const enabledModules = normalizeModules(body.enabledModules, storeType);
     const language = ["en", "mr", "hi", "hinglish"].includes(String(body.language ?? "")) ? String(body.language) : "en";
     const marketYard = (body.marketYard ?? "").toString().trim() || null;
     const galaNumber = (body.galaNumber ?? "").toString().trim() || null;
@@ -153,24 +153,34 @@ Deno.serve(async (req: Request) => {
   }
 });
 
-const DEFAULT_MODULES = {
-  billing: true,
-  khata: true,
-  godown: true,
-  truck_dispatch: true,
-  customer_catalog: true,
-  voice_order: true,
-};
+function defaultModulesForStoreType(storeType: string): Record<string, boolean> {
+  const isMandi = storeType === "mandi";
+  return {
+    billing: true,
+    khata: true,
+    godown: true,
+    truck_dispatch: isMandi,
+    customer_catalog: storeType !== "retail",
+    voice_order: true,
+  };
+}
 
-function normalizeModules(raw: unknown): Record<string, boolean> {
+function normalizeModules(raw: unknown, storeType = "retail"): Record<string, boolean> {
+  const defaults = defaultModulesForStoreType(storeType);
   const input = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   return {
-    billing: input.billing !== false,
-    khata: input.khata !== false,
-    godown: input.godown !== false,
-    truck_dispatch: input.truck_dispatch !== false,
-    customer_catalog: input.customer_catalog !== false,
-    voice_order: input.voice_order !== false,
+    billing: typeof input.billing === "boolean" ? input.billing : defaults.billing,
+    khata: typeof input.khata === "boolean" ? input.khata : defaults.khata,
+    godown: typeof input.godown === "boolean" ? input.godown : defaults.godown,
+    truck_dispatch:
+      storeType === "mandi"
+        ? typeof input.truck_dispatch === "boolean"
+          ? input.truck_dispatch
+          : true
+        : false,
+    customer_catalog:
+      typeof input.customer_catalog === "boolean" ? input.customer_catalog : defaults.customer_catalog,
+    voice_order: typeof input.voice_order === "boolean" ? input.voice_order : defaults.voice_order,
   };
 }
 
@@ -229,7 +239,7 @@ async function continueSignup(
         address: opts.address,
         store_type: storeType,
         feature_flags: featureFlags,
-        enabled_modules: opts.enabledModules ?? DEFAULT_MODULES,
+        enabled_modules: opts.enabledModules ?? defaultModulesForStoreType(storeType),
         language: opts.language ?? "en",
         market_yard: opts.marketYard,
         gala_number: opts.galaNumber,
@@ -342,7 +352,7 @@ async function handlePatch(req: Request): Promise<Response> {
       updatePayload.feature_flags = buildFeatureFlags(storeType);
     }
     if (body.enabledModules) {
-      updatePayload.enabled_modules = normalizeModules(body.enabledModules);
+      updatePayload.enabled_modules = normalizeModules(body.enabledModules, storeType ?? "mandi");
     }
     const { error: updErr } = await admin
       .from("stores")

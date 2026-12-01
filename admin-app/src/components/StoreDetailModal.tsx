@@ -111,7 +111,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
 
       const f = store.feature_flags || {};
       setFlags(f);
-      setEnabledModules(normalizeEnabledModules(store.enabled_modules));
+      setEnabledModules(normalizeEnabledModules(store.enabled_modules, store.store_type));
       setMaxStaff(Number(f.max_staff_limit) || 5);
       setMaxCustomers(Number(f.max_customers_limit) || 100);
 
@@ -234,7 +234,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
         custom_plan_price: Number(customPrice),
         billing_cycle: billingCycle,
         feature_flags: updatedFeatureFlags,
-        enabled_modules: enabledModules,
+        enabled_modules: normalizeEnabledModules(enabledModules, storeType),
         shop_name: shopName.trim(),
         owner_name: ownerName.trim(),
         phone: phone.trim(),
@@ -562,7 +562,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                   Disable unused modules for this store (e.g. turn Billing OFF if merchant uses Tally/Busy).
                 </p>
               </div>
-              <AdminModuleToggles modules={enabledModules} onChange={setEnabledModules} />
+              <AdminModuleToggles modules={enabledModules} onChange={setEnabledModules} storeType={storeType} />
             </div>
 
             {/* Numeric limits */}
@@ -615,7 +615,14 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                 <Label required>Store Type</Label>
                 <Select
                   value={storeType}
-                  onChange={(e) => setStoreType(e.target.value as StoreType)}
+                  onChange={(e) => {
+                    const nextType = e.target.value as StoreType;
+                    setStoreType(nextType);
+                    setEnabledModules((prev) => ({
+                      ...prev,
+                      truck_dispatch: nextType === 'mandi',
+                    }));
+                  }}
                 >
                   <option value="retail">Retail</option>
                   <option value="wholesale">Wholesale</option>

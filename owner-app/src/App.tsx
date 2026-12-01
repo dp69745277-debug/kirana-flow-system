@@ -11,6 +11,8 @@ import Dashboard from '@/screens/Dashboard';
 import StaffDashboard from '@/screens/StaffDashboard';
 import Inventory from '@/screens/Inventory';
 import Orders from '@/screens/Orders';
+import MandiOrdering from '@/screens/MandiOrdering';
+import ConnectedBuyers from '@/screens/ConnectedBuyers';
 import DispatchesScreen from '@/screens/Dispatches';
 import DriverLiteScreen from '@/screens/DriverLite';
 import Customers from '@/screens/Customers';
@@ -113,12 +115,16 @@ function Router() {
     );
   }
 
+  const isMandi = store.store_type === 'mandi';
+  const isBuyerType = store.store_type === 'wholesale' || store.store_type === 'mix';
   const wholesaleOk = store.store_type !== 'retail' && hasFeature('wholesale_module');
   if (page === 'orders' && (!wholesaleOk || (!isModuleEnabled('billing') && !isModuleEnabled('customer_catalog')))) setPage('dashboard');
-  if (page === 'dispatches' && !isModuleEnabled('truck_dispatch')) setPage('dashboard');
+  if (page === 'mandi' && !isBuyerType) setPage('dashboard');
+  if (page === 'buyers' && !isMandi) setPage('dashboard');
+  if (page === 'dispatches' && (!isMandi || !isModuleEnabled('truck_dispatch'))) setPage('dashboard');
   if (page === 'inventory' && !isModuleEnabled('godown')) setPage('dashboard');
   if (page === 'deadstock' && !isModuleEnabled('godown')) setPage('dashboard');
-  if (page === 'customers' && (!wholesaleOk || !isModuleEnabled('khata'))) setPage('dashboard');
+  if (page === 'customers' && !isModuleEnabled('khata')) setPage('dashboard');
   if (page === 'staff' && !isOwner) setPage('dashboard');
   if (page === 'hisaab' && (!isOwner || (!isModuleEnabled('billing') && !isModuleEnabled('khata')))) setPage('dashboard');
   if (page === 'reports' && !isOwner) setPage('dashboard');
@@ -127,6 +133,8 @@ function Router() {
     dashboard: isOwner ? <Dashboard setPage={setPage} /> : <StaffDashboard setPage={setPage} />,
     inventory: <Inventory />,
     orders: <Orders />,
+    mandi: <MandiOrdering />,
+    buyers: <ConnectedBuyers />,
     dispatches: <DispatchesScreen />,
     customers: <Customers />,
     hisaab: <Hisaab />,

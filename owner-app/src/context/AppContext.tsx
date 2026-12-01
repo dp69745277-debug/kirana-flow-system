@@ -167,16 +167,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const modules = useMemo(
-    () => (store ? normalizeEnabledModules(store.enabled_modules) : DEFAULT_ENABLED_MODULES),
+    () => (store ? normalizeEnabledModules(store.enabled_modules, store.store_type) : DEFAULT_ENABLED_MODULES),
     [store]
   );
 
-  const isModuleEnabled = useCallback((key: ModuleKey) => modules[key] !== false, [modules]);
+  const isModuleEnabled = useCallback(
+    (key: ModuleKey) => {
+      if (key === 'truck_dispatch' && store?.store_type !== 'mandi') return false;
+      return modules[key] !== false;
+    },
+    [modules, store?.store_type]
+  );
 
   const updateModules = useCallback(
     async (next: EnabledModules): Promise<{ error?: string }> => {
       if (!store) return { error: 'No active store' };
-      const clean = normalizeEnabledModules(next);
+      const clean = normalizeEnabledModules(next, store.store_type);
       setStore((prev) => (prev ? { ...prev, enabled_modules: clean } : prev));
       const { error } = await supabase
         .from('stores')

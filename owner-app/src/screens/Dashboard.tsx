@@ -28,11 +28,13 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
   const [pendingOtpCount, setPendingOtpCount] = useState(0);
   const [range, setRange] = useState<7 | 30>(7);
 
+  const isMandi = store?.store_type === 'mandi';
+  const canLinkMandi = store?.store_type === 'wholesale' || store?.store_type === 'mix';
   const wholesale = store?.store_type !== 'retail';
   const showGodown = isModuleEnabled('godown');
   const showBilling = isModuleEnabled('billing') || isModuleEnabled('customer_catalog');
   const showKhata = isModuleEnabled('khata');
-  const showDispatch = isModuleEnabled('truck_dispatch');
+  const showDispatch = isMandi && isModuleEnabled('truck_dispatch');
 
   useEffect(() => {
     if (!store) return;
@@ -142,14 +144,24 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
               <Truck size={16} /> {t('cta.createDispatch')}
             </Button>
           )}
+          {isMandi && (
+            <Button variant="secondary" onClick={() => setPage('buyers')} className="min-h-[48px] px-4 font-bold tactile-btn">
+              <Users size={16} /> {t('nav.buyers')}
+            </Button>
+          )}
           {!showDispatch && showBilling && wholesale && (
             <Button onClick={() => setPage('orders')} className="min-h-[48px] px-4 bg-brand text-white font-bold shadow-sm tactile-btn">
               <ShoppingCart size={16} /> {t('nav.orders')}
             </Button>
           )}
+          {canLinkMandi && (
+            <Button variant="secondary" onClick={() => setPage('mandi')} className="min-h-[48px] px-4 font-bold tactile-btn">
+              <Truck size={16} /> {t('nav.mandi')}
+            </Button>
+          )}
         </div>
         <Button variant="secondary" onClick={() => setPage('profile')} className="min-h-[44px] text-xs">
-          {t('pedhi.cardTitle')} / Settings
+          {isMandi ? t('pedhi.cardTitle') : t('shop.cardTitle')} / {t('nav.profile')}
         </Button>
       </div>
 

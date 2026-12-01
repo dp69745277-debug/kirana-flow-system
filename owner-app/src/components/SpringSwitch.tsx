@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { Receipt, BookOpen, Warehouse, Truck, Store as StoreIcon, Mic } from 'lucide-react';
-import type { EnabledModules, ModuleKey } from '../lib/types';
+import type { EnabledModules, ModuleKey, StoreType } from '../lib/types';
 import { useLanguage } from '../context/LanguageContext';
 
 export function SpringSwitch({
@@ -47,15 +47,23 @@ const MODULE_ITEMS: { key: ModuleKey; icon: typeof Receipt }[] = [
 export function ModuleSelectorGrid({
   modules,
   onChange,
+  storeType,
 }: {
   modules: EnabledModules;
   onChange: (next: EnabledModules) => void;
+  storeType?: StoreType | null;
 }) {
   const { t } = useLanguage();
 
+  const visibleItems = MODULE_ITEMS.filter(({ key }) => {
+    if (key === 'truck_dispatch' && storeType && storeType !== 'mandi') return false;
+    if (key === 'customer_catalog' && storeType === 'retail') return false;
+    return true;
+  });
+
   return (
     <div className="space-y-2.5">
-      {MODULE_ITEMS.map(({ key, icon: Icon }) => {
+      {visibleItems.map(({ key, icon: Icon }) => {
         const enabled = modules[key];
         return (
           <div

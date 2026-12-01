@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { Receipt, BookOpen, Warehouse, Truck, Store as StoreIcon, Mic } from 'lucide-react';
-import type { EnabledModules, ModuleKey } from '../lib/types';
+import type { EnabledModules, ModuleKey, StoreType } from '../lib/types';
 
 export function SpringSwitch({
   checked,
@@ -47,14 +47,21 @@ export function AdminModuleToggles({
   modules,
   onChange,
   disabled = false,
+  storeType,
 }: {
   modules: EnabledModules;
   onChange: (next: EnabledModules) => void;
   disabled?: boolean;
+  storeType?: StoreType;
 }) {
+  const visible = ADMIN_MODULE_LABELS.filter(({ key }) => {
+    if (key === 'truck_dispatch' && storeType && storeType !== 'mandi') return false;
+    return true;
+  });
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-      {ADMIN_MODULE_LABELS.map(({ key, label, desc, icon: Icon }) => {
+      {visible.map(({ key, label, desc, icon: Icon }) => {
         const enabled = modules[key];
         return (
           <div

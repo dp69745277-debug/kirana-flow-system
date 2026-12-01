@@ -20,7 +20,13 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { ModuleSelectorGrid } from '@/components/SpringSwitch';
 import { sendOtp, verifyOtp, MODE as OTP_MODE } from '@/services/otp';
-import { DEFAULT_ENABLED_MODULES, type EnabledModules, type Store, type StoreType } from '@/lib/types';
+import {
+  DEFAULT_ENABLED_MODULES,
+  defaultModulesForStoreType,
+  type EnabledModules,
+  type Store,
+  type StoreType,
+} from '@/lib/types';
 import { seedDemoData } from '@/lib/seed';
 
 const STORE_TYPES: Array<{ value: StoreType; labelKey: string; icon: typeof StoreIcon }> = [
@@ -47,6 +53,7 @@ export default function AuthScreen({
   // Duplicate check & inline error state
   const [duplicateExists, setDuplicateExists] = useState(false);
   const [checkingDuplicate, setCheckingDuplicate] = useState(false);
+  const [checkError, setCheckError] = useState('');
   const [loginError, setLoginError] = useState('');
 
   // OTP Dev helper state
@@ -69,23 +76,34 @@ export default function AuthScreen({
     setMode(initialMode);
   }, [initialMode]);
 
-  async function runDuplicateCheck(targetPhone: string): Promise<boolean> {
+  async function runDuplicateCheck(targetPhone: string): Promise<{ exists: boolean; error?: string }> {
     const clean = targetPhone.replace(/\D/g, '');
     if (clean.length !== 10) {
       setDuplicateExists(false);
-      return false;
+      setCheckError('');
+      return { exists: false };
     }
     setCheckingDuplicate(true);
+    setCheckError('');
     try {
       const { data, error } = await supabase.rpc('check_user_exists', {
-        p_phone: clean,
         p_email: `${clean}@kirana.app`,
+        p_phone: clean,
       });
-      const exists = !error && Boolean(data);
+      if (error) {
+        const msg = error.message || 'Could not verify mobile number availability';
+        setDuplicateExists(false);
+        setCheckError(msg);
+        return { exists: false, error: msg };
+      }
+      const exists = Boolean(data);
       setDuplicateExists(exists);
-      return exists;
-    } catch {
-      return false;
+      return { exists };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to check registration status';
+      setDuplicateExists(false);
+      setCheckError(msg);
+      return { exists: false, error: msg };
     } finally {
       setCheckingDuplicate(false);
     }
@@ -98,6 +116,7 @@ export default function AuthScreen({
       void runDuplicateCheck(phone);
     } else {
       setDuplicateExists(false);
+      setCheckError('');
     }
   }, [phone, mode]);
 
@@ -111,11 +130,14 @@ export default function AuthScreen({
     if (password !== confirm) return show('Passwords do not match', true);
 
     setBusy(true);
-    const exists = await runDuplicateCheck(phone);
+    const result = await runDuplicateCheck(phone);
     setBusy(false);
 
-    if (exists) {
-      return show('This number is already registered. Please sign in instead.', true);
+    if (result.error) {
+      return show(result.error, true);
+    }
+    if (result.exists) {
+      return show('This email or mobile number is already registered.', true);
     }
 
     setMode('storeType');
@@ -123,9 +145,12 @@ export default function AuthScreen({
 
   async function handleSendOtp() {
     if (!/^\d{10}$/.test(phone)) return show('Enter a valid 10-digit mobile number', true);
-    const exists = await runDuplicateCheck(phone);
-    if (exists) {
-      return show('This number is already registered.', true);
+    const result = await runDuplicateCheck(phone);
+    if (result.error) {
+      return show(result.error, true);
+    }
+    if (result.exists) {
+      return show('This email or mobile number is already registered.', true);
     }
     const res = await sendOtp(phone, 'whatsapp');
     if (!res.sent) return show(res.message, true);
@@ -420,12 +445,13 @@ export default function AuthScreen({
                   <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">
                       <AlertTriangle size={16} className="text-amber-600 shrink-0" />
-                      <span>This number is already registered.</span>
+                      <span>This email or mobile number is already registered.</span>
                     </div>
                     <Button
                       type="button"
                       onClick={() => {
                         setDuplicateExists(false);
+                        setCheckError('');
                         setLoginError('');
                         setMode('login');
                       }}
@@ -433,6 +459,13 @@ export default function AuthScreen({
                     >
                       Sign In Instead
                     </Button>
+                  </div>
+                )}
+
+                {checkError && !duplicateExists && (
+                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                    <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+                    <span>{checkError}</span>
                   </div>
                 )}
 
@@ -509,6 +542,7 @@ export default function AuthScreen({
                       type="button"
                       onClick={() => {
                         setStoreType(st.value);
+                        setEnabledModules(defaultModulesForStoreType(st.value));
                         setMode('modules');
                       }}
                       className={`min-h-[96px] rounded-2xl border p-4 flex flex-col items-center justify-center gap-2.5 transition-all tactile-btn ${
@@ -536,7 +570,7 @@ export default function AuthScreen({
               </div>
               <p className="text-xs text-slate-500 mb-4">Step 3 of 3 — {t('modules.subtitle')}</p>
 
-              <ModuleSelectorGrid modules={enabledModules} onChange={setEnabledModules} />
+              <ModuleSelectorGrid modules={enabledModules} onChange={setEnabledModules} storeType={storeType} />
 
               <div className="mt-4 space-y-2">
                 <Button
