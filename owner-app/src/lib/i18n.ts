@@ -1,4 +1,5 @@
 import type { Lang } from './types';
+import { DICTIONARY } from './dictionaries';
 
 type Dict = Record<string, [string, string, string]>; // [en, hinglish, hi]
 
@@ -74,8 +75,11 @@ const DICT: Dict = {
 };
 
 export function t(key: string, lang: Lang): string {
+  if (lang === 'mr' && DICTIONARY.mr[`nav.${key}`]) {
+    return DICTIONARY.mr[`nav.${key}`];
+  }
   const entry = DICT[key];
-  if (!entry) return key;
+  if (!entry) return DICTIONARY[lang]?.[key] ?? key;
   const idx = lang === 'en' ? 0 : lang === 'hinglish' ? 1 : 2;
   return entry[idx] ?? entry[0];
 }

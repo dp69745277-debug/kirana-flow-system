@@ -28,7 +28,16 @@ Deno.serve(async (req: Request) => {
     const password = (body.password ?? "").toString();
     const address = (body.address ?? "").toString().trim() || null;
     const rawType = (body.storeType ?? "").toString().trim().toLowerCase();
-    const storeType = ["retail", "wholesale", "mix"].includes(rawType) ? rawType : "retail";
+    const storeType = ["retail", "wholesale", "mix", "mandi"].includes(rawType) ? rawType : "retail";
+    const enabledModules = normalizeModules(body.enabledModules);
+    const language = ["en", "mr", "hi", "hinglish"].includes(String(body.language ?? "")) ? String(body.language) : "en";
+    const marketYard = (body.marketYard ?? "").toString().trim() || null;
+    const galaNumber = (body.galaNumber ?? "").toString().trim() || null;
+    const city = (body.city ?? "").toString().trim() || null;
+    const state = (body.state ?? "").toString().trim() || null;
+    const upiId = (body.upiId ?? "").toString().trim() || null;
+    const gstin = (body.gstin ?? "").toString().trim() || null;
+    const whatsappNumber = (body.whatsappNumber ?? "").toString().trim() || phone;
 
     if (!shopName || !ownerName || !password) {
       return new Response(JSON.stringify({ error: "Missing required fields" }), {
@@ -95,7 +104,23 @@ Deno.serve(async (req: Request) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
-        return continueSignup(admin, retry.data.user!, { shopName, ownerName, phone, address, storeType, password });
+        return continueSignup(admin, retry.data.user!, {
+          shopName,
+          ownerName,
+          phone,
+          address,
+          storeType,
+          password,
+          enabledModules,
+          language,
+          marketYard,
+          galaNumber,
+          city,
+          state,
+          upiId,
+          gstin,
+          whatsappNumber,
+        });
       }
       return new Response(JSON.stringify({ error: authError.message }), {
         status: 400,
@@ -103,7 +128,23 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    return continueSignup(admin, authData.user, { shopName, ownerName, phone, address, storeType, password });
+    return continueSignup(admin, authData.user, {
+      shopName,
+      ownerName,
+      phone,
+      address,
+      storeType,
+      password,
+      enabledModules,
+      language,
+      marketYard,
+      galaNumber,
+      city,
+      state,
+      upiId,
+      gstin,
+      whatsappNumber,
+    });
   } catch (err) {
     return new Response(JSON.stringify({ error: (err as Error).message }), {
       status: 500,
@@ -112,30 +153,72 @@ Deno.serve(async (req: Request) => {
   }
 });
 
+const DEFAULT_MODULES = {
+  billing: true,
+  khata: true,
+  godown: true,
+  truck_dispatch: true,
+  customer_catalog: true,
+  voice_order: true,
+};
+
+function normalizeModules(raw: unknown): Record<string, boolean> {
+  const input = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    billing: input.billing !== false,
+    khata: input.khata !== false,
+    godown: input.godown !== false,
+    truck_dispatch: input.truck_dispatch !== false,
+    customer_catalog: input.customer_catalog !== false,
+    voice_order: input.voice_order !== false,
+  };
+}
+
+function buildFeatureFlags(storeType: string): Record<string, boolean | number> {
+  const isWholesaleCapable = storeType === "wholesale" || storeType === "mix" || storeType === "mandi";
+  return {
+    retail_module: true,
+    godown_inventory: true,
+    daily_hisaab: true,
+    agencies: true,
+    dead_stock_tracker: true,
+    reports: true,
+    staff_module: true,
+    wholesale_module: isWholesaleCapable,
+    wholesale_orders: isWholesaleCapable,
+    customer_directory: isWholesaleCapable,
+    khata_ledger: isWholesaleCapable,
+    whatsapp_reminders: isWholesaleCapable,
+    customer_app_accounts: isWholesaleCapable,
+    pdf_exports: true,
+    max_staff_limit: 10,
+  };
+}
+
 async function continueSignup(
   admin: ReturnType<typeof createClient>,
   authUser: { id: string },
-  opts: { shopName: string; ownerName: string; phone: string; address: string | null; storeType: string; password: string }
+  opts: {
+    shopName: string;
+    ownerName: string;
+    phone: string;
+    address: string | null;
+    storeType: string;
+    password: string;
+    enabledModules: Record<string, boolean>;
+    language: string;
+    marketYard: string | null;
+    galaNumber: string | null;
+    city: string | null;
+    state: string | null;
+    upiId: string | null;
+    gstin: string | null;
+    whatsappNumber: string | null;
+  }
 ): Promise<Response> {
   try {
     const storeType = opts.storeType;
-    const featureFlags: Record<string, boolean | number> = {
-      retail_module: true,
-      godown_inventory: true,
-      daily_hisaab: true,
-      agencies: true,
-      dead_stock_tracker: true,
-      reports: true,
-      staff_module: true,
-      wholesale_module: storeType === "wholesale" || storeType === "mix",
-      wholesale_orders: storeType === "wholesale" || storeType === "mix",
-      customer_directory: storeType === "wholesale" || storeType === "mix",
-      khata_ledger: storeType === "wholesale" || storeType === "mix",
-      whatsapp_reminders: storeType === "wholesale" || storeType === "mix",
-      customer_app_accounts: storeType === "wholesale" || storeType === "mix",
-      pdf_exports: true,
-      max_staff_limit: 10,
-    };
+    const featureFlags = buildFeatureFlags(storeType);
 
     const { data: store, error: storeError } = await admin
       .from("stores")
@@ -146,6 +229,15 @@ async function continueSignup(
         address: opts.address,
         store_type: storeType,
         feature_flags: featureFlags,
+        enabled_modules: opts.enabledModules ?? DEFAULT_MODULES,
+        language: opts.language ?? "en",
+        market_yard: opts.marketYard,
+        gala_number: opts.galaNumber,
+        city: opts.city,
+        state: opts.state,
+        upi_id: opts.upiId,
+        gstin: opts.gstin,
+        whatsapp_number: opts.whatsappNumber,
       })
       .select("id, store_code")
       .single();
@@ -225,9 +317,9 @@ async function handlePatch(req: Request): Promise<Response> {
     }
     const body = await req.json();
     const rawPatchType = (body.storeType ?? "").toString().trim().toLowerCase();
-    const storeType = ["retail", "wholesale", "mix"].includes(rawPatchType) ? rawPatchType : null;
-    if (!storeType) {
-      return new Response(JSON.stringify({ error: "Invalid store type" }), {
+    const storeType = ["retail", "wholesale", "mix", "mandi"].includes(rawPatchType) ? rawPatchType : null;
+    if (!storeType && !body.enabledModules) {
+      return new Response(JSON.stringify({ error: "Invalid store update payload" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -244,26 +336,17 @@ async function handlePatch(req: Request): Promise<Response> {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const featureFlags: Record<string, boolean | number> = {
-      retail_module: true,
-      godown_inventory: true,
-      daily_hisaab: true,
-      agencies: true,
-      dead_stock_tracker: true,
-      reports: true,
-      staff_module: true,
-      wholesale_module: storeType === "wholesale" || storeType === "mix",
-      wholesale_orders: storeType === "wholesale" || storeType === "mix",
-      customer_directory: storeType === "wholesale" || storeType === "mix",
-      khata_ledger: storeType === "wholesale" || storeType === "mix",
-      whatsapp_reminders: storeType === "wholesale" || storeType === "mix",
-      customer_app_accounts: storeType === "wholesale" || storeType === "mix",
-      pdf_exports: true,
-      max_staff_limit: 10,
-    };
+    const updatePayload: Record<string, unknown> = {};
+    if (storeType) {
+      updatePayload.store_type = storeType;
+      updatePayload.feature_flags = buildFeatureFlags(storeType);
+    }
+    if (body.enabledModules) {
+      updatePayload.enabled_modules = normalizeModules(body.enabledModules);
+    }
     const { error: updErr } = await admin
       .from("stores")
-      .update({ store_type: storeType, feature_flags: featureFlags })
+      .update(updatePayload)
       .eq("id", ownerRow.store_id);
     if (updErr) {
       return new Response(JSON.stringify({ error: updErr.message }), {

@@ -1,7 +1,57 @@
-export type StoreType = 'retail' | 'wholesale' | 'mix';
-export type Lang = 'en' | 'hinglish' | 'hi';
+export type StoreType = 'retail' | 'wholesale' | 'mix' | 'mandi';
+export type Lang = 'en' | 'mr' | 'hi' | 'hinglish';
 export type OrderStatus = 'placed' | 'seen' | 'packed' | 'out_for_delivery' | 'ready_for_pickup' | 'delivered' | 'cancelled';
 export type FulfillmentType = 'delivery' | 'pickup';
+
+export type ModuleKey =
+  | 'billing'
+  | 'khata'
+  | 'godown'
+  | 'truck_dispatch'
+  | 'customer_catalog'
+  | 'voice_order';
+
+export interface EnabledModules {
+  billing: boolean;
+  khata: boolean;
+  godown: boolean;
+  truck_dispatch: boolean;
+  customer_catalog: boolean;
+  voice_order: boolean;
+}
+
+export const DEFAULT_ENABLED_MODULES: EnabledModules = {
+  billing: true,
+  khata: true,
+  godown: true,
+  truck_dispatch: true,
+  customer_catalog: true,
+  voice_order: true,
+};
+
+export function normalizeEnabledModules(raw?: Partial<EnabledModules> | Record<string, unknown> | null): EnabledModules {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  return {
+    billing: input.billing !== false,
+    khata: input.khata !== false,
+    godown: input.godown !== false,
+    truck_dispatch: input.truck_dispatch !== false,
+    customer_catalog: input.customer_catalog !== false,
+    voice_order: input.voice_order !== false,
+  };
+}
+
+export interface PlatformBranding {
+  id: string | null;
+  app_name: string;
+  tagline: string;
+  logo_url: string | null;
+  primary_color: string;
+  accent_color: string;
+  support_whatsapp: string | null;
+  support_phone?: string | null;
+  updated_at?: string;
+}
 
 export interface Store {
   id: string;
@@ -15,6 +65,14 @@ export interface Store {
   store_type: StoreType;
   is_active: boolean;
   feature_flags: Record<string, boolean | number | undefined>;
+  enabled_modules?: EnabledModules;
+  photo_url?: string | null;
+  market_yard?: string | null;
+  gala_number?: string | null;
+  city?: string | null;
+  state?: string | null;
+  maps_url?: string | null;
+  whatsapp_number?: string | null;
   dead_stock_days: number;
   language: Lang;
   created_at: string;
@@ -38,6 +96,7 @@ export interface WholesaleCustomer {
   password_digest: string | null;
   credit_limit: number;
   current_khata_balance: number;
+  preferred_language?: Lang;
   is_active: boolean;
   created_at: string;
 }
@@ -166,4 +225,59 @@ export interface PaymentTransaction {
   raw_response: Record<string, unknown>;
   created_at: string;
   verified_at: string | null;
+}
+
+export type DispatchStatus = 'packed' | 'loaded' | 'on_the_way' | 'delivered';
+
+export interface TruckDispatch {
+  id: string;
+  store_id: string;
+  order_id: string | null;
+  order_number?: string | null;
+  customer_id?: string | null;
+  customer_name: string;
+  customer_phone: string | null;
+  driver_name: string;
+  driver_phone: string | null;
+  vehicle_number?: string | null;
+  bora_count: number;
+  weight_kg: number;
+  bhada_per_bora: number;
+  total_bhada: number;
+  load_photo_url: string | null;
+  status: DispatchStatus;
+  live_location_url: string | null;
+  loaded_at?: string | null;
+  dispatched_at?: string | null;
+  delivered_at?: string | null;
+  created_at: string;
+}
+
+export type CashHandoverStatus = 'given_to_driver' | 'received_by_owner' | 'disputed';
+
+export interface CashHandover {
+  id: string;
+  store_id: string;
+  dispatch_id: string | null;
+  customer_id: string;
+  driver_name: string;
+  amount: number;
+  otp_code: string;
+  status: CashHandoverStatus;
+  notes?: string | null;
+  confirmed_at: string | null;
+  created_at: string;
+}
+
+export interface AppNotification {
+  id: string;
+  store_id: string | null;
+  customer_id: string | null;
+  recipient_role: 'owner' | 'staff' | 'customer' | 'admin';
+  title: string;
+  body: string;
+  type: string;
+  entity_id: string | null;
+  is_read: boolean;
+  created_at: string;
 }

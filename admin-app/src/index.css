@@ -51,6 +51,40 @@
   animation: slideUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+:root {
+  --brand-primary: #0F766E;
+  --brand-accent: #D97706;
+  --brand-primary-rgb: 15 118 110;
+  --brand-accent-rgb: 217 119 6;
+}
+
+body {
+  background-color: #FAF9F6;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+html.dark body {
+  background-color: #090d16;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 9999; animation: vt-circle-expand 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes vt-circle-expand {
+  from { clip-path: circle(0px at var(--vt-x, 50vw) var(--vt-y, 28px)); }
+  to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50vw) var(--vt-y, 28px)); }
+}
+
+.safe-top { padding-top: max(0.5rem, env(safe-area-inset-top, 0px)); }
+.safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px)); }
+.bg-brand { background-color: var(--brand-primary) !important; }
+.text-brand { color: var(--brand-primary) !important; }
+.tactile-btn:active:not(:disabled) { transform: scale(0.97); }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

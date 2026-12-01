@@ -1,4 +1,4 @@
-export type StoreType = 'retail' | 'wholesale' | 'mix';
+export type StoreType = 'retail' | 'wholesale' | 'mix' | 'mandi';
 export type PlanName = 'trial' | 'basic' | 'pro' | 'enterprise';
 export type SubscriptionStatus = 'trial' | 'active' | 'expired' | 'suspended';
 export type BillingCycle = 'monthly' | 'quarterly' | 'yearly';
@@ -6,6 +6,49 @@ export type PaymentStatus = 'pending' | 'success' | 'failed';
 export type AdminRole = 'super_admin' | 'admin' | 'support';
 export type GatewayProvider = 'manual_upi' | 'custom_upi' | 'razorpay';
 export type GatewayMode = 'test' | 'live';
+export type Lang = 'en' | 'mr' | 'hi' | 'hinglish';
+
+export interface EnabledModules {
+  billing: boolean;
+  khata: boolean;
+  godown: boolean;
+  truck_dispatch: boolean;
+  customer_catalog: boolean;
+  voice_order: boolean;
+}
+
+export const DEFAULT_ENABLED_MODULES: EnabledModules = {
+  billing: true,
+  khata: true,
+  godown: true,
+  truck_dispatch: true,
+  customer_catalog: true,
+  voice_order: true,
+};
+
+export function normalizeEnabledModules(raw?: Partial<EnabledModules> | Record<string, unknown> | null): EnabledModules {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  return {
+    billing: input.billing !== false,
+    khata: input.khata !== false,
+    godown: input.godown !== false,
+    truck_dispatch: input.truck_dispatch !== false,
+    customer_catalog: input.customer_catalog !== false,
+    voice_order: input.voice_order !== false,
+  };
+}
+
+export interface PlatformBranding {
+  id: string | null;
+  app_name: string;
+  tagline: string;
+  logo_url: string | null;
+  primary_color: string;
+  accent_color: string;
+  support_whatsapp: string | null;
+  support_phone?: string | null;
+  updated_at?: string;
+}
 
 export interface FeatureFlags {
   retail_module?: boolean;
@@ -41,6 +84,14 @@ export interface Store {
   store_type: StoreType;
   is_active: boolean;
   feature_flags: FeatureFlags;
+  enabled_modules?: EnabledModules;
+  photo_url?: string | null;
+  market_yard?: string | null;
+  gala_number?: string | null;
+  city?: string | null;
+  state?: string | null;
+  maps_url?: string | null;
+  whatsapp_number?: string | null;
   dead_stock_days: number;
   language: string;
   created_at: string;
@@ -75,6 +126,11 @@ export interface PlatformAdmin {
 export interface PlatformSettings {
   id: string;
   brand_name: string;
+  app_name: string;
+  tagline: string;
+  logo_url: string | null;
+  primary_color: string;
+  accent_color: string;
   support_phone: string;
   support_whatsapp: string;
   default_trial_days: number;
