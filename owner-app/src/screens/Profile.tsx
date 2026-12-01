@@ -1,21 +1,33 @@
 import { useEffect, useState } from 'react';
-import { Copy, Check, Save, CreditCard, ShieldCheck, Eye, EyeOff, QrCode } from 'lucide-react';
+import {
+  Copy, Check, Save, CreditCard, ShieldCheck, Eye, EyeOff, QrCode,
+  ChevronDown, ChevronUp, Upload, MapPin, Share2,
+} from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
-import { Button, Input, Label, Card, Badge, useToast, Spinner, Select } from '@/components/ui';
-import type { Lang, StoreType, PaymentGatewayProvider, PaymentGatewayMode } from '@/lib/types';
+import { Button, Input, Label, Card, Badge, useToast, Select } from '@/components/ui';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { ModuleSelectorGrid } from '@/components/SpringSwitch';
+import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
+import type { EnabledModules, StoreType, PaymentGatewayProvider, PaymentGatewayMode } from '@/lib/types';
 
 const TYPE_LABEL: Record<StoreType, string> = {
   retail: 'Retail',
   wholesale: 'Wholesale',
   mix: 'Wholesale + Retail (Mix)',
+  mandi: 'Mandi / Pedhi Owner',
 };
 
 export default function Profile() {
-  const { store, user, isOwner, lang, setLang, refresh } = useApp();
+  const { store, user, isOwner, refresh, modules, updateModules } = useApp();
+  const { t } = useLanguage();
   const { show, node: toastNode } = useToast();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
+  const [cardModalOpen, setCardModalOpen] = useState(false);
   const [webhookCopied, setWebhookCopied] = useState(false);
   const [showApiSecret, setShowApiSecret] = useState(false);
   const [showWebhookSecret, setShowWebhookSecret] = useState(false);
@@ -25,7 +37,14 @@ export default function Profile() {
     owner_name: store?.owner_name ?? '',
     shop_name: store?.shop_name ?? '',
     phone: store?.phone ?? '',
+    whatsapp_number: store?.whatsapp_number ?? store?.phone ?? '',
     address: store?.address ?? '',
+    market_yard: store?.market_yard ?? '',
+    gala_number: store?.gala_number ?? '',
+    city: store?.city ?? '',
+    state: store?.state ?? '',
+    maps_url: store?.maps_url ?? '',
+    photo_url: store?.photo_url ?? '',
     upi_id: store?.upi_id ?? '',
     gstin: store?.gstin ?? '',
     dead_stock_days: store?.dead_stock_days ?? 10,
@@ -72,21 +91,69 @@ export default function Profile() {
   if (!store) return null;
   if (!user) return null;
 
+  async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !store) return;
+    setUploadingPhoto(true);
+    try {
+      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = `stores/${store.id}/pedhi-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('pedhi-assets').upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from('pedhi-assets').getPublicUrl(path);
+      if (pub?.publicUrl) {
+        setForm((prev) => ({ ...prev, photo_url: pub.publicUrl }));
+        await supabase.from('stores').update({ photo_url: pub.publicUrl }).eq('id', store.id);
+        await refresh();
+        show('Pedhi photo updated!');
+      }
+    } catch (err: unknown) {
+      show((err as Error).message || 'Photo upload failed', true);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  function handlePinCurrentGps() {
+    if (!navigator.geolocation) return show('GPS not supported on this device', true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const url = `https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
+        setForm((prev) => ({ ...prev, maps_url: url }));
+        show('Location pin captured! Click Save Changes to persist.');
+      },
+      () => show('Unable to get GPS location', true)
+    );
+  }
+
   async function save() {
     setBusy(true);
     const { error } = await supabase.from('stores').update({
       owner_name: form.owner_name.trim(),
       shop_name: form.shop_name.trim(),
       phone: form.phone.trim(),
+      whatsapp_number: form.whatsapp_number.trim() || form.phone.trim(),
       address: form.address.trim() || null,
+      market_yard: form.market_yard.trim() || null,
+      gala_number: form.gala_number.trim() || null,
+      city: form.city.trim() || null,
+      state: form.state.trim() || null,
+      maps_url: form.maps_url.trim() || null,
+      photo_url: form.photo_url.trim() || null,
       upi_id: form.upi_id.trim() || null,
       gstin: form.gstin.trim() || null,
       dead_stock_days: Number(form.dead_stock_days) || 10,
     }).eq('id', store!.id);
     setBusy(false);
     if (error) return show(error.message, true);
-    show('Profile updated');
+    show('Pedhi profile updated!');
     await refresh();
+  }
+
+  async function handleModulesChange(next: EnabledModules) {
+    const res = await updateModules(next);
+    if (res.error) show(res.error, true);
+    else show('Modules updated live!');
   }
 
   async function saveGateway() {
@@ -134,29 +201,99 @@ export default function Profile() {
             </p>
             <p className="text-[11px] text-slate-400">Share this with customers or support</p>
           </div>
-          <div className="text-right">
-            <p className="text-xs font-medium text-slate-500">Store Type</p>
-            <Badge tone="teal" className="mt-1">{TYPE_LABEL[store.store_type]}</Badge>
+          <div className="text-right flex flex-col items-end gap-2">
+            <div>
+              <p className="text-xs font-medium text-slate-500">Store Type</p>
+              <Badge tone="teal" className="mt-1">{TYPE_LABEL[store.store_type]}</Badge>
+            </div>
+            <Button
+              type="button"
+              onClick={() => setCardModalOpen(true)}
+              className="min-h-[48px] px-4 bg-brand text-white font-bold shadow-sm tactile-btn"
+            >
+              <Share2 size={16} /> {t('cta.shareCard')}
+            </Button>
           </div>
         </div>
       </Card>
 
+      <DigitalPedhiCardModal open={cardModalOpen} onClose={() => setCardModalOpen(false)} store={store} />
+
       {isOwner ? (
-        <Card className="p-4">
-          <h3 className="font-semibold text-slate-800 mb-3">Shop Details</h3>
+        <Card className="p-4 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-bold text-slate-900 dark:text-slate-100">Pedhi & Shop Profile</h3>
+            <label className="min-h-[42px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-50">
+              <Upload size={14} className="text-teal-700" />
+              <span>{uploadingPhoto ? 'Uploading…' : 'Upload Photo'}</span>
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => void handlePhotoUpload(e)} disabled={uploadingPhoto} />
+            </label>
+          </div>
+
+          {form.photo_url && (
+            <div className="flex items-center gap-3">
+              <img src={form.photo_url} alt={form.shop_name} className="h-14 w-14 rounded-xl object-cover border border-slate-200 bg-white" />
+              <span className="text-xs text-slate-500">Displayed on your Digital Pedhi Card & buyer portal</span>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><Label>Owner Name</Label><Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} /></div>
-            <div><Label>Shop Name</Label><Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} /></div>
+            <div><Label>Pedhi / Shop Name</Label><Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} /></div>
+            <div><Label>Market Yard / Mandi</Label><Input placeholder="e.g. Gultekdi Market Yard" value={form.market_yard} onChange={(e) => setForm({ ...form, market_yard: e.target.value })} /></div>
+            <div><Label>Gala / Shop No.</Label><Input placeholder="e.g. Gala No. 142" value={form.gala_number} onChange={(e) => setForm({ ...form, gala_number: e.target.value })} /></div>
+            <div><Label>City</Label><Input placeholder="e.g. Pune" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></div>
+            <div><Label>State</Label><Input placeholder="e.g. Maharashtra" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} /></div>
             <div><Label>Mobile Number</Label><Input inputMode="numeric" maxLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') })} /></div>
-            <div><Label>UPI ID (used in reminders & invoices)</Label><Input value={form.upi_id} onChange={(e) => setForm({ ...form, upi_id: e.target.value })} placeholder="store@upi" /></div>
-            <div className="sm:col-span-2"><Label>Shop Address</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
-            <div><Label>GSTIN (optional)</Label><Input value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} /></div>
-            <div><Label>Default Dead Stock Days</Label><Input type="number" value={form.dead_stock_days} onChange={(e) => setForm({ ...form, dead_stock_days: Number(e.target.value) })} /></div>
+            <div><Label>WhatsApp Business No.</Label><Input inputMode="numeric" maxLength={12} value={form.whatsapp_number} onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value.replace(/\D/g, '') })} /></div>
+            <div><Label>Business UPI ID</Label><Input value={form.upi_id} onChange={(e) => setForm({ ...form, upi_id: e.target.value })} placeholder="pedhi@upi" /></div>
+            <div>
+              <Label>Google Maps Pin</Label>
+              <div className="flex gap-1.5">
+                <Input value={form.maps_url} onChange={(e) => setForm({ ...form, maps_url: e.target.value })} placeholder="https://maps.google.com/..." />
+                <Button type="button" variant="secondary" onClick={handlePinCurrentGps} title="Use current GPS location" className="shrink-0 px-2.5">
+                  <MapPin size={15} />
+                </Button>
+              </div>
+            </div>
+            <div className="sm:col-span-2"><Label>Full Address</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
           </div>
-          <Button className="mt-4" onClick={save} disabled={busy}><Save size={15} /> {busy ? 'Saving…' : 'Save Changes'}</Button>
+
+          {/* Progressive Disclosure for Advanced/Optional Metadata */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setShowMoreDetails((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline py-1"
+            >
+              {showMoreDetails ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              {showMoreDetails ? t('cta.lessDetails') : `${t('cta.moreDetails')} (GSTIN & Alert Settings)`}
+            </button>
+
+            {showMoreDetails && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 p-3 rounded-xl bg-[#FAF9F6] dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                <div><Label>{t('pedhi.gstin')}</Label><Input value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} placeholder="27AAAAA0000A1Z5" /></div>
+                <div><Label>Default Dead Stock Days</Label><Input type="number" value={form.dead_stock_days} onChange={(e) => setForm({ ...form, dead_stock_days: Number(e.target.value) })} /></div>
+              </div>
+            )}
+          </div>
+
+          <Button className="min-h-[48px] px-5 bg-brand text-white font-bold" onClick={() => void save()} disabled={busy}>
+            <Save size={16} /> {busy ? 'Saving…' : t('cta.save')}
+          </Button>
         </Card>
       ) : (
         <Card className="p-4 text-sm text-slate-500">Only the owner can edit shop details.</Card>
+      )}
+
+      {isOwner && (
+        <Card className="p-4 space-y-3">
+          <div>
+            <h3 className="font-bold text-slate-900 dark:text-slate-100">{t('modules.title')}</h3>
+            <p className="text-xs text-slate-500 mt-0.5">{t('modules.subtitle')}</p>
+          </div>
+          <ModuleSelectorGrid modules={modules} onChange={(next) => void handleModulesChange(next)} />
+        </Card>
       )}
 
       {isOwner && (
@@ -386,17 +523,8 @@ export default function Profile() {
       )}
 
       <Card className="p-4">
-        <h3 className="font-semibold text-slate-800 mb-3">Language</h3>
-        <div className="flex gap-2">
-          {(['en', 'hinglish', 'hi'] as Lang[]).map((l) => (
-            <button key={l} onClick={() => setLang(l)}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium border transition-colors ${
-                lang === l ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}>
-              {l === 'en' ? 'English' : l === 'hinglish' ? 'Hinglish' : 'हिन्दी'}
-            </button>
-          ))}
-        </div>
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Language / भाषा</h3>
+        <LanguageSwitcher />
       </Card>
 
       <Card className="p-4">

@@ -1,0 +1,88 @@
+import { motion } from 'motion/react';
+import { Receipt, BookOpen, Warehouse, Truck, Store as StoreIcon, Mic } from 'lucide-react';
+import type { EnabledModules, ModuleKey } from '../lib/types';
+
+export function SpringSwitch({
+  checked,
+  onChange,
+  disabled = false,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  disabled?: boolean;
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => !disabled && onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
+        checked ? 'bg-brand' : 'bg-slate-300 dark:bg-slate-700'
+      } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+    >
+      <motion.span
+        layout
+        transition={{ type: 'spring', stiffness: 520, damping: 32 }}
+        className={`h-5 w-5 rounded-full bg-white shadow ${checked ? 'ml-auto' : 'mr-auto'}`}
+      />
+    </button>
+  );
+}
+
+const ADMIN_MODULE_LABELS: { key: ModuleKey; label: string; desc: string; icon: typeof Receipt }[] = [
+  { key: 'billing', label: 'Billing & Invoices', desc: 'Thermal slips, GST PDF & Kacha estimates', icon: Receipt },
+  { key: 'khata', label: 'Customer Khata Ledger', desc: 'Credit limits, ledger PDF & reminders', icon: BookOpen },
+  { key: 'godown', label: 'Godown & Stock', desc: 'Inventory, units & dead stock tracking', icon: Warehouse },
+  { key: 'truck_dispatch', label: 'Truck / Gadi Dispatch & OTP', desc: 'Bora, Bhada, driver link & cash OTP', icon: Truck },
+  { key: 'customer_catalog', label: 'Wholesale Buyer Catalog', desc: 'Buyer ordering & pricing portal', icon: StoreIcon },
+  { key: 'voice_order', label: 'Voice-Note Ordering', desc: 'Marathi, Hindi & English speech input', icon: Mic },
+];
+
+export function AdminModuleToggles({
+  modules,
+  onChange,
+  disabled = false,
+}: {
+  modules: EnabledModules;
+  onChange: (next: EnabledModules) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {ADMIN_MODULE_LABELS.map(({ key, label, desc, icon: Icon }) => {
+        const enabled = modules[key];
+        return (
+          <div
+            key={key}
+            className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
+              enabled
+                ? 'border-teal-500/35 bg-teal-50/60 dark:bg-teal-950/30'
+                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 opacity-75'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${enabled ? 'bg-brand text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
+                <Icon size={15} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">{label}</div>
+                <div className="text-[11px] text-slate-500 truncate">{desc}</div>
+              </div>
+            </div>
+            <SpringSwitch
+              checked={enabled}
+              disabled={disabled}
+              label={label}
+              onChange={(val) => onChange({ ...modules, [key]: val })}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}

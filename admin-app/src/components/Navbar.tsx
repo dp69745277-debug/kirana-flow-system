@@ -5,16 +5,15 @@ import {
   CreditCard,
   Settings,
   ShieldAlert,
-  Moon,
-  Sun,
   LogOut,
-  Radio,
   Menu,
   X,
-  UserCheck,
 } from 'lucide-react';
 import { useAdminAuth } from '@/context/AdminAuthContext';
-import { Badge, cn } from '@/components/ui';
+import { useBrand } from '@/context/BrandContext';
+import { cn } from '@/components/ui';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 
 export type NavTab = 'dashboard' | 'stores' | 'payments' | 'settings' | 'admins';
 
@@ -24,8 +23,9 @@ interface NavbarProps {
   isRealtimeConnected?: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, isRealtimeConnected = true }) => {
-  const { admin, signOut, theme, toggleTheme } = useAdminAuth();
+export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
+  const { admin, signOut } = useAdminAuth();
+  const { brand } = useBrand();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
   const navItems: Array<{ id: NavTab; label: string; icon: React.ReactNode }> = [
@@ -42,20 +42,28 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, isRealti
         <div className="flex items-center justify-between h-16">
           {/* Brand Logo & Name */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-emerald-500/25">
-              <Store className="w-5 h-5" />
-            </div>
+            {brand.logo_url ? (
+              <img
+                src={brand.logo_url}
+                alt={brand.app_name}
+                className="w-10 h-10 rounded-xl object-cover border border-slate-200 dark:border-slate-700 bg-white shadow-sm"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-white shadow-md">
+                <Store className="w-5 h-5" />
+              </div>
+            )}
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
-                  Kirana<span className="text-emerald-600 dark:text-emerald-400">SaaS</span>
+                  {brand.app_name}
                 </span>
                 <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border border-emerald-300/40 dark:border-emerald-700/50">
                   Super Admin
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium hidden sm:block">
-                Master Multi-Store Control Panel
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium hidden sm:block truncate max-w-[240px]">
+                {brand.tagline}
               </p>
             </div>
           </div>
@@ -96,14 +104,10 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, isRealti
               <span>Live Sync</span>
             </div>
 
-            {/* Dark / Light Mode */}
-            <button
-              onClick={toggleTheme}
-              aria-label="Toggle Theme"
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
-            </button>
+            <LanguageSwitcher compact className="hidden sm:inline-flex" />
+
+            {/* Circular Theme Wipe */}
+            <ThemeWipeButton />
 
             {/* Admin Profile Pill */}
             <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">

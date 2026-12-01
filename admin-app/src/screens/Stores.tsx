@@ -231,9 +231,10 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
           {/* Type Filter */}
           <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
             <option value="all">All Store Types</option>
-            <option value="retail">Retail Only</option>
+            <option value="mandi">Mandi / Pedhi Owner</option>
             <option value="wholesale">Wholesale Only</option>
             <option value="mix">Mix (Wholesale + Retail)</option>
+            <option value="retail">Retail Only</option>
           </Select>
 
           {/* Status Filter */}
@@ -332,7 +333,9 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
                         <td className="py-3 px-4">
                           <Badge
                             variant={
-                              store.store_type === 'wholesale'
+                              store.store_type === 'mandi'
+                                ? 'amber'
+                                : store.store_type === 'wholesale'
                                 ? 'blue'
                                 : store.store_type === 'mix'
                                 ? 'purple'
@@ -431,7 +434,9 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
 
                       <Badge
                         variant={
-                          store.store_type === 'wholesale'
+                          store.store_type === 'mandi'
+                            ? 'amber'
+                            : store.store_type === 'wholesale'
                             ? 'blue'
                             : store.store_type === 'mix'
                             ? 'purple'

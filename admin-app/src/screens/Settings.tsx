@@ -16,24 +16,37 @@ import {
   ExternalLink,
   Copy,
   Check,
+  Palette,
+  Upload,
+  Sparkles,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { useAdminAuth } from '@/context/AdminAuthContext';
+import { useBrand } from '@/context/BrandContext';
 import type { PlatformSettings, GatewayProvider, GatewayMode } from '@/lib/types';
 import { Card, Button, Input, Label, Select, Badge, useToast } from '@/components/ui';
 import QRCode from 'qrcode';
 
 export const SettingsScreen: React.FC = () => {
   const { toast } = useToast();
+  const { isSuperAdmin } = useAdminAuth();
+  const { refreshBrand } = useBrand();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
 
-  // Form state
+  // White-label & Form state
   const [id, setId] = useState<string>('');
-  const [brandName, setBrandName] = useState('Kirana SaaS Platform');
+  const [appName, setAppName] = useState('VyaparFlow');
+  const [tagline, setTagline] = useState('Smart Mandi & Wholesale Trade Platform');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [primaryColor, setPrimaryColor] = useState('#0F766E');
+  const [accentColor, setAccentColor] = useState('#D97706');
+  const [brandName, setBrandName] = useState('VyaparFlow');
   const [supportPhone, setSupportPhone] = useState('9876543210');
   const [supportWhatsapp, setSupportWhatsapp] = useState('9876543210');
-  const [defaultTrialDays, setDefaultTrialDays] = useState(3);
+  const [defaultTrialDays, setDefaultTrialDays] = useState(14);
   const [defaultMonthlyPrice, setDefaultMonthlyPrice] = useState(499);
   const [defaultYearlyPrice, setDefaultYearlyPrice] = useState(4999);
 
@@ -69,10 +82,15 @@ export const SettingsScreen: React.FC = () => {
 
       if (data) {
         setId(data.id);
-        setBrandName(data.brand_name || 'Kirana SaaS Platform');
+        setAppName(data.app_name || data.brand_name || 'VyaparFlow');
+        setTagline(data.tagline || 'Smart Mandi & Wholesale Trade Platform');
+        setLogoUrl(data.logo_url || '');
+        setPrimaryColor(data.primary_color || '#0F766E');
+        setAccentColor(data.accent_color || '#D97706');
+        setBrandName(data.brand_name || data.app_name || 'VyaparFlow');
         setSupportPhone(data.support_phone || '9876543210');
         setSupportWhatsapp(data.support_whatsapp || '9876543210');
-        setDefaultTrialDays(Number(data.default_trial_days) || 3);
+        setDefaultTrialDays(Number(data.default_trial_days) || 14);
         setDefaultMonthlyPrice(Number(data.default_monthly_price) || 499);
         setDefaultYearlyPrice(Number(data.default_yearly_price) || 4999);
 
@@ -107,13 +125,48 @@ export const SettingsScreen: React.FC = () => {
       .catch((err) => console.warn('QR error:', err));
   }, [adminUpiId, brandName, defaultMonthlyPrice]);
 
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!isSuperAdmin) {
+      toast('Only Super Admin can upload platform logo', 'error');
+      return;
+    }
+    try {
+      setUploadingLogo(true);
+      const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
+      const path = `platform/logo-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('pedhi-assets').upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from('pedhi-assets').getPublicUrl(path);
+      if (urlData?.publicUrl) {
+        setLogoUrl(urlData.publicUrl);
+        toast('Logo uploaded! Click Save below to publish live.', 'success');
+      }
+    } catch (err: unknown) {
+      toast((err as Error).message || 'Logo upload failed', 'error');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isSuperAdmin) {
+      toast('Only Super Admin (is_super_admin = true) can modify platform settings', 'error');
+      return;
+    }
     try {
       setSaving(true);
 
+      const cleanAppName = (appName || brandName || 'VyaparFlow').trim();
       const payload = {
-        brand_name: brandName.trim(),
+        app_name: cleanAppName,
+        brand_name: cleanAppName,
+        tagline: tagline.trim() || 'Smart Mandi & Wholesale Trade Platform',
+        logo_url: logoUrl.trim() || null,
+        primary_color: primaryColor || '#0F766E',
+        accent_color: accentColor || '#D97706',
         support_phone: supportPhone.trim(),
         support_whatsapp: supportWhatsapp.trim(),
         default_trial_days: Number(defaultTrialDays),
@@ -141,7 +194,8 @@ export const SettingsScreen: React.FC = () => {
       if (res.error) throw res.error;
 
       if (res.data) setId(res.data.id);
-      toast('Platform & Gateway Settings updated successfully!', 'success');
+      await refreshBrand();
+      toast('White-label branding & gateway settings published live!', 'success');
     } catch (err: unknown) {
       toast((err as Error).message || 'Failed to save settings', 'error');
     } finally {
@@ -188,20 +242,119 @@ export const SettingsScreen: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left 2 Cols: Brand & Gateway Config */}
           <div className="lg:col-span-2 space-y-6">
-            {/* 1. Brand & Support Contacts */}
+            {/* 1. Dynamic White-Label Brand & App Name Settings */}
             <Card className="p-5 space-y-4">
-              <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-                <Shield className="w-4 h-4 text-emerald-600" />
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Brand & SaaS Support Information
-                </h2>
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                      Brand & App Name Settings (White-Label Live)
+                    </h2>
+                    <p className="text-[11px] text-slate-400">
+                      Updates document title, Splash, Login, Headers, Invoices & Digital Pedhi Card without redeploying.
+                    </p>
+                  </div>
+                </div>
+                <Badge variant={isSuperAdmin ? 'emerald' : 'amber'} size="xs">
+                  {isSuperAdmin ? 'Super Admin Live' : 'Read-Only'}
+                </Badge>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <Label required>SaaS Brand Name</Label>
-                  <Input value={brandName} onChange={(e) => setBrandName(e.target.value)} required />
+              {/* Live Preview Strip */}
+              <div
+                className="rounded-2xl p-4 text-white flex items-center justify-between gap-3 shadow-sm"
+                style={{ background: `linear-gradient(135deg, ${primaryColor}, #064e3b)` }}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  {logoUrl ? (
+                    <img src={logoUrl} alt={appName} className="w-11 h-11 rounded-xl object-cover bg-white border border-white/30" />
+                  ) : (
+                    <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-base font-extrabold truncate">{appName || 'VyaparFlow'}</div>
+                    <div className="text-xs text-white/80 truncate">{tagline}</div>
+                  </div>
                 </div>
+                <span
+                  className="px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-950 shrink-0"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  Live Accent
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label required>App Name</Label>
+                  <Input
+                    value={appName}
+                    onChange={(e) => {
+                      setAppName(e.target.value);
+                      setBrandName(e.target.value);
+                    }}
+                    placeholder="e.g. VyaparFlow"
+                    required
+                  />
+                </div>
+                <div>
+                  <Label>Tagline</Label>
+                  <Input
+                    value={tagline}
+                    onChange={(e) => setTagline(e.target.value)}
+                    placeholder="Smart Mandi & Wholesale Trade Platform"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div>
+                  <Label>Primary Theme Color</Label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={primaryColor}
+                      onChange={(e) => setPrimaryColor(e.target.value)}
+                      className="h-10 w-12 rounded-lg border border-slate-200 cursor-pointer bg-white"
+                    />
+                    <Input value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="font-mono" />
+                  </div>
+                </div>
+                <div>
+                  <Label>Accent Color (Marigold)</Label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={accentColor}
+                      onChange={(e) => setAccentColor(e.target.value)}
+                      className="h-10 w-12 rounded-lg border border-slate-200 cursor-pointer bg-white"
+                    />
+                    <Input value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="font-mono" />
+                  </div>
+                </div>
+                <div>
+                  <Label>Platform Logo (Storage)</Label>
+                  <label className="min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center gap-2 text-xs font-bold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <Upload className="w-3.5 h-3.5 text-teal-600" />
+                    <span>{uploadingLogo ? 'Uploading...' : 'Upload Logo Image'}</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} disabled={uploadingLogo} />
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <Label>Logo Image URL (Optional)</Label>
+                <Input
+                  value={logoUrl}
+                  onChange={(e) => setLogoUrl(e.target.value)}
+                  placeholder="https://... or auto-filled after upload"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <div>
                   <Label required>Support Phone</Label>
                   <Input value={supportPhone} onChange={(e) => setSupportPhone(e.target.value)} required />

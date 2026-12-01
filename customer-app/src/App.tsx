@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { CustomerAuthProvider, useCustomerAuth } from '@/context/CustomerAuthContext';
+import { BrandProvider, useBrand } from '@/context/BrandContext';
+import { LanguageProvider } from '@/context/LanguageContext';
 import { CartProvider } from '@/context/CartContext';
 import { Navbar } from '@/components/Navbar';
 import { BottomNav } from '@/components/BottomNav';
@@ -20,11 +22,22 @@ function MainApp() {
     isStoreSuspended,
     isCustomerInactive,
     isStoreTypeMismatch,
+    isModuleEnabled,
   } = useCustomerAuth();
+  const { brand } = useBrand();
 
   const [activeTab, setActiveTab] = useState<'shop' | 'cart' | 'orders' | 'khata'>('shop');
   const [selectedOrderIdForTracking, setSelectedOrderIdForTracking] = useState<string | null>(null);
   const [activeOrderCount, setActiveOrderCount] = useState<number>(0);
+
+  useEffect(() => {
+    if (!store) return;
+    if ((activeTab === 'shop' || activeTab === 'cart') && !isModuleEnabled('customer_catalog')) {
+      setActiveTab('orders');
+    } else if (activeTab === 'khata' && !isModuleEnabled('khata')) {
+      setActiveTab(isModuleEnabled('customer_catalog') ? 'shop' : 'orders');
+    }
+  }, [activeTab, store, isModuleEnabled]);
 
   // Poll / Realtime active order count for nav badge
   useEffect(() => {
@@ -63,8 +76,8 @@ function MainApp() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Spinner label="Loading Kirana Wholesale Portal..." />
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF9F6] dark:bg-[#090d16]">
+        <Spinner label={`Loading ${brand.app_name} Buyer Portal...`} />
       </div>
     );
   }
@@ -88,7 +101,7 @@ function MainApp() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col selection:bg-emerald-500 selection:text-white w-full overflow-x-hidden">
+    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#090d16] flex flex-col selection:bg-teal-600 selection:text-white w-full overflow-x-hidden">
       {/* Top Sticky App Bar */}
       <Navbar activeTab={activeTab} onSelectTab={(tab) => setActiveTab(tab as typeof activeTab)} />
 
@@ -147,10 +160,14 @@ function MainApp() {
 
 export default function App() {
   return (
-    <CustomerAuthProvider>
-      <CartProvider>
-        <MainApp />
-      </CartProvider>
-    </CustomerAuthProvider>
+    <BrandProvider titleSuffix="Buyer">
+      <LanguageProvider>
+        <CustomerAuthProvider>
+          <CartProvider>
+            <MainApp />
+          </CartProvider>
+        </CustomerAuthProvider>
+      </LanguageProvider>
+    </BrandProvider>
   );
 }

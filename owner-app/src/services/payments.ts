@@ -122,8 +122,8 @@ export async function generateFormattedInvoicePdf(params: {
       headStyles: { fillColor: [15, 118, 110], textColor: 255 },
       head: [['Item', 'Qty', 'Amt']],
       body: items.map((it) => [
-        it.item_name.slice(0, 18),
-        `${it.qty}`,
+        it.item_name_snapshot.slice(0, 18),
+        `${it.quantity}`,
         `${Number(it.line_total).toFixed(0)}`,
       ]),
     });
@@ -185,9 +185,9 @@ export async function generateFormattedInvoicePdf(params: {
       head: [['#', 'Particulars', 'Qty', 'Rate', 'Amount']],
       body: items.map((it, idx) => [
         String(idx + 1),
-        it.item_name,
-        `${it.qty} ${it.unit}`,
-        pdfRupee(it.unit_price),
+        it.item_name_snapshot,
+        `${it.quantity}`,
+        pdfRupee(it.final_unit_price),
         pdfRupee(it.line_total),
       ]),
     });
@@ -255,9 +255,9 @@ export async function generateFormattedInvoicePdf(params: {
     head: [['#', 'Item Description', 'Qty', 'Rate', 'Amount']],
     body: items.map((it, idx) => [
       String(idx + 1),
-      it.item_name,
-      `${it.qty} ${it.unit}`,
-      pdfRupee(it.unit_price),
+      it.item_name_snapshot,
+      `${it.quantity}`,
+      pdfRupee(it.final_unit_price),
       pdfRupee(it.line_total),
     ]),
   });

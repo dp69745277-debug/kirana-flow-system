@@ -23,8 +23,19 @@ import {
   Zap,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import type { Store as StoreModel, FeatureFlags, PlanName, SubscriptionStatus, BillingCycle } from '@/lib/types';
+import {
+  DEFAULT_ENABLED_MODULES,
+  normalizeEnabledModules,
+  type Store as StoreModel,
+  type FeatureFlags,
+  type PlanName,
+  type SubscriptionStatus,
+  type BillingCycle,
+  type StoreType,
+  type EnabledModules,
+} from '@/lib/types';
 import { Modal, Button, Input, Label, Textarea, Select, Badge, ConfirmDialog, useToast } from '@/components/ui';
+import { AdminModuleToggles } from '@/components/SpringSwitch';
 import { formatCurrency, formatDate, formatDateTime, formatExpiryCountdown } from '@/lib/format';
 
 interface StoreDetailModalProps {
@@ -60,8 +71,9 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
   const [customPrice, setCustomPrice] = useState(499);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
 
-  // Feature flags state
+  // Feature flags & modular override state
   const [flags, setFlags] = useState<FeatureFlags>({});
+  const [enabledModules, setEnabledModules] = useState<EnabledModules>(DEFAULT_ENABLED_MODULES);
   const [maxStaff, setMaxStaff] = useState<number>(5);
   const [maxCustomers, setMaxCustomers] = useState<number>(100);
 
@@ -70,7 +82,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
   const [ownerName, setOwnerName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [storeType, setStoreType] = useState<'retail' | 'wholesale' | 'mix'>('retail');
+  const [storeType, setStoreType] = useState<StoreType>('retail');
   const [adminNotes, setAdminNotes] = useState('');
 
   // Live Usage Stats state
@@ -99,6 +111,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
 
       const f = store.feature_flags || {};
       setFlags(f);
+      setEnabledModules(normalizeEnabledModules(store.enabled_modules));
       setMaxStaff(Number(f.max_staff_limit) || 5);
       setMaxCustomers(Number(f.max_customers_limit) || 100);
 
@@ -221,6 +234,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
         custom_plan_price: Number(customPrice),
         billing_cycle: billingCycle,
         feature_flags: updatedFeatureFlags,
+        enabled_modules: enabledModules,
         shop_name: shopName.trim(),
         owner_name: ownerName.trim(),
         phone: phone.trim(),
@@ -531,6 +545,19 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
               })}
             </div>
 
+            {/* Modular Feature Toggles Override */}
+            <div className="space-y-2.5 pt-2">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                  Modular ON/OFF Toggles Override
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Disable unused modules for this store (e.g. turn Billing OFF if merchant uses Tally/Busy).
+                </p>
+              </div>
+              <AdminModuleToggles modules={enabledModules} onChange={setEnabledModules} />
+            </div>
+
             {/* Numeric limits */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
               <div>
@@ -581,11 +608,12 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                 <Label required>Store Type</Label>
                 <Select
                   value={storeType}
-                  onChange={(e) => setStoreType(e.target.value as 'retail' | 'wholesale' | 'mix')}
+                  onChange={(e) => setStoreType(e.target.value as StoreType)}
                 >
                   <option value="retail">Retail Only</option>
                   <option value="wholesale">Wholesale Only</option>
                   <option value="mix">Mix (Wholesale + Retail)</option>
+                  <option value="mandi">Mandi / Pedhi Owner</option>
                 </Select>
               </div>
             </div>

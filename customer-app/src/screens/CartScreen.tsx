@@ -14,9 +14,11 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
 import { formatINR } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import { VoiceOrderButton } from '@/components/VoiceOrderButton';
 import { Button, Input, Textarea, Card, EmptyState, useToast, Spinner, ClickSpark, cn } from '@/components/ui';
 
 interface CartScreenProps {
@@ -25,7 +27,9 @@ interface CartScreenProps {
 }
 
 export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProps) {
-  const { customer, store, lang } = useCustomerAuth();
+  const { customer, store, lang, isModuleEnabled } = useCustomerAuth();
+  const { t: tr } = useLanguage();
+  const [showNotesDrawer, setShowNotesDrawer] = useState(false);
   const {
     items,
     updateQty,
@@ -362,17 +366,36 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
         </div>
       </Card>
 
-      {/* Order Notes / Special Delivery Instructions */}
+      {/* Order Notes / Progressive Disclosure + Voice Note */}
       <Card className="p-4">
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-          {t('orderNotes', lang)}
-        </label>
-        <Textarea
-          rows={2}
-          placeholder={t('orderNotesPlaceholder', lang)}
-          value={orderNotes}
-          onChange={(e) => setOrderNotes(e.target.value)}
-        />
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setShowNotesDrawer((v) => !v)}
+            className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 hover:underline"
+          >
+            {showNotesDrawer ? tr('cta.lessDetails') : `+ ${tr('cta.moreDetails')} (${t('orderNotes', lang)})`}
+          </button>
+          {isModuleEnabled('voice_order') && (
+            <VoiceOrderButton
+              compact
+              onTranscript={(spoken) => {
+                setShowNotesDrawer(true);
+                setOrderNotes(orderNotes ? `${orderNotes} | ${spoken}` : spoken);
+              }}
+            />
+          )}
+        </div>
+        {(showNotesDrawer || orderNotes.trim().length > 0) && (
+          <div className="mt-3">
+            <Textarea
+              rows={2}
+              placeholder={t('orderNotesPlaceholder', lang)}
+              value={orderNotes}
+              onChange={(e) => setOrderNotes(e.target.value)}
+            />
+          </div>
+        )}
       </Card>
 
       {/* Bill Summary Card */}

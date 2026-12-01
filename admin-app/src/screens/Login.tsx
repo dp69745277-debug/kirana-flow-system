@@ -8,10 +8,14 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useAdminAuth } from '@/context/AdminAuthContext';
+import { useBrand } from '@/context/BrandContext';
 import { Button, Input, Label, Card, Badge, BlurText } from '@/components/ui';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 
 export const LoginScreen: React.FC = () => {
   const { signIn } = useAdminAuth();
+  const { brand } = useBrand();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -32,19 +36,25 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-gradient-to-br from-slate-50 via-slate-100 to-emerald-50 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20 text-slate-900 dark:text-slate-100">
-      {/* Decorative background glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-emerald-500/10 dark:bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-[#FAF9F6] dark:bg-slate-950 text-slate-900 dark:text-slate-100 relative">
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+        <LanguageSwitcher compact />
+        <ThemeWipeButton />
+      </div>
 
       <div className="w-full max-w-md space-y-6 relative z-10">
         {/* Header Icon & Title */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-lg shadow-emerald-500/25 mb-1">
-            <ShieldCheck className="w-7 h-7" />
-          </div>
+          {brand.logo_url ? (
+            <img src={brand.logo_url} alt={brand.app_name} className="w-16 h-16 rounded-2xl object-cover mx-auto shadow-lg border border-slate-200 bg-white mb-1" />
+          ) : (
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-brand text-white shadow-lg mb-1">
+              <ShieldCheck className="w-7 h-7" />
+            </div>
+          )}
           <BlurText
             as="h1"
-            text="KiranaSaaS Super Admin"
+            text={`${brand.app_name} Super Admin`}
             delay={80}
             stepDuration={0.28}
             blur={6}
@@ -55,7 +65,7 @@ export const LoginScreen: React.FC = () => {
             className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white justify-center"
           />
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
-            Authorized portal for platform creator & operations. Connected to shared production database.
+            {brand.tagline}
           </p>
         </div>
 

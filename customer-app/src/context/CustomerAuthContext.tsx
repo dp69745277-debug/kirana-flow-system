@@ -1,7 +1,16 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { Store, WholesaleCustomer, Lang } from '@/lib/types';
+import { useLanguage } from '@/context/LanguageContext';
+import {
+  DEFAULT_ENABLED_MODULES,
+  normalizeEnabledModules,
+  type Store,
+  type WholesaleCustomer,
+  type Lang,
+  type EnabledModules,
+  type ModuleKey,
+} from '@/lib/types';
 
 interface CustomerAuthState {
   loading: boolean;
@@ -15,25 +24,34 @@ interface CustomerAuthState {
   isStoreSuspended: boolean;
   isCustomerInactive: boolean;
   isStoreTypeMismatch: boolean;
+  modules: EnabledModules;
+  isModuleEnabled: (key: ModuleKey) => boolean;
 }
 
 const CustomerAuthContext = createContext<CustomerAuthState | null>(null);
 
 const STORAGE_PHONE_KEY = 'kirana_customer_session_phone';
-const STORAGE_LANG_KEY = 'kirana_customer_lang';
 
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [customer, setCustomer] = useState<WholesaleCustomer | null>(null);
   const [store, setStore] = useState<Store | null>(null);
-  const [lang, setLangState] = useState<Lang>(() => {
-    return (localStorage.getItem(STORAGE_LANG_KEY) as Lang) || 'en';
-  });
+  const { lang, setLang: setGlobalLang } = useLanguage();
 
-  const setLang = useCallback((l: Lang) => {
-    setLangState(l);
-    localStorage.setItem(STORAGE_LANG_KEY, l);
-  }, []);
+  const setLang = useCallback(
+    (l: Lang) => {
+      setGlobalLang(l);
+      if (customer?.id && store?.id) {
+        void supabase.rpc('update_customer_language', {
+          p_store_id: store.id,
+          p_customer_id: customer.id,
+          p_phone: customer.phone,
+          p_language: l,
+        });
+      }
+    },
+    [setGlobalLang, customer?.id, customer?.phone, store?.id]
+  );
 
   const loadCustomerData = useCallback(async (phone: string): Promise<boolean> => {
     try {
@@ -63,12 +81,15 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
       setCustomer(custRow as WholesaleCustomer);
       setStore(storeRow as Store);
+      if ((custRow as WholesaleCustomer).preferred_language && !localStorage.getItem('vf_lang')) {
+        setGlobalLang((custRow as WholesaleCustomer).preferred_language as Lang);
+      }
       return true;
     } catch (err) {
       console.error('Error loading customer session:', err);
       return false;
     }
-  }, []);
+  }, [setGlobalLang]);
 
   // On mount check stored phone
   useEffect(() => {
@@ -200,7 +221,13 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         new Date(store.subscription_ends_at).getTime() < Date.now()))
   );
   const isCustomerInactive = !!customer && customer.is_active === false;
-  const isStoreTypeMismatch = !!store && store.store_type !== 'wholesale' && store.store_type !== 'mix';
+  const rawType = store?.store_type?.toString().trim().toLowerCase() ?? '';
+  const isStoreTypeMismatch = !!store && !['wholesale', 'mix', 'mandi'].includes(rawType);
+  const modules = useMemo(
+    () => (store ? normalizeEnabledModules(store.enabled_modules) : DEFAULT_ENABLED_MODULES),
+    [store]
+  );
+  const isModuleEnabled = useCallback((key: ModuleKey) => modules[key] !== false, [modules]);
 
   return (
     <CustomerAuthContext.Provider
@@ -216,6 +243,8 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         isStoreSuspended,
         isCustomerInactive,
         isStoreTypeMismatch,
+        modules,
+        isModuleEnabled,
       }}
     >
       {children}

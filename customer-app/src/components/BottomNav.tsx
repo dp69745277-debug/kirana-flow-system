@@ -1,7 +1,8 @@
 import { Store, ShoppingCart, Package, BookOpen } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useCart } from '@/context/CartContext';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
-import { t } from '@/lib/i18n';
+import { useLanguage } from '@/context/LanguageContext';
 import { cn } from './ui';
 
 interface BottomNavProps {
@@ -11,42 +12,31 @@ interface BottomNavProps {
 }
 
 export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNavProps) {
-  const { lang } = useCustomerAuth();
+  const { isModuleEnabled } = useCustomerAuth();
+  const { t } = useLanguage();
   const { totalItemsCount } = useCart();
 
   const navItems = [
-    {
-      id: 'shop',
-      label: t('shop', lang),
-      icon: Store,
-      badge: 0,
-    },
-    {
-      id: 'cart',
-      label: t('cart', lang),
-      icon: ShoppingCart,
-      badge: totalItemsCount,
-      badgeColor: 'bg-red-600 text-white',
-    },
+    ...(isModuleEnabled('customer_catalog')
+      ? [
+          { id: 'shop', label: t('nav.catalog'), icon: Store, badge: 0 },
+          { id: 'cart', label: t('nav.cart'), icon: ShoppingCart, badge: totalItemsCount, badgeColor: 'bg-red-600 text-white' },
+        ]
+      : []),
     {
       id: 'orders',
-      label: t('orders', lang),
+      label: t('nav.orders'),
       icon: Package,
       badge: activeOrderCount,
-      badgeColor: 'bg-emerald-600 text-white animate-pulse',
+      badgeColor: 'bg-brand text-white animate-pulse',
     },
-    {
-      id: 'khata',
-      label: t('khata', lang),
-      icon: BookOpen,
-      badge: 0,
-    },
-  ];
+    ...(isModuleEnabled('khata') ? [{ id: 'khata', label: t('nav.khata'), icon: BookOpen, badge: 0 }] : []),
+  ].slice(0, 4);
 
   return (
     <>
-      {/* Mobile Fixed Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg">
+      {/* Mobile Fixed Bottom Navigation Bar (max 4 tabs, Capacitor safe-bottom) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 safe-bottom flex items-center justify-around shadow-lg">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -55,12 +45,17 @@ export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNa
               key={item.id}
               onClick={() => onSelectTab(item.id)}
               className={cn(
-                'relative flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all cursor-pointer',
-                isActive
-                  ? 'text-emerald-700 font-bold scale-105'
-                  : 'text-slate-500 hover:text-slate-700 font-medium'
+                'relative flex-1 min-h-[50px] flex flex-col items-center justify-center py-1 px-1 rounded-xl transition-all cursor-pointer active:scale-95',
+                isActive ? 'text-brand font-bold' : 'text-slate-500 hover:text-slate-700 font-medium'
               )}
             >
+              {isActive && (
+                <motion.span
+                  layoutId="custBottomNavPill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                  className="absolute inset-x-1.5 inset-y-0.5 rounded-xl bg-teal-50 dark:bg-teal-950/50 -z-10"
+                />
+              )}
               <div className="relative">
                 <Icon size={20} strokeWidth={isActive ? 2.4 : 1.8} />
                 {item.badge > 0 && (
@@ -75,16 +70,13 @@ export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNa
                 )}
               </div>
               <span className="text-[11px] mt-1 tracking-tight">{item.label}</span>
-              {isActive && (
-                <span className="w-4 h-1 rounded-full bg-emerald-600 mt-0.5" />
-              )}
             </button>
           );
         })}
       </nav>
 
       {/* Desktop Left Sidebar Navigation */}
-      <aside className="hidden md:flex flex-col w-64 shrink-0 bg-white border-r border-slate-200 min-h-[calc(100vh-64px)] p-4">
+      <aside className="hidden md:flex flex-col w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 min-h-[calc(100vh-64px)] p-4">
         <div className="space-y-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;

@@ -8,10 +8,13 @@ import {
 } from '@/components/ui';
 import { formatINR, formatDateTime, waLink, agingBucket } from '@/lib/format';
 import { generateKhataStatementPDF } from '@/lib/pdf';
+import { useBrand } from '@/context/BrandContext';
+import { buildKhataReminderText } from '@/services/whatsapp';
 import type { WholesaleCustomer, KhataTransaction, Order, StoreUser, StaffPermissions } from '@/lib/types';
 
 export default function Customers() {
   const { store, user, isOwner, lang } = useApp();
+  const { brand } = useBrand();
   const { show, node: toastNode } = useToast();
   const [customers, setCustomers] = useState<WholesaleCustomer[]>([]);
   const [khata, setKhata] = useState<KhataTransaction[]>([]);
@@ -61,6 +64,21 @@ export default function Customers() {
       `Namaste ${c.name} ji, ${store?.shop_name} se yaad dilana tha — aapka khata balance ${formatINR(c.current_khata_balance)} pending hai.${lastOrder ? ` Last order: ${lastOrder}.` : ''}${store?.upi_id ? ` UPI pe bhejein: ${store.upi_id}` : ''} Dhanyawad!`,
     hi: (c: WholesaleCustomer, lastOrder: string) =>
       `नमस्ते ${c.name} जी, ${store?.shop_name} की ओर से स्मरण — आपका खाता बैलेंस ${formatINR(c.current_khata_balance)} बाकी है।${lastOrder ? ` अंतिम ऑर्डर: ${lastOrder}.` : ''}${store?.upi_id ? ` UPI: ${store.upi_id}` : ''} धन्यवाद!`,
+  };
+
+  const buildReminder = (c: WholesaleCustomer, lastOrder: string) => {
+    if (lang === 'mr') {
+      return buildKhataReminderText({
+        appName: brand.app_name,
+        shopName: store?.shop_name || brand.app_name,
+        customerName: c.name,
+        balance: c.current_khata_balance,
+        upiId: store?.upi_id,
+        lang: 'mr',
+      });
+    }
+    const tpl = reminderTemplates[lang === 'hinglish' || lang === 'hi' ? lang : 'en'];
+    return tpl(c, lastOrder);
   };
 
   async function addCustomer() {
@@ -114,9 +132,11 @@ export default function Customers() {
         });
       }
       await supabase.from('audit_logs').insert({
-        store_id: store.id, actor_user_id: user.id,
+        store_id: store.id, actor_user_id: user.id, actor_id: user.auth_user_id,
         action: `Khata ${khataType === 'debit_manual' ? 'udhaar' : 'payment'} ${formatINR(amt)} — ${selected.shop_name}`,
         entity_type: 'khata_transaction',
+        old_value: { khata_balance: selected.current_khata_balance },
+        new_value: { khata_balance: newBal, amount: amt, type: khataType },
       });
     }
     setBusy(false);
@@ -203,7 +223,7 @@ export default function Customers() {
                     <Button variant="secondary" className="!py-2 text-xs flex-1" onClick={() => { setSelected(c); void load(); }}>
                       Khata
                     </Button>
-                    <a href={waLink(c.phone, reminderTemplates[lang](c, lastOrder ? formatDateTime(lastOrder.created_at) : ''))} target="_blank" rel="noreferrer">
+                    <a href={waLink(c.phone, buildReminder(c, lastOrder ? formatDateTime(lastOrder.created_at) : ''))} target="_blank" rel="noreferrer">
                       <Button variant="secondary" className="!py-2 text-xs text-emerald-700"><MessageCircle size={14} /></Button>
                     </a>
                     <a href={`tel:+91${c.phone}`}><Button variant="ghost" className="!py-2"><Phone size={14} /></Button></a>

@@ -24,22 +24,34 @@ import {
   RefreshCw,
   X,
   Sparkles,
+  KeyRound,
+  Truck,
+  MessageCircle,
+  QrCode as QrIcon,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
+import { useBrand } from '@/context/BrandContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
 import { formatINR, formatDateTime, upiPayLink, telLink, waLink } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { generateCustomerKhataPDF } from '@/lib/pdf';
 import { Button, Card, Badge, Modal, EmptyState, Spinner, useToast, CountUp, ClickSpark, cn } from '@/components/ui';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { CelebrationCheck } from '@/components/CelebrationCheck';
+import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
+import { buildCashHandoverWhatsAppText, sendWhatsAppMessage } from '@/services/whatsapp';
+import { playNotificationChime } from '@/services/notifications';
 import type {
   KhataTransaction,
   Order,
   OrderItem,
   StoreUser,
-  Lang,
   StorePaymentMode,
   PaymentTransaction,
+  TruckDispatch,
+  CashHandover,
 } from '@/lib/types';
 
 interface KhataScreenProps {
@@ -47,13 +59,27 @@ interface KhataScreenProps {
 }
 
 export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
-  const { customer, store, lang, setLang, signOut, refresh } = useCustomerAuth();
+  const { customer, store, lang, signOut, refresh, isModuleEnabled } = useCustomerAuth();
+  const { brand } = useBrand();
+  const { t: tr } = useLanguage();
   const { show, node: toastNode } = useToast();
 
   const [transactions, setTransactions] = useState<KhataTransaction[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [storeUsers, setStoreUsers] = useState<StoreUser[]>([]);
+  const [dispatches, setDispatches] = useState<TruckDispatch[]>([]);
+  const [cashHandovers, setCashHandovers] = useState<CashHandover[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Cash-in-Transit Handover OTP Modal State
+  const [handoverModalOpen, setHandoverModalOpen] = useState(false);
+  const [handoverAmount, setHandoverAmount] = useState('');
+  const [handoverDriver, setHandoverDriver] = useState('');
+  const [handoverDispatchId, setHandoverDispatchId] = useState('');
+  const [handoverNotes, setHandoverNotes] = useState('');
+  const [handoverSaving, setHandoverSaving] = useState(false);
+  const [latestOtpHandover, setLatestOtpHandover] = useState<CashHandover | null>(null);
+  const [pedhiCardOpen, setPedhiCardOpen] = useState(false);
 
   // Gateway mode from wholesaler
   const [gatewayMode, setGatewayMode] = useState<StorePaymentMode | null>(null);
@@ -128,7 +154,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
   async function loadKhataData() {
     if (!customer?.id || !customer.store_id) return;
     try {
-      const [txRes, ordRes, usersRes] = await Promise.all([
+      const [txRes, ordRes, usersRes, dispRes] = await Promise.all([
         supabase
           .from('khata_transactions')
           .select('*')
@@ -136,15 +162,57 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
           .order('created_at', { ascending: false }),
         supabase.from('orders').select('*').eq('customer_id', customer.id),
         supabase.from('store_users').select('*').eq('store_id', customer.store_id),
+        supabase.rpc('get_customer_dispatches', {
+          p_store_id: customer.store_id,
+          p_customer_id: customer.id,
+          p_phone: customer.phone,
+        }),
       ]);
 
       setTransactions((txRes.data as KhataTransaction[]) || []);
       setOrders((ordRes.data as Order[]) || []);
       setStoreUsers((usersRes.data as StoreUser[]) || []);
+      const dispPayload = dispRes.data as { dispatches?: TruckDispatch[]; cash_handovers?: CashHandover[] } | null;
+      setDispatches(Array.isArray(dispPayload?.dispatches) ? dispPayload.dispatches : []);
+      setCashHandovers(Array.isArray(dispPayload?.cash_handovers) ? dispPayload.cash_handovers : []);
     } catch (err) {
       console.error('Error loading khata:', err);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleCreateCashHandover(e: React.FormEvent) {
+    e.preventDefault();
+    if (!customer || !store) return;
+    const amt = Number(handoverAmount);
+    if (!amt || amt <= 0) {
+      show('Enter a valid cash amount', true);
+      return;
+    }
+    setHandoverSaving(true);
+    try {
+      const { data, error } = await supabase.rpc('create_cash_handover_otp', {
+        p_store_id: store.id,
+        p_customer_id: customer.id,
+        p_phone: customer.phone,
+        p_dispatch_id: handoverDispatchId || null,
+        p_driver_name: handoverDriver.trim() || 'Gadi Driver',
+        p_amount: amt,
+        p_notes: handoverNotes.trim() || null,
+      });
+      if (error || !data) throw error || new Error('Failed to create handover OTP');
+      const created = data as CashHandover;
+      setLatestOtpHandover(created);
+      playNotificationChime('success');
+      show(`4-Digit OTP Generated: ${created.otp_code}`);
+      setHandoverAmount('');
+      setHandoverNotes('');
+      await loadKhataData();
+    } catch (err: unknown) {
+      show((err as Error).message || 'Could not generate cash OTP', true);
+    } finally {
+      setHandoverSaving(false);
     }
   }
 
@@ -852,7 +920,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             </div>
           </div>
 
-          {/* High Visibility 1-Click Pay CTA */}
+          {/* High Visibility 1-Click Pay + Hand Cash to Driver OTP */}
           {balance > 0 && (
             <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
               {isOnlinePaymentEnabled ? (
@@ -862,13 +930,12 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                       setPayAmount(balance);
                       setAmountModalOpen(true);
                     }}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400 text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/25 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
+                    className="w-full min-h-[48px] flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400 text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/25 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
                   >
                     <Zap size={18} className="fill-slate-950" />
                     <span>{t('payKhataNow', lang)}</span>
                   </button>
 
-                  {/* Fallback Copy UPI ID / Manual Link */}
                   {store?.upi_id && (
                     <div className="flex items-center justify-center gap-3 pt-1 text-[11px] text-slate-300">
                       <button
@@ -890,12 +957,11 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                   )}
                 </>
               ) : (
-                /* Manual UPI Flow */
                 store?.upi_id && (
                   <div className="flex flex-wrap gap-2">
                     <a
                       href={upiPayLink(store.upi_id, store.shop_name, balance)}
-                      className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs shadow-md transition-colors"
+                      className="flex-1 min-w-[140px] min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs shadow-md transition-colors"
                     >
                       <QrCode size={16} />
                       <span>{t('payViaUPI', lang)}</span>
@@ -903,7 +969,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
 
                     <button
                       onClick={handleCopyUpi}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs backdrop-blur-xs transition-colors cursor-pointer"
+                      className="min-h-[48px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs backdrop-blur-xs transition-colors cursor-pointer"
                     >
                       {copiedUpi ? <Check size={14} className="text-emerald-300" /> : <Copy size={14} />}
                       <span>{copiedUpi ? t('copied', lang) : t('copyUpiId', lang)}</span>
@@ -913,8 +979,179 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               )}
             </div>
           )}
+
+          {isModuleEnabled('truck_dispatch') && (
+            <button
+              type="button"
+              onClick={() => {
+                setLatestOtpHandover(null);
+                setHandoverAmount(balance > 0 ? String(Math.round(balance)) : '');
+                if (dispatches[0]) {
+                  setHandoverDispatchId(dispatches[0].id);
+                  setHandoverDriver(dispatches[0].driver_name || '');
+                }
+                setHandoverModalOpen(true);
+              }}
+              className="mt-2.5 w-full min-h-[48px] rounded-xl bg-amber-500/95 hover:bg-amber-400 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-sm tactile-btn"
+            >
+              <KeyRound size={16} />
+              <span>{tr('otp.giveCash')} (4-Digit OTP)</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Cash-in-Transit Handovers Ledger */}
+      {isModuleEnabled('truck_dispatch') && cashHandovers.length > 0 && (
+        <Card className="p-4 space-y-3 border-amber-300/60 bg-amber-50/40 dark:bg-amber-950/20">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+              <Truck size={16} className="text-amber-600" />
+              {tr('otp.title')}
+            </h3>
+            <Badge tone="amber">{cashHandovers.length}</Badge>
+          </div>
+          <div className="space-y-2">
+            {cashHandovers.map((ch) => (
+              <div
+                key={ch.id}
+                className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 flex flex-wrap items-center justify-between gap-2"
+              >
+                <div>
+                  <div className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                    {formatINR(ch.amount)} • {ch.driver_name}
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    OTP: <span className="font-mono font-extrabold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">{ch.otp_code}</span> •{' '}
+                    {formatDateTime(ch.created_at)}
+                  </div>
+                </div>
+                <Badge
+                  tone={
+                    ch.status === 'received_by_owner'
+                      ? 'green'
+                      : ch.status === 'disputed'
+                      ? 'red'
+                      : 'amber'
+                  }
+                >
+                  {ch.status === 'received_by_owner'
+                    ? tr('otp.confirmedStatus')
+                    : ch.status === 'disputed'
+                    ? tr('otp.disputedStatus')
+                    : tr('otp.pendingStatus')}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Cash Handover Modal */}
+      <Modal
+        open={handoverModalOpen}
+        onClose={() => setHandoverModalOpen(false)}
+        title={tr('otp.giveCash')}
+      >
+        {latestOtpHandover ? (
+          <div className="space-y-4">
+            <CelebrationCheck
+              show
+              title={tr('otp.generatedTitle')}
+              subtitle={`Driver: ${latestOtpHandover.driver_name} • ${formatINR(latestOtpHandover.amount)}`}
+            />
+            <div className="rounded-2xl bg-[#FAF9F6] dark:bg-slate-800 border-2 border-dashed border-amber-400 p-5 text-center">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Share this 4-Digit OTP when owner receives cash</p>
+              <p className="text-4xl font-mono font-black tracking-[0.35em] text-brand mt-2">
+                {latestOtpHandover.otp_code}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                void sendWhatsAppMessage({
+                  phone: store?.whatsapp_number || store?.phone,
+                  text: buildCashHandoverWhatsAppText({
+                    appName: brand.app_name,
+                    buyerShop: customer?.shop_name || customer?.name || '',
+                    driverName: latestOtpHandover.driver_name,
+                    amount: latestOtpHandover.amount,
+                    otpCode: latestOtpHandover.otp_code,
+                    lang,
+                  }),
+                })
+              }
+              className="w-full min-h-[48px] rounded-xl bg-brand text-white font-bold text-sm inline-flex items-center justify-center gap-2 tactile-btn"
+            >
+              <MessageCircle size={18} /> Send OTP Alert to Mandi Owner on WhatsApp
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={(e) => void handleCreateCashHandover(e)} className="space-y-3">
+            {dispatches.length > 0 && (
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Select Dispatch / Gadi (Optional)</label>
+                <select
+                  value={handoverDispatchId}
+                  onChange={(e) => {
+                    setHandoverDispatchId(e.target.value);
+                    const found = dispatches.find((d) => d.id === e.target.value);
+                    if (found?.driver_name) setHandoverDriver(found.driver_name);
+                  }}
+                  className="w-full min-h-[46px] rounded-xl border border-slate-300 px-3 text-sm bg-white"
+                >
+                  <option value="">-- Direct Driver Cash Handover --</option>
+                  {dispatches.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.driver_name} ({d.bora_count} Bora • {d.status})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Driver Name</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Raju Driver"
+                value={handoverDriver}
+                onChange={(e) => setHandoverDriver(e.target.value)}
+                className="w-full min-h-[48px] rounded-xl border border-slate-300 px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Cash Handed to Driver (₹)</label>
+              <input
+                type="number"
+                required
+                min={1}
+                placeholder="Enter amount"
+                value={handoverAmount}
+                onChange={(e) => setHandoverAmount(e.target.value)}
+                className="w-full min-h-[48px] rounded-xl border border-slate-300 px-3 text-lg font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Notes (Optional)</label>
+              <input
+                type="text"
+                placeholder="e.g. Cash against bill..."
+                value={handoverNotes}
+                onChange={(e) => setHandoverNotes(e.target.value)}
+                className="w-full min-h-[46px] rounded-xl border border-slate-300 px-3 text-sm"
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={handoverSaving}
+              className="w-full min-h-[48px] bg-brand text-white font-bold"
+            >
+              {handoverSaving ? 'Generating 4-Digit OTP...' : 'Generate 4-Digit Handover OTP'}
+            </Button>
+          </form>
+        )}
+      </Modal>
 
       {/* 5. Passbook Heading & Statement Download */}
       <div className="flex items-center justify-between pt-1">
@@ -1143,36 +1380,31 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
           </div>
         </Card>
 
-        {/* Language Selection & Logout */}
+        {/* Language Selection & Digital Pedhi Card & Logout */}
         <Card className="p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-              <Globe size={15} className="text-emerald-600" />
-              <span>{t('language', lang)}</span>
+          {store && (
+            <button
+              type="button"
+              onClick={() => setPedhiCardOpen(true)}
+              className="w-full min-h-[48px] rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-extrabold flex items-center justify-center gap-2 tactile-btn"
+            >
+              <QrIcon size={16} /> View Supplier Digital Pedhi Card
+            </button>
+          )}
+
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+              <Globe size={15} className="text-teal-700 dark:text-teal-400" />
+              <span>{t('language', lang)} / भाषा</span>
             </div>
-            <div className="flex gap-1">
-              {(['en', 'hinglish', 'hi'] as Lang[]).map((l) => (
-                <button
-                  key={l}
-                  onClick={() => setLang(l)}
-                  className={cn(
-                    'px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors',
-                    lang === l
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  )}
-                >
-                  {l === 'en' ? 'EN' : l === 'hinglish' ? 'Hinglish' : 'हिन्दी'}
-                </button>
-              ))}
-            </div>
+            <LanguageSwitcher />
           </div>
 
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
             <Button
               variant="secondary"
               onClick={signOut}
-              className="w-full text-red-600 border-red-200 hover:bg-red-50"
+              className="w-full min-h-[48px] text-red-600 border-red-200 hover:bg-red-50"
             >
               <LogOut size={16} />
               <span>{t('logout', lang)}</span>
@@ -1180,6 +1412,10 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
           </div>
         </Card>
       </div>
+
+      {store && (
+        <DigitalPedhiCardModal open={pedhiCardOpen} onClose={() => setPedhiCardOpen(false)} store={store} />
+      )}
     </div>
   );
 }

@@ -9,6 +9,10 @@ import {
 import { formatINR, formatDateTime, waLink } from '@/lib/format';
 import { generateInvoicePDF } from '@/lib/pdf';
 import { playSuccess, playAlert } from '@/lib/sound';
+import { useBrand } from '@/context/BrandContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { VoiceOrderButton } from '@/components/VoiceOrderButton';
+import { generateFormattedInvoicePdf, type InvoiceFormat } from '@/services/payments';
 import type { Order, OrderItem, WholesaleCustomer, InventoryItem, StoreUser, StaffPermissions, StorePaymentMode, PaymentTransaction } from '@/lib/types';
 
 const STATUS_FLOW: Record<string, { next: string; label: string }> = {
@@ -34,7 +38,9 @@ function statusBadge(s: Order['status']) {
 interface NewLine { item_id: string; quantity: string }
 
 export default function Orders() {
-  const { store, user, isOwner } = useApp();
+  const { store, user, isOwner, isModuleEnabled } = useApp();
+  const { brand } = useBrand();
+  const { lang, t } = useLanguage();
   const { show, node: toastNode } = useToast();
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<WholesaleCustomer[]>([]);
@@ -534,7 +540,28 @@ export default function Orders() {
                             paymentMode: (o.payment_mode ?? 'cash').toUpperCase(), paidAmount: o.paid_amount, khataAmount: o.khata_amount,
                             deliveredBy: users.find((u) => u.id === o.delivered_by_user_id)?.name ?? 'Staff', dateISO: o.updated_at,
                           });
-                        }}><FileText size={13} /> Invoice PDF</Button>
+                        }}><FileText size={13} /> {t('invoice.a4gst')}</Button>
+                        {(['thermal_3inch', 'kacha_estimate'] as InvoiceFormat[]).map((fmt) => (
+                          <Button
+                            key={fmt}
+                            variant="ghost"
+                            className="!py-1.5 text-xs"
+                            onClick={() => {
+                              const cust = customers.find((c) => c.id === o.customer_id);
+                              void generateFormattedInvoicePdf({
+                                format: fmt,
+                                brandName: brand.app_name,
+                                store: store!,
+                                order: o,
+                                items: lines,
+                                customer: cust,
+                                lang,
+                              });
+                            }}
+                          >
+                            <FileText size={13} /> {fmt === 'thermal_3inch' ? t('invoice.thermal') : t('invoice.kacha')}
+                          </Button>
+                        ))}
                         <a href={waLink(customer?.phone ?? '', buildInvoiceMessage(o, lines))} target="_blank" rel="noreferrer">
                           <Button variant="ghost" className="!py-1.5 text-xs text-emerald-700"><MessageCircle size={13} /> Send on WhatsApp</Button>
                         </a>
@@ -826,8 +853,32 @@ export default function Orders() {
             <Plus size={14} /> Add another item
           </Button>
           <div>
-            <Label>Notes</Label>
-            <Input value={newNotes} onChange={(e) => setNewNotes(e.target.value)} />
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <Label>Notes / Voice Order Transcript</Label>
+              {isModuleEnabled('voice_order') && (
+                <VoiceOrderButton
+                  compact
+                  onTranscript={(spoken) => {
+                    setNewNotes((prev) => (prev ? `${prev} | ${spoken}` : spoken));
+                    const lower = spoken.toLowerCase();
+                    const matched = items.find((i) => lower.includes(i.name.toLowerCase()));
+                    if (matched) {
+                      const numMatch = spoken.match(/\d+/);
+                      const qty = numMatch ? numMatch[0] : '1';
+                      setNewLines((prev) => {
+                        const emptyIdx = prev.findIndex((p) => !p.item_id);
+                        if (emptyIdx >= 0) {
+                          return prev.map((p, idx) => (idx === emptyIdx ? { item_id: matched.id, quantity: qty } : p));
+                        }
+                        return [...prev, { item_id: matched.id, quantity: qty }];
+                      });
+                    }
+                    show(`Voice captured: "${spoken}"`);
+                  }}
+                />
+              )}
+            </div>
+            <Input value={newNotes} onChange={(e) => setNewNotes(e.target.value)} placeholder="Type or tap mic to speak items..." />
           </div>
           <ClickSpark className="w-full" disabled={busy} sparkColor={['#10b981', '#34d399']}>
             <Button className="w-full" onClick={() => createManualOrder()} disabled={busy}>{busy ? 'Creating…' : 'Create Order'}</Button>

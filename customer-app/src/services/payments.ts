@@ -94,7 +94,7 @@ export async function generateCustomerInvoicePdf(params: {
       styles: { fontSize: 7, cellPadding: 1.2 },
       headStyles: { fillColor: [15, 118, 110], textColor: 255 },
       head: [['Item', 'Qty', 'Amt']],
-      body: items.map((it) => [it.item_name.slice(0, 18), `${it.qty}`, `${Number(it.line_total).toFixed(0)}`]),
+      body: items.map((it) => [it.item_name_snapshot.slice(0, 18), `${it.quantity}`, `${Number(it.line_total).toFixed(0)}`]),
     });
 
     const tableEnd = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 4;
@@ -140,9 +140,9 @@ export async function generateCustomerInvoicePdf(params: {
       head: [['#', 'Particulars', 'Qty', 'Rate', 'Amount']],
       body: items.map((it, idx) => [
         String(idx + 1),
-        it.item_name,
-        `${it.qty} ${it.unit}`,
-        pdfRupee(it.unit_price),
+        it.item_name_snapshot,
+        `${it.quantity}`,
+        pdfRupee(it.final_unit_price),
         pdfRupee(it.line_total),
       ]),
     });
@@ -206,9 +206,9 @@ export async function generateCustomerInvoicePdf(params: {
     head: [['#', 'Item Description', 'Qty', 'Rate', 'Amount']],
     body: items.map((it, idx) => [
       String(idx + 1),
-      it.item_name,
-      `${it.qty} ${it.unit}`,
-      pdfRupee(it.unit_price),
+      it.item_name_snapshot,
+      `${it.quantity}`,
+      pdfRupee(it.final_unit_price),
       pdfRupee(it.line_total),
     ]),
   });

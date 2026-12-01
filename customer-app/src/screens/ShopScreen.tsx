@@ -17,6 +17,7 @@ import { useCart } from '@/context/CartContext';
 import { supabase } from '@/lib/supabase';
 import { formatINR, telLink, waLink } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import { VoiceOrderButton } from '@/components/VoiceOrderButton';
 import { Badge, Spinner, EmptyState, cn } from '@/components/ui';
 import type { InventoryItem, Category, Order, OrderItem } from '@/lib/types';
 
@@ -26,7 +27,7 @@ interface ShopScreenProps {
 }
 
 export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenProps) {
-  const { customer, store, lang } = useCustomerAuth();
+  const { customer, store, lang, isModuleEnabled } = useCustomerAuth();
   const { addToCart, updateQty, getItemQty } = useCart();
 
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -276,25 +277,30 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
         </div>
       )}
 
-      {/* 3. Flipkart-Style Search Bar */}
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-          <Search size={18} />
+      {/* 3. Flipkart-Style Search Bar + Voice-Note Mic */}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <Search size={18} />
+          </div>
+          <input
+            type="text"
+            placeholder={t('searchPlaceholder', lang)}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full min-h-[48px] pl-10 pr-12 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-xs"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs text-slate-400 hover:text-slate-600"
+            >
+              Clear
+            </button>
+          )}
         </div>
-        <input
-          type="text"
-          placeholder={t('searchPlaceholder', lang)}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-xs"
-        />
-        {searchQuery && (
-          <button
-            onClick={() => setSearchQuery('')}
-            className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs text-slate-400 hover:text-slate-600"
-          >
-            Clear
-          </button>
+        {isModuleEnabled('voice_order') && (
+          <VoiceOrderButton compact onTranscript={(spoken) => setSearchQuery(spoken)} />
         )}
       </div>
 

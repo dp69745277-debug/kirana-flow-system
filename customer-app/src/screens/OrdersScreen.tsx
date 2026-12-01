@@ -16,13 +16,17 @@ import {
   Camera,
 } from 'lucide-react';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
+import { useBrand } from '@/context/BrandContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
 import { supabase } from '@/lib/supabase';
 import { formatINR, formatDateTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { generateCustomerInvoicePDF } from '@/lib/pdf';
+import { generateCustomerInvoicePdf, type InvoiceFormat } from '@/services/payments';
+import { DispatchTrackerCard } from '@/components/DispatchTrackerCard';
 import { Button, Card, Badge, Modal, ConfirmDialog, EmptyState, Spinner, useToast, cn } from '@/components/ui';
-import type { Order, OrderItem, InventoryItem, StoreUser } from '@/lib/types';
+import type { Order, OrderItem, InventoryItem, StoreUser, TruckDispatch } from '@/lib/types';
 
 interface OrdersScreenProps {
   onNavigateToTab: (tab: string) => void;
@@ -30,11 +34,14 @@ interface OrdersScreenProps {
 }
 
 export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: OrdersScreenProps) {
-  const { customer, store, lang } = useCustomerAuth();
+  const { customer, store, lang, isModuleEnabled } = useCustomerAuth();
+  const { brand } = useBrand();
+  const { t: tr } = useLanguage();
   const { reorderItems } = useCart();
   const { show, node: toastNode } = useToast();
 
   const [orders, setOrders] = useState<Order[]>([]);
+  const [dispatches, setDispatches] = useState<TruckDispatch[]>([]);
   const [storeUsers, setStoreUsers] = useState<StoreUser[]>([]);
   const [inventoryList, setInventoryList] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,9 +61,9 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
   const [proofPhotoModal, setProofPhotoModal] = useState<string | null>(null);
 
   async function loadOrdersData() {
-    if (!customer?.id) return;
+    if (!customer?.id || !store?.id) return;
     try {
-      const [ordRes, usersRes, invRes] = await Promise.all([
+      const [ordRes, usersRes, invRes, dispRes] = await Promise.all([
         supabase
           .from('orders')
           .select('*')
@@ -64,11 +71,18 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
           .order('created_at', { ascending: false }),
         supabase.from('store_users').select('*').eq('store_id', customer.store_id),
         supabase.from('inventory_items').select('*').eq('store_id', customer.store_id),
+        supabase.rpc('get_customer_dispatches', {
+          p_store_id: store.id,
+          p_customer_id: customer.id,
+          p_phone: customer.phone,
+        }),
       ]);
 
       setOrders((ordRes.data as Order[]) || []);
       setStoreUsers((usersRes.data as StoreUser[]) || []);
       setInventoryList((invRes.data as InventoryItem[]) || []);
+      const rpcPayload = dispRes.data as { dispatches?: TruckDispatch[] } | null;
+      setDispatches(Array.isArray(rpcPayload?.dispatches) ? rpcPayload.dispatches : []);
     } catch (err) {
       console.error('Error loading orders:', err);
     } finally {
@@ -243,6 +257,18 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
   return (
     <div className="space-y-4 pb-28 md:pb-8 w-full overflow-x-hidden">
       {toastNode}
+
+      {/* Live Truck Dispatch 4-Stage Visual Tracker Section */}
+      {isModuleEnabled('truck_dispatch') && dispatches.length > 0 && (
+        <div className="space-y-2.5">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
+            <Truck size={15} /> {tr('nav.dispatches')} ({dispatches.length})
+          </div>
+          {dispatches.slice(0, 3).map((d) => (
+            <DispatchTrackerCard key={d.id} dispatch={d} />
+          ))}
+        </div>
+      )}
 
       {/* Cancel Order Confirm Dialog */}
       <ConfirmDialog
@@ -608,21 +634,45 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                       </div>
                     )}
 
-                    {/* 5. Completed Order CTAs: Download Invoice PDF & Reorder All Items */}
+                    {/* 5. Completed Order CTAs: 3 Invoice Formats + Reorder */}
                     {order.status === 'delivered' && (
-                      <div className="flex gap-2">
-                        <Button
-                          variant="secondary"
-                          onClick={() => handleDownloadInvoice(order)}
-                          className="flex-1 text-xs font-bold"
-                        >
-                          <FileDown size={15} />
-                          <span>{t('downloadInvoice', lang)}</span>
-                        </Button>
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <Button
+                            variant="secondary"
+                            onClick={() => handleDownloadInvoice(order)}
+                            className="text-xs font-bold min-h-[44px]"
+                          >
+                            <FileDown size={15} />
+                            <span>{tr('invoice.a4gst')}</span>
+                          </Button>
+                          {(['thermal_3inch', 'kacha_estimate'] as InvoiceFormat[]).map((fmt) => (
+                            <Button
+                              key={fmt}
+                              variant="secondary"
+                              onClick={() => {
+                                const matchedDispatch = dispatches.find((d) => d.order_id === order.id) || null;
+                                void generateCustomerInvoicePdf({
+                                  format: fmt,
+                                  brandName: brand.app_name,
+                                  store: store!,
+                                  order,
+                                  items: orderLinesMap[order.id] || [],
+                                  customer: customer!,
+                                  dispatch: matchedDispatch,
+                                });
+                              }}
+                              className="text-xs font-bold min-h-[44px]"
+                            >
+                              <FileDown size={15} />
+                              <span>{fmt === 'thermal_3inch' ? tr('invoice.thermal') : tr('invoice.kacha')}</span>
+                            </Button>
+                          ))}
+                        </div>
                         <Button
                           variant="primary"
                           onClick={() => handleReorder(order.id)}
-                          className="flex-1 text-xs font-bold"
+                          className="w-full text-xs font-bold min-h-[48px] bg-brand text-white"
                         >
                           <RotateCcw size={15} />
                           <span>{t('reorderAll', lang)}</span>
