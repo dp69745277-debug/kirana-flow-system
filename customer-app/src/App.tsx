@@ -5,6 +5,7 @@ import { LanguageProvider } from '@/context/LanguageContext';
 import { CartProvider } from '@/context/CartContext';
 import { Navbar } from '@/components/Navbar';
 import { BottomNav } from '@/components/BottomNav';
+import { AiMascotHelper } from '@/components/AiMascotHelper';
 import { AuthScreen } from '@/screens/AuthScreen';
 import { SuspendedScreen } from '@/screens/SuspendedScreen';
 import { ShopScreen } from '@/screens/ShopScreen';
@@ -154,6 +155,7 @@ function MainApp() {
           )}
         </main>
       </div>
+      <AiMascotHelper />
     </div>
   );
 }

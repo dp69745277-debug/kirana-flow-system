@@ -64,7 +64,7 @@ export function Navbar({
               className="min-h-[40px] px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold inline-flex items-center gap-1 tactile-btn"
             >
               <QrCode size={15} />
-              <span className="hidden sm:inline">Pedhi Card</span>
+              <span className="hidden sm:inline">Card</span>
             </button>
           )}
 
@@ -92,7 +92,7 @@ export function Navbar({
 
           <ThemeWipeButton />
 
-          <LanguageSwitcher compact className="hidden sm:inline-flex" />
+          <LanguageSwitcher />
 
           {isModuleEnabled('customer_catalog') && (
             <button

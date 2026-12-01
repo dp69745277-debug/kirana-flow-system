@@ -288,14 +288,23 @@ export default function Staff() {
       </Modal>
 
       <ConfirmDialog
-        open={!!removeStaff} title="Remove Staff" confirmLabel="Remove"
-        message={`Remove ${removeStaff?.name}? They will lose access immediately. This cannot be undone.`}
+        open={!!removeStaff} title="Delete Staff Account Permanently" confirmLabel="Delete Account"
+        message={`Permanently delete ${removeStaff?.name} (+91 ${removeStaff?.phone})? This removes their store access AND auth account so the mobile number can be re-registered cleanly.`}
         onConfirm={async () => {
           if (!removeStaff) return;
-          await supabase.from('store_users').delete().eq('id', removeStaff.id);
-          await supabase.from('audit_logs').insert({ store_id: store.id, actor_user_id: user.id, action: `Removed staff ${removeStaff.name}`, entity_type: 'store_user', entity_id: removeStaff.id });
-          show('Staff removed');
-          void load();
+          try {
+            const { data, error } = await supabase.functions.invoke('delete-user-account', {
+              body: { storeUserId: removeStaff.id, targetUserId: removeStaff.auth_user_id },
+            });
+            if (error || data?.error) {
+              throw new Error(error?.message || data?.error || 'Delete account failed');
+            }
+            show('Staff account permanently deleted (including Auth login)');
+            setRemoveStaff(null);
+            void load();
+          } catch (err: unknown) {
+            show((err as Error).message || 'Could not remove staff', true);
+          }
         }}
         onClose={() => setRemoveStaff(null)}
       />

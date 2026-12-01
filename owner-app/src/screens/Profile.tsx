@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
   Copy, Check, Save, CreditCard, ShieldCheck, Eye, EyeOff, QrCode,
-  ChevronDown, ChevronUp, Upload, MapPin, Share2,
+  ChevronDown, ChevronUp, Upload, MapPin, Share2, Trash2, AlertTriangle,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
-import { Button, Input, Label, Card, Badge, useToast, Select } from '@/components/ui';
+import { Button, Input, Label, Card, Badge, Modal, useToast, Select } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ModuleSelectorGrid } from '@/components/SpringSwitch';
 import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
@@ -15,12 +15,12 @@ import type { EnabledModules, StoreType, PaymentGatewayProvider, PaymentGatewayM
 const TYPE_LABEL: Record<StoreType, string> = {
   retail: 'Retail',
   wholesale: 'Wholesale',
-  mix: 'Wholesale + Retail (Mix)',
-  mandi: 'Mandi / Pedhi Owner',
+  mix: 'Hybrid',
+  mandi: 'Mandi',
 };
 
 export default function Profile() {
-  const { store, user, isOwner, refresh, modules, updateModules } = useApp();
+  const { store, user, isOwner, refresh, signOut, modules, updateModules } = useApp();
   const { t } = useLanguage();
   const { show, node: toastNode } = useToast();
   const [copied, setCopied] = useState(false);
@@ -28,6 +28,9 @@ export default function Profile() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [cardModalOpen, setCardModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [confirmStoreName, setConfirmStoreName] = useState('');
+  const [deletingStore, setDeletingStore] = useState(false);
   const [webhookCopied, setWebhookCopied] = useState(false);
   const [showApiSecret, setShowApiSecret] = useState(false);
   const [showWebhookSecret, setShowWebhookSecret] = useState(false);
@@ -222,7 +225,7 @@ export default function Profile() {
       {isOwner ? (
         <Card className="p-4 space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="font-bold text-slate-900 dark:text-slate-100">Pedhi & Shop Profile</h3>
+            <h3 className="font-bold text-slate-900 dark:text-slate-100">Business Profile</h3>
             <label className="min-h-[42px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-50">
               <Upload size={14} className="text-teal-700" />
               <span>{uploadingPhoto ? 'Uploading…' : 'Upload Photo'}</span>
@@ -233,14 +236,14 @@ export default function Profile() {
           {form.photo_url && (
             <div className="flex items-center gap-3">
               <img src={form.photo_url} alt={form.shop_name} className="h-14 w-14 rounded-xl object-cover border border-slate-200 bg-white" />
-              <span className="text-xs text-slate-500">Displayed on your Digital Pedhi Card & buyer portal</span>
+              <span className="text-xs text-slate-500">Shown on your Digital Card & buyer catalog</span>
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><Label>Owner Name</Label><Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} /></div>
-            <div><Label>Pedhi / Shop Name</Label><Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} /></div>
-            <div><Label>Market Yard / Mandi</Label><Input placeholder="e.g. Gultekdi Market Yard" value={form.market_yard} onChange={(e) => setForm({ ...form, market_yard: e.target.value })} /></div>
+            <div><Label>Store Name</Label><Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} /></div>
+            <div><Label>Market Yard</Label><Input placeholder="e.g. Gultekdi Market Yard" value={form.market_yard} onChange={(e) => setForm({ ...form, market_yard: e.target.value })} /></div>
             <div><Label>Gala / Shop No.</Label><Input placeholder="e.g. Gala No. 142" value={form.gala_number} onChange={(e) => setForm({ ...form, gala_number: e.target.value })} /></div>
             <div><Label>City</Label><Input placeholder="e.g. Pune" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></div>
             <div><Label>State</Label><Input placeholder="e.g. Maharashtra" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} /></div>
@@ -523,15 +526,108 @@ export default function Profile() {
       )}
 
       <Card className="p-4">
-        <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Language / भाषा</h3>
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Language</h3>
         <LanguageSwitcher />
       </Card>
 
       <Card className="p-4">
-        <h3 className="font-semibold text-slate-800 mb-2">Your Account</h3>
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-2">Your Account</h3>
         <p className="text-sm text-slate-500">{user.name} · +91 {user.phone} · {user.role === 'owner' ? 'Owner' : 'Staff'}</p>
         <p className="text-xs text-slate-400 mt-1">Logged in with mobile number + password</p>
       </Card>
+
+      {isOwner && (
+        <Card className="p-4 border-rose-200 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 space-y-3">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle size={18} className="text-rose-600 shrink-0 mt-0.5" />
+            <div>
+              <h3 className="font-bold text-sm text-rose-800 dark:text-rose-300">Danger Zone</h3>
+              <p className="text-xs text-rose-700/80 dark:text-rose-400/80 mt-0.5">
+                Permanently delete this store, all orders, inventory, ledger entries, staff accounts, and login credentials. Your phone number can be re-registered immediately afterwards.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="danger"
+            onClick={() => {
+              setConfirmStoreName('');
+              setDeleteModalOpen(true);
+            }}
+            className="min-h-[48px] font-bold"
+          >
+            <Trash2 size={16} /> Delete Store Permanently
+          </Button>
+        </Card>
+      )}
+
+      <Modal
+        open={deleteModalOpen}
+        onClose={() => !deletingStore && setDeleteModalOpen(false)}
+        title="Delete Store Permanently"
+        size="md"
+      >
+        <div className="space-y-4">
+          <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
+            This action is <strong>irreversible</strong>. All orders, inventory, khata ledger, dispatches, cash handovers, staff, and owner auth login accounts for{' '}
+            <strong>{store.shop_name}</strong> will be permanently erased.
+          </div>
+
+          <div>
+            <Label required>Type exact store name to confirm: {store.shop_name}</Label>
+            <Input
+              value={confirmStoreName}
+              onChange={(e) => setConfirmStoreName(e.target.value)}
+              placeholder={store.shop_name}
+              disabled={deletingStore}
+            />
+          </div>
+
+          <div className="flex gap-2 justify-end pt-1">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setDeleteModalOpen(false)}
+              disabled={deletingStore}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={deletingStore || confirmStoreName.trim() !== store.shop_name.trim()}
+              onClick={async () => {
+                setDeletingStore(true);
+                try {
+                  const { data: fnData, error: fnErr } = await supabase.functions.invoke('delete-store-completely', {
+                    body: { storeId: store.id, confirmShopName: confirmStoreName.trim() },
+                  });
+                  if (fnErr || fnData?.error) {
+                    const { error: rpcErr } = await supabase.rpc('delete_store_cascade', { p_store_id: store.id });
+                    if (rpcErr) throw new Error(fnErr?.message || fnData?.error || rpcErr.message);
+                  }
+                  await signOut();
+                  try {
+                    const preserve = new Set(['vf_lang', 'vf_theme', 'vf_platform_branding', 'vf_sound_muted']);
+                    for (let i = localStorage.length - 1; i >= 0; i--) {
+                      const k = localStorage.key(i);
+                      if (k && !preserve.has(k)) localStorage.removeItem(k);
+                    }
+                  } catch {
+                    // ignore
+                  }
+                  window.location.href = '/login';
+                } catch (err: unknown) {
+                  setDeletingStore(false);
+                  show((err as Error).message || 'Could not delete store permanently', true);
+                }
+              }}
+            >
+              <Trash2 size={15} /> {deletingStore ? 'Deleting Everything…' : 'Confirm Permanent Delete'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

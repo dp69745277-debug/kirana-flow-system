@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Calculator,
   Truck, Skull, BarChart3, UserCog, Store as StoreIcon,
-  Bell, IndianRupee, Menu, X, LogOut, Copy, Check, Inbox, QrCode, Navigation,
+  IndianRupee, Menu, X, LogOut, Copy, Check, Inbox, QrCode, Navigation,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useBrand } from '@/context/BrandContext';
@@ -15,6 +15,7 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { NotificationBell } from '@/components/NotificationBell';
 import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
+import { AiMascotHelper } from '@/components/AiMascotHelper';
 import { t as legacyT } from '@/lib/i18n';
 import { formatINR } from '@/lib/format';
 import { playClick } from '@/lib/sound';
@@ -55,7 +56,6 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   const { brand } = useBrand();
   const { t } = useLanguage();
   const [drawer, setDrawer] = useState(false);
-  const [showLowStock, setShowLowStock] = useState(false);
   const [showPrice, setShowPrice] = useState(false);
   const [showPending, setShowPending] = useState(false);
   const [pedhiCardOpen, setPedhiCardOpen] = useState(false);
@@ -202,40 +202,9 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             <QrCode size={15} /> Card
           </button>
 
-          {/* Low stock bell */}
-          <div className="relative">
-            <button onClick={() => { setShowLowStock(!showLowStock); setShowPrice(false); }} className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
-              <Bell size={18} className="sm:w-5 sm:h-5" />
-              {lowStockItems.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-amber-500 text-white text-[9px] sm:text-[10px] font-bold rounded-full min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] flex items-center justify-center px-1">
-                  {lowStockItems.length}
-                </span>
-              )}
-            </button>
-            {showLowStock && (
-              <Popover onClose={() => setShowLowStock(false)}>
-                <p className="font-semibold text-slate-800 dark:text-slate-100 mb-2">{legacyT('lowStockAlerts', lang)}</p>
-                {lowStockItems.length === 0 ? (
-                  <p className="text-sm text-slate-400 py-3">All stock levels healthy</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {lowStockItems.map((i) => (
-                      <li key={i.id} className="flex items-center justify-between gap-3 text-sm">
-                        <span className="truncate text-slate-700">{i.name} {i.brand ? `(${i.brand})` : ''}</span>
-                        <Badge tone={i.current_stock === 0 ? 'red' : 'amber'}>
-                          {i.current_stock === 0 ? legacyT('outOfStock', lang) : `${i.current_stock} ${i.unit_type}`}
-                        </Badge>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Popover>
-            )}
-          </div>
-
           {/* Price fluctuation */}
           <div className="relative">
-            <button onClick={() => { setShowPrice(!showPrice); setShowLowStock(false); }} className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <button onClick={() => { setShowPrice(!showPrice); }} title="Price Alerts" className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
               <IndianRupee size={18} className="sm:w-5 sm:h-5" />
               {priceAlerts.length > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[9px] sm:text-[10px] font-bold rounded-full min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] flex items-center justify-center px-1">
@@ -267,7 +236,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
           {/* Pending hisaab (owner) */}
           {isOwner && (
             <div className="relative">
-              <button onClick={() => { setShowPending(!showPending); setShowLowStock(false); setShowPrice(false); setPage('agencies'); }} className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <button onClick={() => { setShowPending(!showPending); setShowPrice(false); setPage('agencies'); }} className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
                 <Inbox size={18} className="sm:w-5 sm:h-5" />
                 {pendingCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 bg-teal-600 text-white text-[9px] sm:text-[10px] font-bold rounded-full min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] flex items-center justify-center px-1">
@@ -278,14 +247,14 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             </div>
           )}
 
-          {/* Realtime Notification Bell + Sound Mute */}
-          <NotificationBell storeId={store.id} />
+          {/* Single Unified Notification Bell + Sound Mute */}
+          <NotificationBell storeId={store.id} lowStockItems={lowStockItems} />
 
           {/* Circular Theme Wipe */}
           <ThemeWipeButton />
 
-          {/* 4-Language Switcher */}
-          <LanguageSwitcher compact className="hidden md:inline-flex" />
+          {/* Sleek Language Dropdown */}
+          <LanguageSwitcher />
         </div>
       </header>
 
@@ -303,9 +272,6 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
               <button onClick={() => setDrawer(false)} className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                 <X size={18} />
               </button>
-            </div>
-            <div className="px-4 pt-3">
-              <LanguageSwitcher compact className="w-full justify-between" />
             </div>
             <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
               {visibleNav.map((n) => {
@@ -381,6 +347,9 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
           {t('nav.more')}
         </button>
       </nav>
+
+      {/* Floating Animated AI Assistant Mascot */}
+      <AiMascotHelper />
     </div>
   );
 }

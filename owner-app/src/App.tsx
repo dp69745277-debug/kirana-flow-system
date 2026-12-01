@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Store as StoreIcon, LogOut, PlusCircle, AlertCircle } from 'lucide-react';
 import { AppProvider, useApp } from '@/context/AppContext';
 import { BrandProvider, useBrand } from '@/context/BrandContext';
 import { LanguageProvider } from '@/context/LanguageContext';
@@ -19,12 +20,28 @@ import DeadStock from '@/screens/DeadStock';
 import Reports from '@/screens/Reports';
 import Staff from '@/screens/Staff';
 import Profile from '@/screens/Profile';
-import { Spinner } from '@/components/ui';
+import { Button, Card, Spinner } from '@/components/ui';
+
+function clearLocalSessionStorage() {
+  try {
+    const preserve = new Set(['vf_lang', 'vf_theme', 'vf_platform_branding', 'vf_sound_muted']);
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && !preserve.has(k)) {
+        localStorage.removeItem(k);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function Router() {
-  const { loading, session, store, hasFeature, isOwner, isModuleEnabled } = useApp();
+  const { loading, session, store, hasFeature, isOwner, isModuleEnabled, signOut } = useApp();
   const { brand } = useBrand();
   const [page, setPage] = useState<PageKey>('dashboard');
+  const [authStartMode, setAuthStartMode] = useState<'login' | 'register'>('login');
+  const [signingOutOrphan, setSigningOutOrphan] = useState(false);
 
   if (loading) {
     return (
@@ -33,7 +50,7 @@ function Router() {
       </div>
     );
   }
-  if (!session) return <AuthScreen />;
+  if (!session) return <AuthScreen initialMode={authStartMode} />;
   const isBlockedOrExpired = store && (
     !store.is_active ||
     store.subscription_status === 'expired' ||
@@ -42,10 +59,56 @@ function Router() {
     (store.subscription_status === 'active' && store.subscription_ends_at && new Date(store.subscription_ends_at).getTime() < Date.now())
   );
   if (isBlockedOrExpired) return <SuspendedScreen />;
+
+  const handleSignOutAndReset = async (targetMode: 'login' | 'register') => {
+    setSigningOutOrphan(true);
+    setAuthStartMode(targetMode);
+    await signOut();
+    clearLocalSessionStorage();
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      window.history.replaceState(null, '', '/login');
+    }
+    setSigningOutOrphan(false);
+  };
+
   if (!store) {
     return (
-      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-4">
-        <p className="text-slate-500 text-sm">Account not linked to a store. Contact your store owner.</p>
+      <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#090d16] flex items-center justify-center p-4">
+        <Card className="w-full max-w-md p-6 sm:p-8 text-center space-y-5 shadow-xl border-slate-200 dark:border-slate-800">
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-600 flex items-center justify-center">
+            <AlertCircle size={28} />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
+              No Active Store Linked
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              This account is not linked to an active store or your staff access was removed.
+            </p>
+          </div>
+          <div className="space-y-2.5 pt-1">
+            <Button
+              onClick={() => void handleSignOutAndReset('login')}
+              disabled={signingOutOrphan}
+              className="w-full min-h-[48px] bg-brand text-white font-bold"
+            >
+              <LogOut size={17} />
+              <span>{signingOutOrphan ? 'Signing Out…' : 'Sign Out & Back to Login'}</span>
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => void handleSignOutAndReset('register')}
+              disabled={signingOutOrphan}
+              className="w-full min-h-[48px] font-bold"
+            >
+              <PlusCircle size={17} />
+              <span>Register a New Store</span>
+            </Button>
+          </div>
+          <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
+            <StoreIcon size={12} /> {brand.app_name}
+          </p>
+        </Card>
       </div>
     );
   }

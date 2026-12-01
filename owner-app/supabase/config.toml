@@ -5,3 +5,9 @@ verify_jwt = false
 
 [functions.create-staff-user]
 verify_jwt = true
+
+[functions.delete-user-account]
+verify_jwt = true
+
+[functions.delete-store-completely]
+verify_jwt = true

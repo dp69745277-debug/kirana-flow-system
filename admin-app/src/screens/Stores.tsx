@@ -230,11 +230,11 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
 
           {/* Type Filter */}
           <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-            <option value="all">All Store Types</option>
-            <option value="mandi">Mandi / Pedhi Owner</option>
-            <option value="wholesale">Wholesale Only</option>
-            <option value="mix">Mix (Wholesale + Retail)</option>
-            <option value="retail">Retail Only</option>
+            <option value="all">All Types</option>
+            <option value="retail">Retail</option>
+            <option value="wholesale">Wholesale</option>
+            <option value="mandi">Mandi</option>
+            <option value="mix">Hybrid</option>
           </Select>
 
           {/* Status Filter */}

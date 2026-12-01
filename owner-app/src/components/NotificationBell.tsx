@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck, Volume2, VolumeX } from 'lucide-react';
+import { Bell, CheckCheck, Volume2, VolumeX, PackageX } from 'lucide-react';
 import {
   fetchStoreNotifications,
   isSoundMuted,
@@ -8,10 +8,16 @@ import {
   setSoundMuted,
   subscribeStoreNotifications,
 } from '../services/notifications';
-import type { AppNotification } from '../lib/types';
+import type { AppNotification, InventoryItem } from '../lib/types';
 import { useLanguage } from '../context/LanguageContext';
 
-export function NotificationBell({ storeId }: { storeId: string }) {
+export function NotificationBell({
+  storeId,
+  lowStockItems = [],
+}: {
+  storeId: string;
+  lowStockItems?: InventoryItem[];
+}) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<AppNotification[]>([]);
@@ -43,6 +49,7 @@ export function NotificationBell({ storeId }: { storeId: string }) {
   }, []);
 
   const unreadCount = items.filter((n) => !n.is_read).length;
+  const totalBadge = unreadCount + lowStockItems.length;
 
   const toggleMute = () => {
     const next = !muted;
@@ -79,9 +86,9 @@ export function NotificationBell({ storeId }: { storeId: string }) {
         className="relative min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 tactile-btn"
       >
         <Bell size={18} />
-        {unreadCount > 0 && (
+        {totalBadge > 0 && (
           <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-xs">
-            {unreadCount > 9 ? '9+' : unreadCount}
+            {totalBadge > 9 ? '9+' : totalBadge}
           </span>
         )}
       </button>
@@ -90,7 +97,7 @@ export function NotificationBell({ storeId }: { storeId: string }) {
         <div className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-12 z-50 w-[min(92vw,360px)] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950">
             <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-              {t('notif.title')} ({unreadCount})
+              {t('notif.title')} ({totalBadge})
             </span>
             {unreadCount > 0 && (
               <button
@@ -103,7 +110,22 @@ export function NotificationBell({ storeId }: { storeId: string }) {
             )}
           </div>
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-            {items.length === 0 ? (
+            {lowStockItems.length > 0 && (
+              <div className="px-4 py-2.5 bg-amber-50/70 dark:bg-amber-950/20 space-y-1.5">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                  <PackageX size={13} /> Low Stock ({lowStockItems.length})
+                </div>
+                {lowStockItems.slice(0, 5).map((item) => (
+                  <div key={item.id} className="flex items-center justify-between text-xs">
+                    <span className="text-slate-700 dark:text-slate-200 truncate">{item.name}</span>
+                    <span className="font-bold text-rose-600 dark:text-rose-400 shrink-0 ml-2">
+                      {item.current_stock === 0 ? 'Out of stock' : `${item.current_stock} ${item.unit_type}`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {items.length === 0 && lowStockItems.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-400">{t('notif.empty')}</div>
             ) : (
               items.map((n) => (

@@ -1,10 +1,21 @@
-import { useState } from 'react';
-import { Store as StoreIcon, ChevronLeft, CheckCircle2, Sparkles, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Store as StoreIcon,
+  ChevronLeft,
+  CheckCircle2,
+  Sparkles,
+  ShieldCheck,
+  AlertTriangle,
+  ShoppingBag,
+  Package,
+  Warehouse,
+  Layers,
+} from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useApp } from '@/context/AppContext';
 import { useBrand } from '@/context/BrandContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { Button, Input, Label, Card, cn, useToast, Spinner, DotGrid, BlurText } from '@/components/ui';
+import { Button, Input, Label, Card, useToast, Spinner, DotGrid, BlurText } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { ModuleSelectorGrid } from '@/components/SpringSwitch';
@@ -12,40 +23,31 @@ import { sendOtp, verifyOtp, MODE as OTP_MODE } from '@/services/otp';
 import { DEFAULT_ENABLED_MODULES, type EnabledModules, type Store, type StoreType } from '@/lib/types';
 import { seedDemoData } from '@/lib/seed';
 
-const STORE_TYPES: Array<{ value: StoreType; title: string; desc: string; features: string[] }> = [
-  {
-    value: 'mandi',
-    title: 'Mandi / Pedhi Owner',
-    desc: 'APMC Market Yard, Bora/Bhada dispatch & Cash-in-Transit OTP',
-    features: ['Gala & Market Yard Profile', 'Truck / Gadi Driver Link', 'Cash-in-Transit 4-Digit OTP', 'Digital Pedhi Card'],
-  },
-  {
-    value: 'wholesale',
-    title: 'Wholesale',
-    desc: 'B2B orders with full retail features',
-    features: ['Everything in Retail', 'Wholesale Orders', 'Customer Directory', 'Khata / Udhaar Ledger', 'WhatsApp Invoicing'],
-  },
-  {
-    value: 'mix',
-    title: 'Wholesale + Retail (Mix)',
-    desc: 'Both models together',
-    features: ['All features enabled', 'Manual retail stock-out', 'Automated wholesale order deduction'],
-  },
-  {
-    value: 'retail',
-    title: 'Retail',
-    desc: 'Counter sales and godown management',
-    features: ['Godown & Inventory', 'Daily Hisaab', 'Agencies', 'Dead Stock', 'Reports', 'Staff'],
-  },
+const STORE_TYPES: Array<{ value: StoreType; labelKey: string; icon: typeof StoreIcon }> = [
+  { value: 'retail', labelKey: 'storeType.retail', icon: ShoppingBag },
+  { value: 'wholesale', labelKey: 'storeType.wholesale', icon: Package },
+  { value: 'mandi', labelKey: 'storeType.mandi', icon: Warehouse },
+  { value: 'mix', labelKey: 'storeType.mix', icon: Layers },
 ];
 
-export default function AuthScreen({ onBack }: { onBack?: () => void }) {
-  const [mode, setMode] = useState<'login' | 'register' | 'storeType' | 'modules'>('login');
+export default function AuthScreen({
+  onBack,
+  initialMode = 'login',
+}: {
+  onBack?: () => void;
+  initialMode?: 'login' | 'register';
+}) {
+  const [mode, setMode] = useState<'login' | 'register' | 'storeType' | 'modules'>(initialMode);
   const [busy, setBusy] = useState(false);
   const { show, node: toastNode } = useToast();
   const { refresh, setStore } = useApp();
   const { brand } = useBrand();
   const { lang, t } = useLanguage();
+
+  // Duplicate check & inline error state
+  const [duplicateExists, setDuplicateExists] = useState(false);
+  const [checkingDuplicate, setCheckingDuplicate] = useState(false);
+  const [loginError, setLoginError] = useState('');
 
   // OTP Dev helper state
   const [otpBanner, setOtpBanner] = useState('');
@@ -63,6 +65,42 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
   const [enabledModules, setEnabledModules] = useState<EnabledModules>(DEFAULT_ENABLED_MODULES);
   const [registeredStoreId, setRegisteredStoreId] = useState<string | null>(null);
 
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
+  async function runDuplicateCheck(targetPhone: string): Promise<boolean> {
+    const clean = targetPhone.replace(/\D/g, '');
+    if (clean.length !== 10) {
+      setDuplicateExists(false);
+      return false;
+    }
+    setCheckingDuplicate(true);
+    try {
+      const { data, error } = await supabase.rpc('check_user_exists', {
+        p_phone: clean,
+        p_email: `${clean}@kirana.app`,
+      });
+      const exists = !error && Boolean(data);
+      setDuplicateExists(exists);
+      return exists;
+    } catch {
+      return false;
+    } finally {
+      setCheckingDuplicate(false);
+    }
+  }
+
+  // Instant duplicate account check right after 10 digits are entered during signup
+  useEffect(() => {
+    if (mode !== 'register') return;
+    if (phone.length === 10) {
+      void runDuplicateCheck(phone);
+    } else {
+      setDuplicateExists(false);
+    }
+  }, [phone, mode]);
+
   async function handleRegisterStep1() {
     if (!ownerName.trim() || !shopName.trim() || !address.trim()) return show('Please fill all fields', true);
     if (!/^\d{10}$/.test(phone)) return show('Mobile number must be exactly 10 digits', true);
@@ -73,26 +111,22 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
     if (password !== confirm) return show('Passwords do not match', true);
 
     setBusy(true);
-    // Pre-check if phone is already registered in stores before advancing to Step 2
-    const { data: existing, error: checkErr } = await supabase
-      .from('stores')
-      .select('id')
-      .eq('phone', phone)
-      .maybeSingle();
+    const exists = await runDuplicateCheck(phone);
     setBusy(false);
 
-    if (checkErr && checkErr.code !== 'PGRST116') {
-      console.warn('Check error:', checkErr);
-    }
-    if (existing) {
-      return show('This mobile number is already registered. Please login.', true);
+    if (exists) {
+      return show('This number is already registered. Please sign in instead.', true);
     }
 
-    // Advance to Step 2 WITHOUT inserting any premature 'retail' row into stores
     setMode('storeType');
   }
 
   async function handleSendOtp() {
+    if (!/^\d{10}$/.test(phone)) return show('Enter a valid 10-digit mobile number', true);
+    const exists = await runDuplicateCheck(phone);
+    if (exists) {
+      return show('This number is already registered.', true);
+    }
     const res = await sendOtp(phone, 'whatsapp');
     if (!res.sent) return show(res.message, true);
     setOtpBanner(res.devOtp ? `${t('auth.devOtpBanner')}: ${res.devOtp}` : res.message);
@@ -200,13 +234,47 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
   }
 
   async function handleLogin() {
-    if (!/^\d{10}$/.test(phone)) return show('Enter your 10-digit mobile number', true);
-    if (!password) return show('Enter your password', true);
+    setLoginError('');
+    if (!/^\d{10}$/.test(phone)) {
+      const msg = 'Enter your 10-digit mobile number';
+      setLoginError(msg);
+      return show(msg, true);
+    }
+    if (!password) {
+      const msg = 'Enter your password';
+      setLoginError(msg);
+      return show(msg, true);
+    }
     setBusy(true);
     const email = `${phone}@kirana.app`;
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data?.user) {
+      setBusy(false);
+      const msg =
+        error?.message === 'Invalid login credentials'
+          ? 'Wrong mobile number or password'
+          : error?.message || 'Sign in failed';
+      setLoginError(msg);
+      return show(msg, true);
+    }
+
+    // Verify account actually links to an active store_users record before entering app
+    const { data: linkRow } = await supabase
+      .from('store_users')
+      .select('id, store_id')
+      .eq('auth_user_id', data.user.id)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!linkRow) {
+      await supabase.auth.signOut();
+      setBusy(false);
+      const msg = 'No active store or staff profile is linked to this number. Please register a new store or contact your owner.';
+      setLoginError(msg);
+      return show(msg, true);
+    }
+
     setBusy(false);
-    if (error) return show(error.message === 'Invalid login credentials' ? 'Wrong mobile number or password' : error.message, true);
   }
 
   if (registeredStoreId) {
@@ -270,23 +338,56 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
           {mode === 'login' && (
             <div>
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Login</h2>
-              <p className="text-xs text-slate-500 mb-4">Owner & staff — mobile number + password</p>
+              <p className="text-xs text-slate-500 mb-4">Owner & staff mobile login</p>
+              {loginError && (
+                <div className="mb-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                  <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+                  <span>{loginError}</span>
+                </div>
+              )}
               <div className="space-y-3">
                 <div>
                   <Label required>Mobile Number</Label>
-                  <Input inputMode="numeric" maxLength={10} placeholder="10-digit mobile" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} />
+                  <Input
+                    inputMode="numeric"
+                    maxLength={10}
+                    placeholder="10-digit mobile"
+                    value={phone}
+                    onChange={(e) => {
+                      setLoginError('');
+                      setPhone(e.target.value.replace(/\D/g, ''));
+                    }}
+                  />
                 </div>
                 <div>
                   <Label required>Password</Label>
-                  <Input type="password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleLogin()} />
+                  <Input
+                    type="password"
+                    placeholder="Your password"
+                    value={password}
+                    onChange={(e) => {
+                      setLoginError('');
+                      setPassword(e.target.value);
+                    }}
+                    onKeyDown={(e) => e.key === 'Enter' && void handleLogin()}
+                  />
                 </div>
-                <Button className="w-full min-h-[48px] bg-brand text-white" onClick={handleLogin} disabled={busy}>
+                <Button className="w-full min-h-[48px] bg-brand text-white" onClick={() => void handleLogin()} disabled={busy}>
                   {busy ? <Spinner label="" /> : 'Login'}
                 </Button>
               </div>
               <p className="mt-4 text-center text-sm text-slate-500">
-                New store or Mandi Pedhi?{' '}
-                <button className="font-semibold text-teal-700 dark:text-teal-400 hover:underline" onClick={() => setMode('register')}>Register now</button>
+                New business?{' '}
+                <button
+                  className="font-semibold text-teal-700 dark:text-teal-400 hover:underline"
+                  onClick={() => {
+                    setLoginError('');
+                    setDuplicateExists(false);
+                    setMode('register');
+                  }}
+                >
+                  Register now
+                </button>
               </p>
             </div>
           )}
@@ -295,29 +396,47 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
             <div>
               <div className="flex items-center gap-2 mb-3">
                 {onBack && <button onClick={onBack} className="p-1 rounded hover:bg-slate-100"><ChevronLeft size={18} /></button>}
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Register Store / Pedhi</h2>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Create Account</h2>
               </div>
-              <p className="text-xs text-slate-500 mb-3">Step 1 of 3 — Owner & shop details</p>
-              <LanguageSwitcher className="mb-4" />
+              <p className="text-xs text-slate-500 mb-3">Step 1 of 3 — Business details</p>
               <div className="space-y-3">
-                <div>
-                  <Label required>Owner Full Name</Label>
-                  <Input placeholder="e.g. Rajesh Kumar" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
-                </div>
-                <div>
-                  <Label required>Shop / Pedhi Name</Label>
-                  <Input placeholder="e.g. Deshmukh Traders" value={shopName} onChange={(e) => setShopName(e.target.value)} />
-                </div>
                 <div>
                   <Label required>Mobile Number</Label>
                   <div className="flex gap-2">
-                    <Input inputMode="numeric" maxLength={10} placeholder="10-digit login ID" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} />
-                    <Button type="button" variant="secondary" onClick={() => void handleSendOtp()} className="shrink-0 text-xs min-h-[44px]">
-                      {t('auth.sendOtp')}
+                    <Input inputMode="numeric" maxLength={10} placeholder="10-digit mobile" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => void handleSendOtp()}
+                      disabled={duplicateExists || checkingDuplicate}
+                      className="shrink-0 text-xs min-h-[44px]"
+                    >
+                      {checkingDuplicate ? 'Checking…' : t('auth.sendOtp')}
                     </Button>
                   </div>
                 </div>
-                {otpBanner && (
+
+                {duplicateExists && (
+                  <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">
+                      <AlertTriangle size={16} className="text-amber-600 shrink-0" />
+                      <span>This number is already registered.</span>
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setDuplicateExists(false);
+                        setLoginError('');
+                        setMode('login');
+                      }}
+                      className="min-h-[38px] px-3 bg-brand text-white text-xs font-bold"
+                    >
+                      Sign In Instead
+                    </Button>
+                  </div>
+                )}
+
+                {!duplicateExists && otpBanner && (
                   <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-3 space-y-2">
                     <div className="flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200">
                       <span>{otpBanner} ({OTP_MODE.toUpperCase()})</span>
@@ -339,9 +458,18 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
                     )}
                   </div>
                 )}
+
                 <div>
-                  <Label required>Shop Address / Market Yard</Label>
-                  <Input placeholder="Shop / Gala & Market Yard" value={address} onChange={(e) => setAddress(e.target.value)} />
+                  <Label required>Owner Name</Label>
+                  <Input placeholder="Full name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
+                </div>
+                <div>
+                  <Label required>Store Name</Label>
+                  <Input placeholder="Business name" value={shopName} onChange={(e) => setShopName(e.target.value)} />
+                </div>
+                <div>
+                  <Label required>Address</Label>
+                  <Input placeholder="City / Market address" value={address} onChange={(e) => setAddress(e.target.value)} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -353,7 +481,7 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
                     <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
                   </div>
                 </div>
-                <Button className="w-full min-h-[48px] bg-brand text-white" onClick={handleRegisterStep1} disabled={busy}>
+                <Button className="w-full min-h-[48px] bg-brand text-white" onClick={() => void handleRegisterStep1()} disabled={busy || duplicateExists}>
                   {busy ? 'Checking…' : 'Continue'}
                 </Button>
               </div>
@@ -368,39 +496,34 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <button onClick={() => setMode('register')} className="p-1 rounded hover:bg-slate-100"><ChevronLeft size={18} /></button>
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Business Type</h2>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Store Type</h2>
               </div>
-              <p className="text-xs text-slate-500 mb-4">Step 2 of 3 — choose how your business operates</p>
-              <div className="space-y-3">
-                {STORE_TYPES.map((st) => (
-                  <div
-                    key={st.value}
-                    onClick={() => {
-                      setStoreType(st.value);
-                      setMode('modules');
-                    }}
-                    className={`rounded-xl border p-3.5 cursor-pointer transition-all ${
-                      storeType === st.value
-                        ? 'border-teal-600 bg-teal-50/50 dark:bg-teal-950/30'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-teal-400'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="font-bold text-slate-900 dark:text-slate-100">{st.title}</p>
-                        <p className="text-xs text-slate-500">{st.desc}</p>
+              <p className="text-xs text-slate-500 mb-4">Step 2 of 3 — Select your model</p>
+              <div className="grid grid-cols-2 gap-3">
+                {STORE_TYPES.map((st) => {
+                  const Icon = st.icon;
+                  const active = storeType === st.value;
+                  return (
+                    <button
+                      key={st.value}
+                      type="button"
+                      onClick={() => {
+                        setStoreType(st.value);
+                        setMode('modules');
+                      }}
+                      className={`min-h-[96px] rounded-2xl border p-4 flex flex-col items-center justify-center gap-2.5 transition-all tactile-btn ${
+                        active
+                          ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/40 text-brand'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:border-teal-400'
+                      }`}
+                    >
+                      <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${active ? 'bg-brand text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
+                        <Icon size={20} />
                       </div>
-                      <Button variant="secondary" className="shrink-0 min-h-[42px]">
-                        Select →
-                      </Button>
-                    </div>
-                    <ul className="mt-2.5 flex flex-wrap gap-1.5">
-                      {st.features.map((f) => (
-                        <li key={f} className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] text-slate-600 dark:text-slate-300">{f}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                      <span className="text-sm font-extrabold">{t(st.labelKey)}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}

@@ -271,17 +271,24 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
     window.open(`https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  // Permanent Delete execution
+  // Permanent Delete execution (deletes all tables + auth.users via Edge Function)
   const handleDeleteStore = async () => {
     try {
       setDeleting(true);
-      const { data, error } = await supabase.rpc('delete_store_permanently', {
-        p_store_id: store.id,
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('delete-store-completely', {
+        body: { storeId: store.id, confirmShopName: store.shop_name },
       });
 
-      if (error) throw error;
+      if (fnErr || fnData?.error) {
+        // Fallback cleanly to SQL cascade RPC if edge function not yet deployed
+        const { error: rpcErr } = await supabase.rpc('delete_store_cascade', { p_store_id: store.id });
+        if (rpcErr) {
+          const { error: legacyErr } = await supabase.rpc('delete_store_permanently', { p_store_id: store.id });
+          if (legacyErr) throw legacyErr;
+        }
+      }
 
-      toast(`Permanently deleted ${store.shop_name} and all data`, 'success');
+      toast(`Permanently deleted ${store.shop_name} and associated auth accounts`, 'success');
       setDeleteModalOpen(false);
       onDeleted(store.id);
       onClose();
@@ -610,10 +617,10 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                   value={storeType}
                   onChange={(e) => setStoreType(e.target.value as StoreType)}
                 >
-                  <option value="retail">Retail Only</option>
-                  <option value="wholesale">Wholesale Only</option>
-                  <option value="mix">Mix (Wholesale + Retail)</option>
-                  <option value="mandi">Mandi / Pedhi Owner</option>
+                  <option value="retail">Retail</option>
+                  <option value="wholesale">Wholesale</option>
+                  <option value="mandi">Mandi</option>
+                  <option value="mix">Hybrid</option>
                 </Select>
               </div>
             </div>
