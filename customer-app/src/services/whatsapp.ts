@@ -58,9 +58,10 @@ export function buildPedhiCardShareText(params: {
   lang: Lang;
 }): string {
   const { appName, store, lang } = params;
+  const isMandi = store?.store_type?.toLowerCase() === 'mandi';
   const locationParts = [
-    store.gala_number ? `Gala ${store.gala_number}` : '',
-    store.market_yard || '',
+    isMandi && store.gala_number ? `Gala ${store.gala_number}` : '',
+    isMandi ? store.market_yard || '' : '',
     store.city || '',
     store.state || '',
   ]
@@ -69,7 +70,7 @@ export function buildPedhiCardShareText(params: {
 
   if (lang === 'mr') {
     return [
-      `*${store.shop_name}* — प्रमाणित मंडी पेढी (${appName})`,
+      `*${store.shop_name}* — ${isMandi ? 'प्रमाणित मंडी पेढी' : 'प्रमाणित व्यापारी दुकान'} (${appName})`,
       `मालक: ${store.owner_name}`,
       locationParts ? `पत्ता: ${locationParts}` : '',
       `संपर्क: ${store.whatsapp_number || store.phone}`,
@@ -81,7 +82,7 @@ export function buildPedhiCardShareText(params: {
   }
 
   return [
-    `*${store.shop_name}* — Verified Mandi Pedhi (${appName})`,
+    `*${store.shop_name}* — ${isMandi ? 'Verified Mandi Pedhi' : 'Verified Trade Store'} (${appName})`,
     `Owner: ${store.owner_name}`,
     locationParts ? `Location: ${locationParts}` : store.address ? `Address: ${store.address}` : '',
     `Phone / WhatsApp: ${store.whatsapp_number || store.phone}`,

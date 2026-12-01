@@ -259,7 +259,7 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
       {toastNode}
 
       {/* Live Truck Dispatch 4-Stage Visual Tracker Section */}
-      {isModuleEnabled('truck_dispatch') && dispatches.length > 0 && (
+      {store?.store_type?.toLowerCase() === 'mandi' && isModuleEnabled('truck_dispatch') && dispatches.length > 0 && (
         <div className="space-y-2.5">
           <div className="text-xs font-extrabold uppercase tracking-wider text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
             <Truck size={15} /> {tr('nav.dispatches')} ({dispatches.length})

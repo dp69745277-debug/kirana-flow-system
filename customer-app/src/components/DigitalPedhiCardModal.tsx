@@ -21,8 +21,10 @@ export function DigitalPedhiCardModal({
   const [qrUrl, setQrUrl] = useState('');
   const [copied, setCopied] = useState(false);
 
+  const isMandi = store?.store_type?.toLowerCase() === 'mandi';
+
   const upiPayload = store.upi_id
-    ? buildUpiPaymentUri({ upiId: store.upi_id, payeeName: store.shop_name, note: `Pedhi ${store.store_code}` })
+    ? buildUpiPaymentUri({ upiId: store.upi_id, payeeName: store.shop_name, note: `${isMandi ? 'Pedhi' : 'Shop'} ${store.store_code}` })
     : `STORE:${store.store_code}`;
 
   useEffect(() => {
@@ -31,8 +33,8 @@ export function DigitalPedhiCardModal({
   }, [open, upiPayload]);
 
   const locationLine = [
-    store.gala_number ? `Gala ${store.gala_number}` : '',
-    store.market_yard || '',
+    isMandi && store.gala_number ? `Gala ${store.gala_number}` : '',
+    isMandi ? store.market_yard || '' : '',
     store.city || '',
     store.state || '',
   ]
@@ -52,7 +54,7 @@ export function DigitalPedhiCardModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={t('pedhi.cardTitle')}>
+    <Modal open={open} onClose={onClose} title={isMandi ? t('pedhi.cardTitle') : 'Digital Shop Card'}>
       <div className="space-y-4">
         <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-lg bg-[#FAF9F6] dark:bg-slate-900">
           <div
@@ -72,7 +74,7 @@ export function DigitalPedhiCardModal({
             )}
             <div className="min-w-0 flex-1">
               <div className="inline-flex items-center gap-1 rounded-full bg-amber-500/90 text-slate-950 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
-                <BadgeCheck size={12} /> {t('pedhi.verified')}
+                <BadgeCheck size={12} /> {isMandi ? t('pedhi.verified') : 'Verified Trade Store'}
               </div>
               <h3 className="text-base font-extrabold truncate mt-1">{store.shop_name}</h3>
               <p className="text-xs text-white/85 truncate">{store.owner_name}</p>

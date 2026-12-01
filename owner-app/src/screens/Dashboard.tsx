@@ -28,9 +28,10 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
   const [pendingOtpCount, setPendingOtpCount] = useState(0);
   const [range, setRange] = useState<7 | 30>(7);
 
-  const isMandi = store?.store_type === 'mandi';
-  const canLinkMandi = store?.store_type === 'wholesale' || store?.store_type === 'mix';
-  const wholesale = store?.store_type !== 'retail';
+  const storeTypeLower = store?.store_type?.toLowerCase() ?? 'retail';
+  const isMandi = storeTypeLower === 'mandi';
+  const canLinkMandi = storeTypeLower === 'wholesale' || storeTypeLower === 'mix';
+  const wholesale = storeTypeLower !== 'retail';
   const showGodown = isModuleEnabled('godown');
   const showBilling = isModuleEnabled('billing') || isModuleEnabled('customer_catalog');
   const showKhata = isModuleEnabled('khata');

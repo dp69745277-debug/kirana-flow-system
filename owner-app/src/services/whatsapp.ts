@@ -25,7 +25,7 @@ export function buildPedhiCardShareText(params: {
   catalogUrl?: string;
 }): string {
   const { appName, store, lang, catalogUrl } = params;
-  const isMandi = store.store_type === 'mandi';
+  const isMandi = store.store_type?.toLowerCase() === 'mandi';
   const locationParts = [
     isMandi && store.gala_number ? `Gala ${store.gala_number}` : '',
     isMandi ? store.market_yard || '' : '',

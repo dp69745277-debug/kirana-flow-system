@@ -59,7 +59,12 @@ export async function generateCustomerInvoicePdf(params: {
     note: `Order ${order.order_number}`,
   });
   const qrUrl = upiUri ? await generateQrDataUrl(upiUri) : '';
-  const locationLine = [store.gala_number ? `Gala ${store.gala_number}` : '', store.market_yard, store.city]
+  const isMandi = store?.store_type?.toLowerCase() === 'mandi';
+  const locationLine = [
+    isMandi && store.gala_number ? `Gala ${store.gala_number}` : '',
+    isMandi ? store.market_yard : '',
+    store.city,
+  ]
     .filter(Boolean)
     .join(', ');
 

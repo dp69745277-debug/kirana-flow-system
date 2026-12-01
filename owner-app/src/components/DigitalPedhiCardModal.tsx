@@ -23,7 +23,7 @@ export function DigitalPedhiCardModal({
   const [qrUrl, setQrUrl] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const isMandi = store.store_type === 'mandi';
+  const isMandi = store.store_type?.toLowerCase() === 'mandi';
 
   const upiPayload = store.upi_id
     ? buildUpiPaymentUri({

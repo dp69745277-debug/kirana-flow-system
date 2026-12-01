@@ -55,9 +55,10 @@ export function ModuleSelectorGrid({
 }) {
   const { t } = useLanguage();
 
+  const normalizedType = storeType?.toLowerCase();
   const visibleItems = MODULE_ITEMS.filter(({ key }) => {
-    if (key === 'truck_dispatch' && storeType && storeType !== 'mandi') return false;
-    if (key === 'customer_catalog' && storeType === 'retail') return false;
+    if (key === 'truck_dispatch' && normalizedType && normalizedType !== 'mandi') return false;
+    if (key === 'customer_catalog' && normalizedType === 'retail') return false;
     return true;
   });
 

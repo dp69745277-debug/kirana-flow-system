@@ -99,7 +99,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...(storeRow.feature_flags ?? {}),
         };
       }
-      storeRow.enabled_modules = normalizeEnabledModules(storeRow.enabled_modules);
+      storeRow.enabled_modules = normalizeEnabledModules(storeRow.enabled_modules, storeRow.store_type);
     }
 
     setUser(userRow as StoreUser);
@@ -145,10 +145,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const flags: FeatureFlags = store?.feature_flags ?? {};
+  const normalizedStoreType = store?.store_type?.toLowerCase() ?? '';
   const isWholesale =
-    store?.store_type === 'wholesale' ||
-    store?.store_type === 'mix' ||
-    store?.store_type === 'mandi';
+    normalizedStoreType === 'wholesale' ||
+    normalizedStoreType === 'mix' ||
+    normalizedStoreType === 'mandi';
 
   const hasFeature = useCallback(
     (key: string) => {
@@ -173,7 +174,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const isModuleEnabled = useCallback(
     (key: ModuleKey) => {
-      if (key === 'truck_dispatch' && store?.store_type !== 'mandi') return false;
+      if (key === 'truck_dispatch' && store?.store_type?.toLowerCase() !== 'mandi') return false;
       return modules[key] !== false;
     },
     [modules, store?.store_type]

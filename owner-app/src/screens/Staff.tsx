@@ -293,11 +293,12 @@ export default function Staff() {
         onConfirm={async () => {
           if (!removeStaff) return;
           try {
-            const { data, error } = await supabase.functions.invoke('delete-user-account', {
-              body: { storeUserId: removeStaff.id, targetUserId: removeStaff.auth_user_id },
+            const targetId = removeStaff.auth_user_id || removeStaff.id;
+            const { error } = await supabase.rpc('delete_staff_permanently', {
+              p_staff_user_id: targetId,
             });
-            if (error || data?.error) {
-              throw new Error(error?.message || data?.error || 'Delete account failed');
+            if (error) {
+              throw new Error(error.message || 'Delete account failed');
             }
             show('Staff account permanently deleted (including Auth login)');
             setRemoveStaff(null);

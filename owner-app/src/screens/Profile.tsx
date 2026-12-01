@@ -131,15 +131,15 @@ export default function Profile() {
 
   async function save() {
     setBusy(true);
-    const isMandi = store!.store_type === 'mandi';
+    const storeIsMandi = store!.store_type?.toLowerCase() === 'mandi';
     const { error } = await supabase.from('stores').update({
       owner_name: form.owner_name.trim(),
       shop_name: form.shop_name.trim(),
       phone: form.phone.trim(),
       whatsapp_number: form.whatsapp_number.trim() || form.phone.trim(),
       address: form.address.trim() || null,
-      market_yard: isMandi ? form.market_yard.trim() || null : null,
-      gala_number: isMandi ? form.gala_number.trim() || null : null,
+      market_yard: storeIsMandi ? form.market_yard.trim() || null : null,
+      gala_number: storeIsMandi ? form.gala_number.trim() || null : null,
       city: form.city.trim() || null,
       state: form.state.trim() || null,
       maps_url: form.maps_url.trim() || null,
@@ -150,7 +150,7 @@ export default function Profile() {
     }).eq('id', store!.id);
     setBusy(false);
     if (error) return show(error.message, true);
-    show(isMandi ? 'Pedhi profile updated!' : 'Shop profile updated!');
+    show(storeIsMandi ? 'Pedhi profile updated!' : 'Shop profile updated!');
     await refresh();
   }
 
@@ -190,6 +190,8 @@ export default function Profile() {
     setTimeout(() => setCopied(false), 1500);
   }
 
+  const isMandi = store?.store_type?.toLowerCase() === 'mandi';
+
   return (
     <div className="space-y-4 max-w-2xl">
       {toastNode}
@@ -203,19 +205,23 @@ export default function Profile() {
                 {copied ? <Check size={16} className="text-emerald-600" /> : <Copy size={16} />}
               </button>
             </p>
-            <p className="text-[11px] text-slate-400">Share this with customers or support</p>
+            <p className="text-[11px] text-slate-400">
+              {isMandi ? 'Share this Store ID with buyers to connect' : 'Share this Store ID with suppliers or support'}
+            </p>
           </div>
           <div className="text-right flex flex-col items-end gap-2">
             <div>
               <p className="text-xs font-medium text-slate-500">Store Type</p>
-              <Badge tone="teal" className="mt-1">{TYPE_LABEL[store.store_type]}</Badge>
+              <Badge tone="teal" className="mt-1">
+                {TYPE_LABEL[(store.store_type?.toLowerCase() || 'retail') as StoreType] ?? store.store_type}
+              </Badge>
             </div>
             <Button
               type="button"
               onClick={() => setCardModalOpen(true)}
               className="min-h-[48px] px-4 bg-brand text-white font-bold shadow-sm tactile-btn"
             >
-              <Share2 size={16} /> {store.store_type === 'mandi' ? t('cta.shareCard') : t('cta.shareShopCard')}
+              <Share2 size={16} /> {isMandi ? t('cta.shareCard') : t('cta.shareShopCard')}
             </Button>
           </div>
         </div>
@@ -227,7 +233,7 @@ export default function Profile() {
         <Card className="p-4 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-bold text-slate-900 dark:text-slate-100">
-              {store.store_type === 'mandi' ? 'Pedhi Profile' : t('shop.profileTitle')}
+              {isMandi ? 'Pedhi Profile' : t('shop.profileTitle')}
             </h3>
             <label className="min-h-[42px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-50">
               <Upload size={14} className="text-teal-700" />
@@ -246,7 +252,7 @@ export default function Profile() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><Label>Owner Name</Label><Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} /></div>
             <div><Label>Store Name</Label><Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} /></div>
-            {store.store_type === 'mandi' && (
+            {isMandi && (
               <>
                 <div><Label>Market Yard</Label><Input placeholder="e.g. Gultekdi Market Yard" value={form.market_yard} onChange={(e) => setForm({ ...form, market_yard: e.target.value })} /></div>
                 <div><Label>Gala / Shop No.</Label><Input placeholder="e.g. Gala No. 142" value={form.gala_number} onChange={(e) => setForm({ ...form, gala_number: e.target.value })} /></div>
@@ -256,7 +262,7 @@ export default function Profile() {
             <div><Label>State</Label><Input placeholder="e.g. Maharashtra" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} /></div>
             <div><Label>Mobile Number</Label><Input inputMode="numeric" maxLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') })} /></div>
             <div><Label>WhatsApp Business No.</Label><Input inputMode="numeric" maxLength={12} value={form.whatsapp_number} onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value.replace(/\D/g, '') })} /></div>
-            <div><Label>Business UPI ID</Label><Input value={form.upi_id} onChange={(e) => setForm({ ...form, upi_id: e.target.value })} placeholder={store.store_type === 'mandi' ? 'pedhi@upi' : 'shop@upi'} /></div>
+            <div><Label>Business UPI ID</Label><Input value={form.upi_id} onChange={(e) => setForm({ ...form, upi_id: e.target.value })} placeholder={isMandi ? 'pedhi@upi' : 'shop@upi'} /></div>
             <div>
               <Label>Google Maps Pin</Label>
               <div className="flex gap-1.5">
@@ -266,7 +272,14 @@ export default function Profile() {
                 </Button>
               </div>
             </div>
-            <div className="sm:col-span-2"><Label>{store.store_type === 'mandi' ? 'Full Address' : 'Shop Address'}</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
+            <div className="sm:col-span-2">
+              <Label>{isMandi ? 'Full Address' : 'Shop Address'}</Label>
+              <Input
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                placeholder={isMandi ? 'Mandi complex address...' : 'Shop no., street, landmark...'}
+              />
+            </div>
           </div>
 
           {/* Progressive Disclosure for Advanced/Optional Metadata */}
@@ -576,7 +589,7 @@ export default function Profile() {
       >
         <div className="space-y-4">
           <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
-            This action is <strong>irreversible</strong>. All orders, inventory, khata ledger, dispatches, cash handovers, staff, and owner auth login accounts for{' '}
+            This action is <strong>irreversible</strong>. All orders, inventory, khata ledger,{isMandi ? ' dispatches, cash handovers,' : ''} staff, and owner auth login accounts for{' '}
             <strong>{store.shop_name}</strong> will be permanently erased.
           </div>
 
@@ -606,13 +619,10 @@ export default function Profile() {
               onClick={async () => {
                 setDeletingStore(true);
                 try {
-                  const { data: fnData, error: fnErr } = await supabase.functions.invoke('delete-store-completely', {
-                    body: { storeId: store.id, confirmShopName: confirmStoreName.trim() },
+                  const { error: rpcErr } = await supabase.rpc('delete_store_permanently', {
+                    p_store_id: store.id,
                   });
-                  if (fnErr || fnData?.error) {
-                    const { error: rpcErr } = await supabase.rpc('delete_store_cascade', { p_store_id: store.id });
-                    if (rpcErr) throw new Error(fnErr?.message || fnData?.error || rpcErr.message);
-                  }
+                  if (rpcErr) throw rpcErr;
                   await signOut();
                   try {
                     const preserve = new Set(['vf_lang', 'vf_theme', 'vf_platform_branding', 'vf_sound_muted']);

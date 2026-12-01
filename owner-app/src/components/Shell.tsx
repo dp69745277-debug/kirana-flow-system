@@ -108,9 +108,16 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
 
   if (!store || !user) return null;
 
+  const storeTypeLower = store?.store_type?.toLowerCase() ?? '';
+  const isMandi = storeTypeLower === 'mandi';
+  const isWholesaleOrHybrid = storeTypeLower === 'wholesale' || storeTypeLower === 'mix';
+
   const visibleNav = NAV.filter((n) => {
-    if (n.allowedTypes && !n.allowedTypes.includes(store.store_type)) return false;
-    if (n.wholesaleOnly && !(store.store_type !== 'retail' && hasFeature('wholesale_module'))) return false;
+    if (n.key === 'dispatches' && !isMandi) return false;
+    if (n.key === 'buyers' && !isMandi) return false;
+    if (n.key === 'mandi' && !isWholesaleOrHybrid) return false;
+    if (n.allowedTypes && !n.allowedTypes.includes(storeTypeLower as StoreType)) return false;
+    if (n.wholesaleOnly && !((isWholesaleOrHybrid || isMandi) && hasFeature('wholesale_module'))) return false;
     if (n.ownerOnly && !isOwner) return false;
     if (n.moduleKey && !isModuleEnabled(n.moduleKey)) return false;
     if (n.key === 'orders' && !isModuleEnabled('billing') && !isModuleEnabled('customer_catalog')) return false;
@@ -201,7 +208,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
           <button
             type="button"
             onClick={() => setPedhiCardOpen(true)}
-            title={store.store_type === 'mandi' ? t('pedhi.cardTitle') : t('shop.cardTitle')}
+            title={isMandi ? t('pedhi.cardTitle') : t('shop.cardTitle')}
             className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-300 tactile-btn"
           >
             <QrCode size={15} /> Card

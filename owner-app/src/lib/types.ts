@@ -28,9 +28,10 @@ export const DEFAULT_ENABLED_MODULES: EnabledModules = {
   voice_order: true,
 };
 
-export function defaultModulesForStoreType(storeType?: StoreType | null): EnabledModules {
-  const isMandi = storeType === 'mandi';
-  const isRetail = storeType === 'retail';
+export function defaultModulesForStoreType(storeType?: StoreType | string | null): EnabledModules {
+  const cleanType = (storeType ?? '').toString().trim().toLowerCase();
+  const isMandi = cleanType === 'mandi';
+  const isRetail = cleanType === 'retail';
   return {
     billing: true,
     khata: true,
@@ -43,16 +44,17 @@ export function defaultModulesForStoreType(storeType?: StoreType | null): Enable
 
 export function normalizeEnabledModules(
   raw?: Partial<EnabledModules> | Record<string, unknown> | null,
-  storeType?: StoreType | null
+  storeType?: StoreType | string | null
 ): EnabledModules {
   const input = raw && typeof raw === 'object' ? raw : {};
-  const isMandi = storeType === 'mandi';
+  const cleanType = (storeType ?? '').toString().trim().toLowerCase();
+  const isMandi = cleanType === 'mandi';
   return {
     billing: input.billing !== false,
     khata: input.khata !== false,
     godown: input.godown !== false,
     truck_dispatch:
-      storeType !== undefined && storeType !== null
+      cleanType !== ''
         ? isMandi
           ? input.truck_dispatch !== false
           : false
