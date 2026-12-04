@@ -23,6 +23,7 @@ import { sendOtp, verifyOtp, MODE as OTP_MODE } from '@/services/otp';
 import {
   DEFAULT_ENABLED_MODULES,
   defaultModulesForStoreType,
+  normalizeEnabledModules,
   type EnabledModules,
   type Store,
   type StoreType,
@@ -46,7 +47,7 @@ export default function AuthScreen({
   const [mode, setMode] = useState<'login' | 'register' | 'storeType' | 'modules'>(initialMode);
   const [busy, setBusy] = useState(false);
   const { show, node: toastNode } = useToast();
-  const { refresh, setStore } = useApp();
+  const { refresh, setStore, setCompletingSignup } = useApp();
   const { brand } = useBrand();
   const { lang, t } = useLanguage();
 
@@ -166,96 +167,159 @@ export default function AuthScreen({
   }
 
   async function handleCompleteSignup(type: StoreType, withDemo: boolean) {
-    const cleanType: StoreType = type.toLowerCase().trim() as StoreType;
+    const raw = (type ?? '').toString().toLowerCase().trim();
+    const cleanType: StoreType = (raw === 'hybrid' ? 'mix' : raw) as StoreType;
     if (!['retail', 'wholesale', 'mix', 'mandi'].includes(cleanType)) {
       return show('Invalid store type selected', true);
     }
 
+    const finalModules = normalizeEnabledModules(enabledModules, cleanType);
     setBusy(true);
     setStoreType(cleanType);
+    setCompletingSignup(true);
 
-    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/signup-owner`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-      },
-      body: JSON.stringify({
-        ownerName: ownerName.trim(),
-        shopName: shopName.trim(),
-        phone: phone.trim(),
-        address: address.trim(),
-        password,
-        storeType: cleanType,
-        enabledModules,
-        language: lang,
-      }),
-    });
+    try {
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/signup-owner`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({
+          ownerName: ownerName.trim(),
+          shopName: shopName.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          password,
+          storeType: cleanType,
+          store_type: cleanType,
+          type: cleanType,
+          enabledModules: finalModules,
+          enabled_modules: finalModules,
+          language: lang,
+        }),
+      });
 
-    const body = await res.json();
-    if (!res.ok) {
-      setBusy(false);
-      return show(body.error ?? 'Registration failed', true);
-    }
-
-    const email = `${phone}@kirana.app`;
-    const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
-    if (loginErr) {
-      setBusy(false);
-      return show(`Account created, but login failed: ${loginErr.message}`, true);
-    }
-
-    const isWholesale = cleanType === 'wholesale' || cleanType === 'mix' || cleanType === 'mandi';
-    const featureFlags: Record<string, boolean | number> = {
-      retail_module: true,
-      godown_inventory: true,
-      daily_hisaab: true,
-      agencies: true,
-      dead_stock_tracker: true,
-      reports: true,
-      staff_module: true,
-      wholesale_module: isWholesale,
-      wholesale_orders: isWholesale,
-      customer_directory: isWholesale,
-      khata_ledger: isWholesale,
-      whatsapp_reminders: isWholesale,
-      customer_app_accounts: isWholesale,
-      pdf_exports: true,
-      max_staff_limit: 10,
-    };
-
-    const { data: updatedStore, error: updateErr } = await supabase
-      .from('stores')
-      .update({
-        store_type: cleanType,
-        feature_flags: featureFlags,
-        enabled_modules: enabledModules,
-        language: lang,
-      })
-      .eq('phone', phone)
-      .select('*')
-      .single();
-
-    if (updateErr) {
-      console.error('Store type update error:', updateErr);
-      show(`Store created, but updating settings returned: ${updateErr.message}`, true);
-    }
-
-    if (withDemo) {
-      const storeToSeed = updatedStore || (await supabase.from('stores').select('*').eq('phone', phone).maybeSingle()).data;
-      if (storeToSeed) {
-        const seeded = await seedDemoData(storeToSeed as never);
-        if (!seeded.ok) show(seeded.error ?? 'Seed failed', true);
+      const body = await res.json();
+      if (!res.ok) {
+        setCompletingSignup(false);
+        setBusy(false);
+        return show(body.error ?? 'Registration failed', true);
       }
-    }
 
-    if (updatedStore) {
-      setStore(updatedStore as Store);
-    }
-    await refresh();
+      const email = `${phone}@kirana.app`;
+      if (body?.session?.access_token && body?.session?.refresh_token) {
+        const { error: sessErr } = await supabase.auth.setSession({
+          access_token: body.session.access_token,
+          refresh_token: body.session.refresh_token,
+        });
+        if (sessErr) {
+          const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
+          if (loginErr) {
+            setCompletingSignup(false);
+            setBusy(false);
+            return show(`Account created, but login failed: ${loginErr.message}`, true);
+          }
+        }
+      } else {
+        const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
+        if (loginErr) {
+          setCompletingSignup(false);
+          setBusy(false);
+          return show(`Account created, but login failed: ${loginErr.message}`, true);
+        }
+      }
 
-    setBusy(false);
-    setRegisteredStoreId('ok');
+      const isWholesale = cleanType === 'wholesale' || cleanType === 'mix' || cleanType === 'mandi';
+      const featureFlags: Record<string, boolean | number> = {
+        retail_module: true,
+        godown_inventory: true,
+        daily_hisaab: true,
+        agencies: true,
+        dead_stock_tracker: true,
+        reports: true,
+        staff_module: true,
+        wholesale_module: isWholesale,
+        wholesale_orders: isWholesale,
+        customer_directory: isWholesale,
+        khata_ledger: isWholesale,
+        whatsapp_reminders: isWholesale,
+        customer_app_accounts: isWholesale,
+        pdf_exports: true,
+        max_staff_limit: 10,
+      };
+
+      // Primary atomic persistence via SECURITY DEFINER RPC (handles stale Edge Functions cleanly)
+      let confirmedStore: Store | null = null;
+      const { data: rpcStore, error: rpcErr } = await supabase.rpc('finalize_owner_signup', {
+        p_store_type: cleanType,
+        p_enabled_modules: finalModules,
+        p_language: lang,
+      });
+
+      if (!rpcErr && rpcStore) {
+        confirmedStore = rpcStore as Store;
+      } else {
+        // Direct authenticated owner table update fallback
+        const { data: updatedStore, error: updateErr } = await supabase
+          .from('stores')
+          .update({
+            store_type: cleanType,
+            feature_flags: featureFlags,
+            enabled_modules: finalModules,
+            language: lang,
+          })
+          .eq('phone', phone)
+          .select('*')
+          .single();
+
+        if (!updateErr && updatedStore) {
+          confirmedStore = updatedStore as Store;
+        } else {
+          // Retry without enabled_modules in case older schema lacks that column
+          const { data: fallbackStore, error: fallbackErr } = await supabase
+            .from('stores')
+            .update({
+              store_type: cleanType,
+              feature_flags: featureFlags,
+              language: lang,
+            })
+            .eq('phone', phone)
+            .select('*')
+            .single();
+
+          if (fallbackErr || !fallbackStore) {
+            const errMsg = rpcErr?.message || updateErr?.message || fallbackErr?.message || 'Failed to set store type';
+            show(`Account created, but failed setting store type (${cleanType}): ${errMsg}`, true);
+          } else {
+            confirmedStore = { ...(fallbackStore as Store), enabled_modules: finalModules };
+          }
+        }
+      }
+
+      if (withDemo) {
+        const storeToSeed = confirmedStore || (await supabase.from('stores').select('*').eq('phone', phone).maybeSingle()).data;
+        if (storeToSeed) {
+          const seeded = await seedDemoData(storeToSeed as never);
+          if (!seeded.ok) show(seeded.error ?? 'Seed failed', true);
+        }
+      }
+
+      if (confirmedStore) {
+        setStore(confirmedStore);
+      }
+      await refresh();
+
+      setBusy(false);
+      setRegisteredStoreId('ok');
+      setTimeout(() => {
+        setCompletingSignup(false);
+      }, 900);
+    } catch (err: unknown) {
+      setCompletingSignup(false);
+      setBusy(false);
+      show(err instanceof Error ? err.message : 'Signup failed', true);
+    }
   }
 
   async function handleLogin() {

@@ -10,12 +10,13 @@ import { Button, Input, Label, Card, Badge, Modal, useToast, Select } from '@/co
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ModuleSelectorGrid } from '@/components/SpringSwitch';
 import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
-import type { EnabledModules, StoreType, PaymentGatewayProvider, PaymentGatewayMode } from '@/lib/types';
+import type { EnabledModules, PaymentGatewayProvider, PaymentGatewayMode } from '@/lib/types';
 
-const TYPE_LABEL: Record<StoreType, string> = {
+const TYPE_LABEL: Record<string, string> = {
   retail: 'Retail',
   wholesale: 'Wholesale',
   mix: 'Hybrid',
+  hybrid: 'Hybrid',
   mandi: 'Mandi',
 };
 
@@ -213,7 +214,7 @@ export default function Profile() {
             <div>
               <p className="text-xs font-medium text-slate-500">Store Type</p>
               <Badge tone="teal" className="mt-1">
-                {TYPE_LABEL[(store.store_type?.toLowerCase() || 'retail') as StoreType] ?? store.store_type}
+                {TYPE_LABEL[store.store_type?.toLowerCase() || 'retail'] ?? store.store_type}
               </Badge>
             </div>
             <Button

@@ -27,9 +27,15 @@ Deno.serve(async (req: Request) => {
     const phone = (body.phone ?? "").toString().replace(/\D/g, "");
     const password = (body.password ?? "").toString();
     const address = (body.address ?? "").toString().trim() || null;
-    const rawType = (body.storeType ?? "").toString().trim().toLowerCase();
-    const storeType = ["retail", "wholesale", "mix", "mandi"].includes(rawType) ? rawType : "retail";
-    const enabledModules = normalizeModules(body.enabledModules, storeType);
+    const rawType = (body.storeType ?? body.store_type ?? body.type ?? "").toString().trim().toLowerCase();
+    if (!["retail", "wholesale", "mix", "hybrid", "mandi"].includes(rawType)) {
+      return new Response(JSON.stringify({ error: `Invalid or missing store_type: "${rawType}"` }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const storeType = rawType === "hybrid" ? "mix" : rawType;
+    const enabledModules = normalizeModules(body.enabledModules ?? body.enabled_modules, storeType);
     const language = ["en", "mr", "hi", "hinglish"].includes(String(body.language ?? "")) ? String(body.language) : "en";
     const marketYard = (body.marketYard ?? "").toString().trim() || null;
     const galaNumber = (body.galaNumber ?? "").toString().trim() || null;

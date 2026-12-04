@@ -24,19 +24,24 @@ export function DigitalPedhiCardModal({
   const [copied, setCopied] = useState(false);
 
   const isMandi = store.store_type?.toLowerCase() === 'mandi';
+  const cleanUpi = (store.upi_id || '').trim();
+  const hasValidUpi = cleanUpi.length >= 3 && cleanUpi.includes('@');
 
-  const upiPayload = store.upi_id
+  const upiPayload = hasValidUpi
     ? buildUpiPaymentUri({
-        upiId: store.upi_id,
+        upiId: cleanUpi,
         payeeName: store.shop_name,
         note: `${isMandi ? 'Pedhi' : 'Shop'} ${store.store_code}`,
       })
-    : catalogUrl || `STORE:${store.store_code}`;
+    : '';
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !hasValidUpi || !upiPayload) {
+      setQrUrl('');
+      return;
+    }
     void generateQrDataUrl(upiPayload).then(setQrUrl);
-  }, [open, upiPayload]);
+  }, [open, hasValidUpi, upiPayload]);
 
   const locationLine = [
     isMandi && store.gala_number ? `Gala ${store.gala_number}` : '',
@@ -136,14 +141,21 @@ export function DigitalPedhiCardModal({
             )}
 
             <div className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 border border-slate-200">
-              {qrUrl ? (
-                <img src={qrUrl} alt="Pedhi UPI QR" className="w-40 h-40 object-contain" />
+              {hasValidUpi && qrUrl ? (
+                <>
+                  <img src={qrUrl} alt="Payment UPI QR" className="w-40 h-40 object-contain" />
+                  <span className="text-[11px] font-bold text-slate-600 mt-1 text-center">
+                    {t('pedhi.scanToPay')}
+                  </span>
+                </>
               ) : (
-                <div className="w-40 h-40 flex items-center justify-center text-slate-300">
-                  <QrCode size={48} />
+                <div className="py-5 px-3 flex flex-col items-center justify-center text-center text-slate-400">
+                  <QrCode size={42} className="text-slate-300" />
+                  <span className="text-xs font-semibold text-slate-500 mt-2">
+                    {t('pedhi.noUpiQr')}
+                  </span>
                 </div>
               )}
-              <span className="text-[11px] font-bold text-slate-600 mt-1">{t('pedhi.scanToPay')}</span>
             </div>
 
             <div className="text-[10px] text-center text-slate-400 font-semibold">

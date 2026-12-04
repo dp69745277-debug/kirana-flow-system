@@ -16,14 +16,12 @@ import {
   Camera,
 } from 'lucide-react';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
-import { useBrand } from '@/context/BrandContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
 import { supabase } from '@/lib/supabase';
 import { formatINR, formatDateTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { generateCustomerInvoicePDF } from '@/lib/pdf';
-import { generateCustomerInvoicePdf, type InvoiceFormat } from '@/services/payments';
 import { DispatchTrackerCard } from '@/components/DispatchTrackerCard';
 import { Button, Card, Badge, Modal, ConfirmDialog, EmptyState, Spinner, useToast, cn } from '@/components/ui';
 import type { Order, OrderItem, InventoryItem, StoreUser, TruckDispatch } from '@/lib/types';
@@ -35,10 +33,9 @@ interface OrdersScreenProps {
 
 export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: OrdersScreenProps) {
   const { customer, store, lang, isModuleEnabled } = useCustomerAuth();
-  const { brand } = useBrand();
   const { t: tr } = useLanguage();
-  const { reorderItems } = useCart();
   const { show, node: toastNode } = useToast();
+  const { reorderItems } = useCart();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [dispatches, setDispatches] = useState<TruckDispatch[]>([]);
@@ -634,41 +631,17 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                       </div>
                     )}
 
-                    {/* 5. Completed Order CTAs: 3 Invoice Formats + Reorder */}
+                    {/* 5. Completed Order CTAs: Single Clean Download Bill + Reorder */}
                     {order.status === 'delivered' && (
                       <div className="space-y-2">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          <Button
-                            variant="secondary"
-                            onClick={() => handleDownloadInvoice(order)}
-                            className="text-xs font-bold min-h-[44px]"
-                          >
-                            <FileDown size={15} />
-                            <span>{tr('invoice.a4gst')}</span>
-                          </Button>
-                          {(['thermal_3inch', 'kacha_estimate'] as InvoiceFormat[]).map((fmt) => (
-                            <Button
-                              key={fmt}
-                              variant="secondary"
-                              onClick={() => {
-                                const matchedDispatch = dispatches.find((d) => d.order_id === order.id) || null;
-                                void generateCustomerInvoicePdf({
-                                  format: fmt,
-                                  brandName: brand.app_name,
-                                  store: store!,
-                                  order,
-                                  items: orderLinesMap[order.id] || [],
-                                  customer: customer!,
-                                  dispatch: matchedDispatch,
-                                });
-                              }}
-                              className="text-xs font-bold min-h-[44px]"
-                            >
-                              <FileDown size={15} />
-                              <span>{fmt === 'thermal_3inch' ? tr('invoice.thermal') : tr('invoice.kacha')}</span>
-                            </Button>
-                          ))}
-                        </div>
+                        <Button
+                          variant="secondary"
+                          onClick={() => handleDownloadInvoice(order)}
+                          className="w-full text-xs font-bold min-h-[48px]"
+                        >
+                          <FileDown size={15} />
+                          <span>Download Bill</span>
+                        </Button>
                         <Button
                           variant="primary"
                           onClick={() => handleReorder(order.id)}

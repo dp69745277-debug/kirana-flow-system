@@ -222,7 +222,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   );
   const isCustomerInactive = !!customer && customer.is_active === false;
   const rawType = store?.store_type?.toString().trim().toLowerCase() ?? '';
-  const isStoreTypeMismatch = !!store && !['retail', 'wholesale', 'mix', 'mandi'].includes(rawType);
+  const isStoreTypeMismatch = !!store && !['retail', 'wholesale', 'mix', 'hybrid', 'mandi'].includes(rawType);
   const modules = useMemo(
     () => (store ? normalizeEnabledModules(store.enabled_modules) : DEFAULT_ENABLED_MODULES),
     [store]

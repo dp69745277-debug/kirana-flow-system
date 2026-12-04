@@ -22,15 +22,20 @@ export function DigitalPedhiCardModal({
   const [copied, setCopied] = useState(false);
 
   const isMandi = store?.store_type?.toLowerCase() === 'mandi';
+  const cleanUpi = (store.upi_id || '').trim();
+  const hasValidUpi = cleanUpi.length >= 3 && cleanUpi.includes('@');
 
-  const upiPayload = store.upi_id
-    ? buildUpiPaymentUri({ upiId: store.upi_id, payeeName: store.shop_name, note: `${isMandi ? 'Pedhi' : 'Shop'} ${store.store_code}` })
-    : `STORE:${store.store_code}`;
+  const upiPayload = hasValidUpi
+    ? buildUpiPaymentUri({ upiId: cleanUpi, payeeName: store.shop_name, note: `${isMandi ? 'Pedhi' : 'Shop'} ${store.store_code}` })
+    : '';
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !hasValidUpi || !upiPayload) {
+      setQrUrl('');
+      return;
+    }
     void generateQrDataUrl(upiPayload).then(setQrUrl);
-  }, [open, upiPayload]);
+  }, [open, hasValidUpi, upiPayload]);
 
   const locationLine = [
     isMandi && store.gala_number ? `Gala ${store.gala_number}` : '',
@@ -111,16 +116,19 @@ export function DigitalPedhiCardModal({
               </div>
             </div>
 
-            {qrUrl ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 border border-slate-200">
-                <img src={qrUrl} alt="Pedhi QR" className="w-36 h-36 object-contain" />
-                <span className="text-[11px] font-bold text-slate-600 mt-1">{t('pedhi.scanToPay')}</span>
-              </div>
-            ) : (
-              <div className="flex justify-center py-4 text-slate-300">
-                <QrCode size={40} />
-              </div>
-            )}
+            <div className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 border border-slate-200">
+              {hasValidUpi && qrUrl ? (
+                <>
+                  <img src={qrUrl} alt="Payment UPI QR" className="w-36 h-36 object-contain" />
+                  <span className="text-[11px] font-bold text-slate-600 mt-1 text-center">{t('pedhi.scanToPay')}</span>
+                </>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-4 px-3 text-center text-slate-400">
+                  <QrCode size={40} className="text-slate-300" />
+                  <span className="text-xs font-semibold text-slate-500 mt-2">{t('pedhi.noUpiQr')}</span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

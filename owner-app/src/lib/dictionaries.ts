@@ -78,7 +78,8 @@ export const DICTIONARY: Record<Lang, Record<string, string>> = {
     'pedhi.whatsapp': 'WhatsApp Business',
     'pedhi.upi': 'Business UPI ID',
     'pedhi.gstin': 'GSTIN (Optional)',
-    'pedhi.scanToPay': 'Scan UPI QR or Open Catalog',
+    'pedhi.scanToPay': 'Scan with any UPI app to pay',
+    'pedhi.noUpiQr': 'Add UPI ID in Settings to enable QR',
     'pedhi.shareWhatsApp': 'Share on WhatsApp',
     'pedhi.copyLink': 'Copy Card Info',
 
@@ -187,7 +188,8 @@ export const DICTIONARY: Record<Lang, Record<string, string>> = {
     'pedhi.whatsapp': 'व्हॉट्सअ‍ॅप नंबर',
     'pedhi.upi': 'बिझनेस UPI आयडी',
     'pedhi.gstin': 'GSTIN (ऐच्छिक)',
-    'pedhi.scanToPay': 'UPI QR स्कॅन करा',
+    'pedhi.scanToPay': 'पेमेंटसाठी कोणत्याही UPI अ‍ॅपने स्कॅन करा',
+    'pedhi.noUpiQr': 'QR साठी Settings मध्ये UPI ID जोडा',
     'pedhi.shareWhatsApp': 'व्हॉट्सअ‍ॅपवर शेअर करा',
     'pedhi.copyLink': 'माहिती कॉपी करा',
 
@@ -292,7 +294,8 @@ export const DICTIONARY: Record<Lang, Record<string, string>> = {
     'pedhi.whatsapp': 'व्हाट्सऐप नंबर',
     'pedhi.upi': 'बिज़नेस UPI आईडी',
     'pedhi.gstin': 'GSTIN (वैकल्पिक)',
-    'pedhi.scanToPay': 'UPI QR स्कैन करें',
+    'pedhi.scanToPay': 'पेमेंट के लिए किसी भी UPI ऐप से स्कैन करें',
+    'pedhi.noUpiQr': 'QR चालू करने के लिए Settings में UPI ID जोड़ें',
     'pedhi.shareWhatsApp': 'व्हाट्सऐप पर शेयर करें',
     'pedhi.copyLink': 'कार्ड जानकारी कॉपी करें',
 
@@ -397,7 +400,8 @@ export const DICTIONARY: Record<Lang, Record<string, string>> = {
     'pedhi.whatsapp': 'WhatsApp Number',
     'pedhi.upi': 'Business UPI ID',
     'pedhi.gstin': 'GSTIN (Optional)',
-    'pedhi.scanToPay': 'UPI QR Scan Karein',
+    'pedhi.scanToPay': 'Kisi bhi UPI app se scan karke pay karein',
+    'pedhi.noUpiQr': 'QR enable karne ke liye Settings mein UPI ID daalein',
     'pedhi.shareWhatsApp': 'WhatsApp par Share Karein',
     'pedhi.copyLink': 'Card Info Copy Karein',
 

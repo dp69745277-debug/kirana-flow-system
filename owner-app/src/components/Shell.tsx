@@ -110,14 +110,14 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
 
   const storeTypeLower = store?.store_type?.toLowerCase() ?? '';
   const isMandi = storeTypeLower === 'mandi';
-  const isWholesaleOrHybrid = storeTypeLower === 'wholesale' || storeTypeLower === 'mix';
+  const isWholesaleOrHybrid = storeTypeLower === 'wholesale' || storeTypeLower === 'mix' || storeTypeLower === 'hybrid';
   const isLayer2Buyer = storeTypeLower === 'retail' || isWholesaleOrHybrid;
 
   const visibleNav = NAV.filter((n) => {
     if (n.key === 'dispatches' && !isMandi) return false;
     if (n.key === 'buyers' && !isMandi) return false;
     if (n.key === 'mandi' && !isLayer2Buyer) return false;
-    if (n.allowedTypes && !n.allowedTypes.includes(storeTypeLower as StoreType)) return false;
+    if (n.allowedTypes && !n.allowedTypes.includes(storeTypeLower === 'hybrid' ? 'mix' : (storeTypeLower as StoreType))) return false;
     if (n.wholesaleOnly && !((isWholesaleOrHybrid || isMandi) && hasFeature('wholesale_module'))) return false;
     if (n.ownerOnly && !isOwner) return false;
     if (n.moduleKey && !isModuleEnabled(n.moduleKey)) return false;

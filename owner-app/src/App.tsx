@@ -39,7 +39,7 @@ function clearLocalSessionStorage() {
 }
 
 function Router() {
-  const { loading, session, store, hasFeature, isOwner, isModuleEnabled, signOut } = useApp();
+  const { loading, session, store, completingSignup, hasFeature, isOwner, isModuleEnabled, signOut } = useApp();
   const { brand } = useBrand();
   const [page, setPage] = useState<PageKey>('dashboard');
   const [authStartMode, setAuthStartMode] = useState<'login' | 'register'>('login');
@@ -52,7 +52,7 @@ function Router() {
       </div>
     );
   }
-  if (!session) return <AuthScreen initialMode={authStartMode} />;
+  if (!session || completingSignup) return <AuthScreen initialMode={authStartMode} />;
   const isBlockedOrExpired = store && (
     !store.is_active ||
     store.subscription_status === 'expired' ||
@@ -117,7 +117,7 @@ function Router() {
 
   const storeTypeLower = store.store_type?.toLowerCase() ?? 'retail';
   const isMandi = storeTypeLower === 'mandi';
-  const isBuyerType = !isMandi && ['retail', 'wholesale', 'mix'].includes(storeTypeLower);
+  const isBuyerType = !isMandi && ['retail', 'wholesale', 'mix', 'hybrid'].includes(storeTypeLower);
   const wholesaleOk = storeTypeLower !== 'retail' && hasFeature('wholesale_module');
   if (page === 'orders' && (!wholesaleOk || (!isModuleEnabled('billing') && !isModuleEnabled('customer_catalog')))) setPage('dashboard');
   if (page === 'mandi' && !isBuyerType) setPage('dashboard');

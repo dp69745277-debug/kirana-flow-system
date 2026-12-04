@@ -24,6 +24,8 @@ interface AppState {
   setLang: (l: Lang) => void;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
+  completingSignup: boolean;
+  setCompletingSignup: (v: boolean) => void;
   hasFeature: (key: string) => boolean;
   modules: EnabledModules;
   isModuleEnabled: (key: ModuleKey) => boolean;
@@ -44,6 +46,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [store, setStore] = useState<Store | null>(null);
   const [user, setUser] = useState<StoreUser | null>(null);
+  const [completingSignup, setCompletingSignup] = useState(false);
   const { lang, setLang: setGlobalLang } = useLanguage();
 
   const loadForSession = useCallback(async (s: Session | null) => {
@@ -74,7 +77,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     if (storeRow) {
       const rawType = (storeRow.store_type ?? 'retail').toString().trim().toLowerCase();
-      storeRow.store_type = (['retail', 'wholesale', 'mix', 'mandi'].includes(rawType) ? rawType : 'retail') as Store['store_type'];
+      const mappedType = rawType === 'hybrid' ? 'mix' : rawType;
+      storeRow.store_type = (['retail', 'wholesale', 'mix', 'mandi'].includes(mappedType) ? mappedType : 'retail') as Store['store_type'];
       const isWholesale =
         storeRow.store_type === 'wholesale' ||
         storeRow.store_type === 'mix' ||
@@ -211,6 +215,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setLang,
         refresh,
         signOut,
+        completingSignup,
+        setCompletingSignup,
         hasFeature,
         modules,
         isModuleEnabled,

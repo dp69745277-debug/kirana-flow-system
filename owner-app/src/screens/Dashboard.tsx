@@ -30,7 +30,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
 
   const storeTypeLower = store?.store_type?.toLowerCase() ?? 'retail';
   const isMandi = storeTypeLower === 'mandi';
-  const canLinkMandi = !isMandi && ['retail', 'wholesale', 'mix'].includes(storeTypeLower);
+  const canLinkMandi = !isMandi && ['retail', 'wholesale', 'mix', 'hybrid'].includes(storeTypeLower);
   const wholesale = storeTypeLower !== 'retail';
   const showGodown = isModuleEnabled('godown');
   const showBilling = isModuleEnabled('billing') || isModuleEnabled('customer_catalog');
