@@ -8,6 +8,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { AiMascotHelper } from '@/components/AiMascotHelper';
 import { AuthScreen } from '@/screens/AuthScreen';
 import { SuspendedScreen } from '@/screens/SuspendedScreen';
+import { MaintenanceScreen } from '@/components/MaintenanceScreen';
 import { ShopScreen } from '@/screens/ShopScreen';
 import { CartScreen } from '@/screens/CartScreen';
 import { OrdersScreen } from '@/screens/OrdersScreen';
@@ -74,6 +75,11 @@ function MainApp() {
         <Spinner label={`Loading ${brand.app_name} Buyer Portal...`} />
       </div>
     );
+  }
+
+  // Live Super Admin Maintenance Mode Lock
+  if (brand.maintenance_customer) {
+    return <MaintenanceScreen />;
   }
 
   // If not logged in, show Auth

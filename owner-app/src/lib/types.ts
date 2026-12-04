@@ -73,6 +73,25 @@ export interface PlatformBranding {
   accent_color: string;
   support_whatsapp: string | null;
   support_phone?: string | null;
+  maintenance_owner?: boolean;
+  maintenance_customer?: boolean;
+  maintenance_message?: string | null;
+  maintenance_eta?: string | null;
+  updated_at?: string;
+}
+
+export type PricingPlanStoreType = 'retail' | 'wholesale' | 'hybrid' | 'mandi';
+
+export interface PricingPlan {
+  store_type: PricingPlanStoreType;
+  monthly_price: number;
+  quarterly_price: number;
+  yearly_price: number;
+  custom_days: number;
+  custom_price: number;
+  trial_days: number;
+  plan_tagline: string;
+  is_active: boolean;
   updated_at?: string;
 }
 

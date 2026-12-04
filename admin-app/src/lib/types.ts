@@ -1,11 +1,25 @@
 export type StoreType = 'retail' | 'wholesale' | 'mix' | 'mandi';
 export type PlanName = 'trial' | 'basic' | 'pro' | 'enterprise';
 export type SubscriptionStatus = 'trial' | 'active' | 'expired' | 'suspended';
-export type BillingCycle = 'monthly' | 'quarterly' | 'yearly';
+export type BillingCycle = 'monthly' | 'quarterly' | 'yearly' | 'custom';
 export type PaymentStatus = 'pending' | 'success' | 'failed';
 export type AdminRole = 'super_admin' | 'admin' | 'support';
-export type GatewayProvider = 'manual_upi' | 'custom_upi' | 'razorpay';
+export type GatewayProvider = 'manual_upi' | 'custom_upi' | 'razorpay' | 'cashfree';
 export type GatewayMode = 'test' | 'live';
+export type PricingPlanStoreType = 'retail' | 'wholesale' | 'hybrid' | 'mandi';
+
+export interface PricingPlan {
+  store_type: PricingPlanStoreType;
+  monthly_price: number;
+  quarterly_price: number;
+  yearly_price: number;
+  custom_days: number;
+  custom_price: number;
+  trial_days: number;
+  plan_tagline: string;
+  is_active: boolean;
+  updated_at?: string;
+}
 export type Lang = 'en' | 'mr' | 'hi' | 'hinglish';
 
 export interface EnabledModules {
@@ -56,6 +70,10 @@ export interface PlatformBranding {
   accent_color: string;
   support_whatsapp: string | null;
   support_phone?: string | null;
+  maintenance_owner?: boolean;
+  maintenance_customer?: boolean;
+  maintenance_message?: string | null;
+  maintenance_eta?: string | null;
   updated_at?: string;
 }
 
@@ -154,6 +172,10 @@ export interface PlatformSettings {
   gateway_api_secret: string | null;
   gateway_webhook_secret: string | null;
   admin_upi_id: string;
+  maintenance_owner?: boolean;
+  maintenance_customer?: boolean;
+  maintenance_message?: string | null;
+  maintenance_eta?: string | null;
   updated_at: string;
 }
 

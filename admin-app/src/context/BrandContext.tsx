@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { supabase } from '../lib/supabase';
 import type { PlatformBranding } from '../lib/types';
 
+export type RealtimeSyncState = 'connecting' | 'connected' | 'reconnecting' | 'offline';
+
 const DEFAULT_BRAND: PlatformBranding = {
   id: null,
   app_name: 'VyaparFlow',
@@ -11,6 +13,11 @@ const DEFAULT_BRAND: PlatformBranding = {
   accent_color: '#D97706',
   support_whatsapp: null,
   support_phone: null,
+  maintenance_owner: false,
+  maintenance_customer: false,
+  maintenance_message:
+    'We are upgrading our servers to make your billing & mandi experience even faster. All your data is 100% safe!',
+  maintenance_eta: '30 mins',
 };
 
 const STORAGE_KEY = 'vf_platform_branding';
@@ -37,12 +44,16 @@ function applyBrandCssVars(brand: PlatformBranding, titleSuffix?: string) {
 interface BrandContextValue {
   brand: PlatformBranding;
   loading: boolean;
+  realtimeStatus: RealtimeSyncState;
+  lastSyncedAt: string | null;
   refreshBrand: () => Promise<void>;
 }
 
 const BrandContext = createContext<BrandContextValue>({
   brand: DEFAULT_BRAND,
   loading: false,
+  realtimeStatus: 'connecting',
+  lastSyncedAt: null,
   refreshBrand: async () => {},
 });
 
@@ -63,32 +74,45 @@ export function BrandProvider({
     return DEFAULT_BRAND;
   });
   const [loading, setLoading] = useState(true);
+  const [realtimeStatus, setRealtimeStatus] = useState<RealtimeSyncState>('connecting');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
-  const refreshBrand = useCallback(async () => {
-    try {
-      const { data, error } = await supabase.rpc('get_platform_branding');
-      if (!error && data && typeof data === 'object') {
+  const commitBrand = useCallback(
+    (partial: Partial<PlatformBranding>) => {
+      setBrand((prev) => {
         const next: PlatformBranding = {
-          ...DEFAULT_BRAND,
-          ...(data as Partial<PlatformBranding>),
-          app_name: (data as Partial<PlatformBranding>).app_name || 'VyaparFlow',
-          primary_color: (data as Partial<PlatformBranding>).primary_color || '#0F766E',
-          accent_color: (data as Partial<PlatformBranding>).accent_color || '#D97706',
+          ...prev,
+          ...partial,
+          app_name: partial.app_name || prev.app_name || 'VyaparFlow',
+          tagline: partial.tagline || prev.tagline || 'Smart Mandi & Wholesale Trade Platform',
+          primary_color: partial.primary_color || prev.primary_color || '#0F766E',
+          accent_color: partial.accent_color || prev.accent_color || '#D97706',
         };
-        setBrand(next);
         applyBrandCssVars(next, titleSuffix);
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         } catch {
           // ignore
         }
+        return next;
+      });
+      setLastSyncedAt(new Date().toISOString());
+    },
+    [titleSuffix]
+  );
+
+  const refreshBrand = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.rpc('get_platform_branding');
+      if (!error && data && typeof data === 'object') {
+        commitBrand(data as Partial<PlatformBranding>);
       }
     } catch {
       // ignore
     } finally {
       setLoading(false);
     }
-  }, [titleSuffix]);
+  }, [commitBrand]);
 
   useEffect(() => {
     applyBrandCssVars(brand, titleSuffix);
@@ -96,10 +120,38 @@ export function BrandProvider({
 
   useEffect(() => {
     void refreshBrand();
-  }, [refreshBrand]);
+
+    const channel = supabase
+      .channel('admin_platform_runtime_sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'platform_runtime_status' },
+        (payload) => {
+          if (payload.new && typeof payload.new === 'object') {
+            commitBrand(payload.new as Partial<PlatformBranding>);
+          } else {
+            void refreshBrand();
+          }
+        }
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          setRealtimeStatus('connected');
+          setLastSyncedAt(new Date().toISOString());
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          setRealtimeStatus('reconnecting');
+        } else if (status === 'CLOSED') {
+          setRealtimeStatus('offline');
+        }
+      });
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [refreshBrand, commitBrand]);
 
   return (
-    <BrandContext.Provider value={{ brand, loading, refreshBrand }}>
+    <BrandContext.Provider value={{ brand, loading, realtimeStatus, lastSyncedAt, refreshBrand }}>
       {children}
     </BrandContext.Provider>
   );

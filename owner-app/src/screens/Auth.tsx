@@ -10,6 +10,7 @@ import {
   Package,
   Warehouse,
   Layers,
+  KeyRound,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useApp } from '@/context/AppContext';
@@ -19,7 +20,7 @@ import { Button, Input, Label, Card, useToast, Spinner, DotGrid, BlurText } from
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { ModuleSelectorGrid } from '@/components/SpringSwitch';
-import { sendOtp, verifyOtp, MODE as OTP_MODE } from '@/services/otp';
+import { sendOtp, verifyOtp, sendResetOtp, verifyResetOtp, MODE as OTP_MODE } from '@/services/otp';
 import {
   DEFAULT_ENABLED_MODULES,
   defaultModulesForStoreType,
@@ -44,7 +45,7 @@ export default function AuthScreen({
   onBack?: () => void;
   initialMode?: 'login' | 'register';
 }) {
-  const [mode, setMode] = useState<'login' | 'register' | 'storeType' | 'modules'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'storeType' | 'modules' | 'forgot'>(initialMode);
   const [busy, setBusy] = useState(false);
   const { show, node: toastNode } = useToast();
   const { refresh, setStore, setCompletingSignup } = useApp();
@@ -56,6 +57,16 @@ export default function AuthScreen({
   const [checkingDuplicate, setCheckingDuplicate] = useState(false);
   const [checkError, setCheckError] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [loginSuccess, setLoginSuccess] = useState('');
+
+  // Forgot Password state
+  const [forgotStep, setForgotStep] = useState<'identifier' | 'otp' | 'password'>('identifier');
+  const [resetIdentifier, setResetIdentifier] = useState('');
+  const [resetOtpInput, setResetOtpInput] = useState('');
+  const [resetOtpBanner, setResetOtpBanner] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
+  const [resetError, setResetError] = useState('');
 
   // OTP Dev helper state
   const [otpBanner, setOtpBanner] = useState('');
@@ -366,6 +377,105 @@ export default function AuthScreen({
     setBusy(false);
   }
 
+  function openForgotMode() {
+    setLoginError('');
+    setLoginSuccess('');
+    setResetError('');
+    setResetIdentifier(phone);
+    setResetOtpInput('');
+    setResetOtpBanner('');
+    setResetNewPassword('');
+    setResetConfirmPassword('');
+    setForgotStep('identifier');
+    setMode('forgot');
+  }
+
+  async function handleForgotSendOtp() {
+    setResetError('');
+    const raw = resetIdentifier.trim();
+    const isEmail = raw.includes('@');
+    const digits = raw.replace(/\D/g, '').slice(-10);
+
+    if (!raw || (!isEmail && digits.length !== 10)) {
+      setResetError('Enter your registered 10-digit mobile number or email.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const { data: exists, error: checkErr } = await supabase.rpc('check_user_exists', {
+        p_email: isEmail ? raw.toLowerCase() : `${digits}@kirana.app`,
+        p_phone: isEmail ? null : digits,
+        p_scope: 'owner',
+      });
+      if (checkErr) throw checkErr;
+      if (!exists) {
+        setResetError('No Owner or Staff account found matching this number/email.');
+        return;
+      }
+
+      const otpRes = await sendResetOtp(isEmail ? raw.toLowerCase() : digits);
+      if (!otpRes.sent) {
+        setResetError(otpRes.message || 'Could not send OTP.');
+        return;
+      }
+      setResetOtpBanner(otpRes.devOtp ? `Test OTP: ${otpRes.devOtp}` : otpRes.message);
+      setResetOtpInput('');
+      setForgotStep('otp');
+    } catch (err: unknown) {
+      setResetError(err instanceof Error ? err.message : 'Account verification failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleForgotVerifyOtp() {
+    setResetError('');
+    setBusy(true);
+    try {
+      const res = await verifyResetOtp(resetIdentifier, resetOtpInput);
+      if (!res.valid) {
+        setResetError(res.message || 'Invalid OTP code');
+        return;
+      }
+      setForgotStep('password');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleForgotCompleteReset() {
+    setResetError('');
+    if (resetNewPassword.length < 6) {
+      setResetError('Password must be at least 6 characters.');
+      return;
+    }
+    if (resetNewPassword !== resetConfirmPassword) {
+      setResetError('Passwords do not match.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc('reset_user_password_with_otp', {
+        p_identifier: resetIdentifier.trim(),
+        p_new_password: resetNewPassword,
+        p_scope: 'owner',
+      });
+      if (error) throw error;
+
+      const digits = resetIdentifier.replace(/\D/g, '').slice(-10);
+      if (digits.length === 10) setPhone(digits);
+      setPassword('');
+      setLoginSuccess('Password updated! Please log in with your new password.');
+      setMode('login');
+      show('Password reset successful!');
+    } catch (err: unknown) {
+      setResetError(err instanceof Error ? err.message : 'Failed to reset password');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (registeredStoreId) {
     return (
       <div className="relative min-h-screen bg-slate-50 dark:bg-[#090d16] flex items-center justify-center p-4 overflow-hidden">
@@ -427,7 +537,13 @@ export default function AuthScreen({
           {mode === 'login' && (
             <div>
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Login</h2>
-              <p className="text-xs text-slate-500 mb-4">Owner & staff mobile login</p>
+              <p className="text-xs text-slate-500 mb-4">Owner &amp; staff mobile login</p>
+              {loginSuccess && (
+                <div className="mb-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-start gap-2">
+                  <CheckCircle2 size={15} className="shrink-0 mt-0.5" />
+                  <span>{loginSuccess}</span>
+                </div>
+              )}
               {loginError && (
                 <div className="mb-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-2">
                   <AlertTriangle size={15} className="shrink-0 mt-0.5" />
@@ -444,12 +560,22 @@ export default function AuthScreen({
                     value={phone}
                     onChange={(e) => {
                       setLoginError('');
+                      setLoginSuccess('');
                       setPhone(e.target.value.replace(/\D/g, ''));
                     }}
                   />
                 </div>
                 <div>
-                  <Label required>Password</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label required>Password</Label>
+                    <button
+                      type="button"
+                      onClick={openForgotMode}
+                      className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline"
+                    >
+                      Forgot Password?
+                    </button>
+                  </div>
                   <Input
                     type="password"
                     placeholder="Your password"
@@ -471,6 +597,7 @@ export default function AuthScreen({
                   className="font-semibold text-teal-700 dark:text-teal-400 hover:underline"
                   onClick={() => {
                     setLoginError('');
+                    setLoginSuccess('');
                     setDuplicateExists(false);
                     setMode('register');
                   }}
@@ -478,6 +605,143 @@ export default function AuthScreen({
                   Register now
                 </button>
               </p>
+            </div>
+          )}
+
+          {mode === 'forgot' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setMode('login')}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                >
+                  <ChevronLeft size={16} /> Back to Login
+                </button>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                  Step {forgotStep === 'identifier' ? '1' : forgotStep === 'otp' ? '2' : '3'} of 3
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
+                  <KeyRound size={18} />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Reset Password</h2>
+                  <p className="text-xs text-slate-500">
+                    {forgotStep === 'identifier' && 'Verify your registered mobile number or email'}
+                    {forgotStep === 'otp' && 'Enter the verification OTP code'}
+                    {forgotStep === 'password' && 'Create a new password for your store'}
+                  </p>
+                </div>
+              </div>
+
+              {resetError && (
+                <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                  <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+                  <span>{resetError}</span>
+                </div>
+              )}
+
+              {forgotStep === 'identifier' && (
+                <div className="space-y-3">
+                  <div>
+                    <Label required>10-Digit Mobile Number or Email</Label>
+                    <Input
+                      placeholder="e.g. 98XXXXXXXX"
+                      value={resetIdentifier}
+                      onChange={(e) => setResetIdentifier(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && void handleForgotSendOtp()}
+                      autoFocus
+                    />
+                  </div>
+                  <Button
+                    className="w-full min-h-[48px] bg-brand text-white font-bold"
+                    onClick={() => void handleForgotSendOtp()}
+                    disabled={busy}
+                  >
+                    {busy ? <Spinner label="" /> : 'Verify & Send OTP'}
+                  </Button>
+                </div>
+              )}
+
+              {forgotStep === 'otp' && (
+                <div className="space-y-3">
+                  {resetOtpBanner && (
+                    <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-3 flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200">
+                      <span>{resetOtpBanner}</span>
+                      <span className="uppercase text-[10px] opacity-75">{OTP_MODE}</span>
+                    </div>
+                  )}
+                  <div>
+                    <Label required>Enter 6-Digit OTP</Label>
+                    <Input
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="6-digit OTP"
+                      value={resetOtpInput}
+                      onChange={(e) => setResetOtpInput(e.target.value.replace(/\D/g, ''))}
+                      onKeyDown={(e) => e.key === 'Enter' && void handleForgotVerifyOtp()}
+                      autoFocus
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      className="flex-1 min-h-[48px] bg-brand text-white font-bold"
+                      onClick={() => void handleForgotVerifyOtp()}
+                      disabled={busy || resetOtpInput.length < 4}
+                    >
+                      {busy ? <Spinner label="" /> : 'Verify OTP'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="min-h-[48px] text-xs font-bold"
+                      onClick={() => void handleForgotSendOtp()}
+                      disabled={busy}
+                    >
+                      Resend
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {forgotStep === 'password' && (
+                <div className="space-y-3">
+                  <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                    <CheckCircle2 size={15} className="shrink-0" />
+                    <span>OTP verified! Enter your new password below.</span>
+                  </div>
+                  <div>
+                    <Label required>New Password (min 6 chars)</Label>
+                    <Input
+                      type="password"
+                      placeholder="New password"
+                      value={resetNewPassword}
+                      onChange={(e) => setResetNewPassword(e.target.value)}
+                      autoFocus
+                    />
+                  </div>
+                  <div>
+                    <Label required>Confirm New Password</Label>
+                    <Input
+                      type="password"
+                      placeholder="Confirm password"
+                      value={resetConfirmPassword}
+                      onChange={(e) => setResetConfirmPassword(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && void handleForgotCompleteReset()}
+                    />
+                  </div>
+                  <Button
+                    className="w-full min-h-[48px] bg-brand text-white font-bold"
+                    onClick={() => void handleForgotCompleteReset()}
+                    disabled={busy}
+                  >
+                    {busy ? <Spinner label="" /> : 'Reset Password & Back to Login'}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
 

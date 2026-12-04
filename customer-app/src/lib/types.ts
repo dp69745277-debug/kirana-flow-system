@@ -50,6 +50,10 @@ export interface PlatformBranding {
   accent_color: string;
   support_whatsapp: string | null;
   support_phone?: string | null;
+  maintenance_owner?: boolean;
+  maintenance_customer?: boolean;
+  maintenance_message?: string | null;
+  maintenance_eta?: string | null;
   updated_at?: string;
 }
 

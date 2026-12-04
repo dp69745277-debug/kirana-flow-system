@@ -76,3 +76,14 @@ export async function verifyOtp(
     message: error?.message || data?.message,
   };
 }
+
+export async function sendResetOtp(phone: string): Promise<SendOtpResult> {
+  return sendOtp(phone, 'whatsapp');
+}
+
+export async function verifyResetOtp(
+  phone: string,
+  otpCode: string
+): Promise<{ valid: boolean; message?: string }> {
+  return verifyOtp(phone, otpCode);
+}

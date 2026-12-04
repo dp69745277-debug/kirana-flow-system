@@ -20,15 +20,31 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import type { Store as StoreModel, StoreType, SubscriptionStatus } from '@/lib/types';
+import type { Store as StoreModel } from '@/lib/types';
 import { Card, Button, Input, Select, Badge, useToast } from '@/components/ui';
-import { formatCurrency, formatDate, formatDateTime, formatExpiryCountdown } from '@/lib/format';
+import { formatCurrency, formatExpiryCountdown } from '@/lib/format';
 import { StoreDetailModal } from '@/components/StoreDetailModal';
 
 interface StoresScreenProps {
   initialFilter?: { status?: string; type?: string };
   selectedStore: StoreModel | null;
   onSelectStore: (store: StoreModel | null) => void;
+}
+
+type StoreFilterChip = 'all' | 'retail' | 'wholesale' | 'hybrid' | 'mandi' | 'expiring_soon';
+
+function isExpiringSoon(store: StoreModel): boolean {
+  if (!store.is_active) return false;
+  const target = store.subscription_status === 'active' ? store.subscription_ends_at : store.trial_ends_at;
+  if (!target) return false;
+  const diffHours = (new Date(target).getTime() - Date.now()) / (1000 * 60 * 60);
+  const windowHours = store.subscription_status === 'active' ? 24 * 7 : 48;
+  return diffHours >= 0 && diffHours <= windowHours;
+}
+
+function matchesHybridType(storeType?: string): boolean {
+  const clean = (storeType || '').toLowerCase();
+  return clean === 'mix' || clean === 'hybrid';
 }
 
 export const StoresScreen: React.FC<StoresScreenProps> = ({
@@ -45,6 +61,11 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
   const [sortBy, setSortBy] = useState<'newest' | 'expiry' | 'name' | 'price'>('newest');
   const [copiedStoreId, setCopiedStoreId] = useState<string | null>(null);
   const [togglingStoreId, setTogglingStoreId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialFilter?.type !== undefined) setTypeFilter(initialFilter.type || 'all');
+    if (initialFilter?.status !== undefined) setStatusFilter(initialFilter.status || 'all');
+  }, [initialFilter]);
 
   const fetchStores = async () => {
     try {
@@ -112,14 +133,19 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
         }
 
         // Type filter
-        if (typeFilter !== 'all' && s.store_type !== typeFilter) {
-          return false;
+        if (typeFilter !== 'all') {
+          if (typeFilter === 'hybrid' || typeFilter === 'mix') {
+            if (!matchesHybridType(s.store_type)) return false;
+          } else if (s.store_type !== typeFilter) {
+            return false;
+          }
         }
 
         // Status filter
         if (statusFilter !== 'all') {
           if (statusFilter === 'active' && (s.subscription_status !== 'active' || !s.is_active)) return false;
           if (statusFilter === 'trial' && (s.subscription_status !== 'trial' || !s.is_active)) return false;
+          if (statusFilter === 'expiring_soon' && !isExpiringSoon(s)) return false;
           if (statusFilter === 'suspended' && s.is_active) return false;
           if (statusFilter === 'expired') {
             const isTrialExp = s.trial_ends_at && new Date(s.trial_ends_at).getTime() < Date.now() && s.subscription_status !== 'active';
@@ -214,6 +240,64 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
         </div>
       </div>
 
+      {/* Quick Filter Chips: All | Retail | Wholesale | Hybrid | Mandi | Expiring Soon */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { id: 'all', label: 'All', count: stores.length },
+            { id: 'retail', label: 'Retail', count: stores.filter((s) => s.store_type === 'retail').length },
+            { id: 'wholesale', label: 'Wholesale', count: stores.filter((s) => s.store_type === 'wholesale').length },
+            { id: 'hybrid', label: 'Hybrid', count: stores.filter((s) => matchesHybridType(s.store_type)).length },
+            { id: 'mandi', label: 'Mandi', count: stores.filter((s) => s.store_type === 'mandi').length },
+            { id: 'expiring_soon', label: 'Expiring Soon', count: stores.filter(isExpiringSoon).length },
+          ] as Array<{ id: StoreFilterChip; label: string; count: number }>
+        ).map((chip) => {
+          const active =
+            chip.id === 'all'
+              ? typeFilter === 'all' && statusFilter !== 'expiring_soon'
+              : chip.id === 'expiring_soon'
+              ? statusFilter === 'expiring_soon'
+              : chip.id === 'hybrid'
+              ? (typeFilter === 'hybrid' || typeFilter === 'mix') && statusFilter !== 'expiring_soon'
+              : typeFilter === chip.id && statusFilter !== 'expiring_soon';
+
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => {
+                if (chip.id === 'all') {
+                  setTypeFilter('all');
+                  setStatusFilter('all');
+                } else if (chip.id === 'expiring_soon') {
+                  setTypeFilter('all');
+                  setStatusFilter('expiring_soon');
+                } else {
+                  setTypeFilter(chip.id);
+                  if (statusFilter === 'expiring_soon') setStatusFilter('all');
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                active
+                  ? 'bg-brand text-white border-transparent shadow-xs'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+              }`}
+            >
+              <span>{chip.label}</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                  active
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {chip.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Search & Filter Bar */}
       <Card className="p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -229,18 +313,19 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
           </div>
 
           {/* Type Filter */}
-          <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+          <Select value={typeFilter === 'mix' ? 'hybrid' : typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
             <option value="all">All Types</option>
             <option value="retail">Retail</option>
             <option value="wholesale">Wholesale</option>
+            <option value="hybrid">Hybrid</option>
             <option value="mandi">Mandi</option>
-            <option value="mix">Hybrid</option>
           </Select>
 
           {/* Status Filter */}
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="all">All Subscription Statuses</option>
-            <option value="trial">Active 3-Day Trials</option>
+            <option value="expiring_soon">Expiring Soon (&lt; 48h / 7d)</option>
+            <option value="trial">Active Trials</option>
             <option value="active">Active Paid Plans</option>
             <option value="expired">Expired Demos / Subs</option>
             <option value="suspended">Suspended by Admin</option>
@@ -337,13 +422,13 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
                                 ? 'amber'
                                 : store.store_type === 'wholesale'
                                 ? 'blue'
-                                : store.store_type === 'mix'
+                                : matchesHybridType(store.store_type)
                                 ? 'purple'
                                 : 'emerald'
                             }
                             size="xs"
                           >
-                            {store.store_type}
+                            {matchesHybridType(store.store_type) ? 'hybrid' : store.store_type}
                           </Badge>
                         </td>
 
@@ -438,13 +523,13 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
                             ? 'amber'
                             : store.store_type === 'wholesale'
                             ? 'blue'
-                            : store.store_type === 'mix'
+                            : matchesHybridType(store.store_type)
                             ? 'purple'
                             : 'emerald'
                         }
                         size="xs"
                       >
-                        {store.store_type}
+                        {matchesHybridType(store.store_type) ? 'hybrid' : store.store_type}
                       </Badge>
                     </div>
 

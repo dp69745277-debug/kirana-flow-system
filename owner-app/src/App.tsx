@@ -7,6 +7,7 @@ import Shell from '@/components/Shell';
 import type { PageKey } from '@/components/Shell';
 import AuthScreen from '@/screens/Auth';
 import SuspendedScreen from '@/screens/Suspended';
+import MaintenanceScreen from '@/components/MaintenanceScreen';
 import Dashboard from '@/screens/Dashboard';
 import StaffDashboard from '@/screens/StaffDashboard';
 import Inventory from '@/screens/Inventory';
@@ -52,6 +53,7 @@ function Router() {
       </div>
     );
   }
+  if (brand.maintenance_owner) return <MaintenanceScreen />;
   if (!session || completingSignup) return <AuthScreen initialMode={authStartMode} />;
   const isBlockedOrExpired = store && (
     !store.is_active ||

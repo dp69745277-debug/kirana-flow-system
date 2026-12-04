@@ -5,37 +5,43 @@ import {
   Clock,
   AlertTriangle,
   TrendingUp,
-  UserCheck,
   ChevronRight,
   Send,
   CalendarPlus,
   RefreshCw,
-  ShoppingBag,
-  ExternalLink,
-  ShieldCheck,
-  Zap,
+  Tag,
+  Wrench,
+  Radio,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import type { Store as StoreModel, SaasPayment, PlatformSettings } from '@/lib/types';
+import { useBrand } from '@/context/BrandContext';
+import type { Store as StoreModel, SaasPayment, PlatformSettings, PricingPlan, PricingPlanStoreType } from '@/lib/types';
 import { Card, Badge, Button, SpotlightCard, CountUp, useToast } from '@/components/ui';
 import { formatCurrency, formatDate, formatDateTime, formatExpiryCountdown } from '@/lib/format';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell, PieChart, Pie } from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 
 interface DashboardProps {
   onNavigateToStores: (filter?: { status?: string; type?: string }) => void;
   onNavigateToPayments: () => void;
+  onNavigateToPricing?: () => void;
+  onNavigateToSystem?: () => void;
   onSelectStore: (store: StoreModel) => void;
 }
 
 export const DashboardScreen: React.FC<DashboardProps> = ({
   onNavigateToStores,
   onNavigateToPayments,
+  onNavigateToPricing,
+  onNavigateToSystem,
   onSelectStore,
 }) => {
   const { toast } = useToast();
+  const { brand, realtimeStatus, lastSyncedAt } = useBrand();
   const [stores, setStores] = useState<StoreModel[]>([]);
   const [payments, setPayments] = useState<SaasPayment[]>([]);
   const [settings, setSettings] = useState<PlatformSettings | null>(null);
+  const [pricingMap, setPricingMap] = useState<Partial<Record<PricingPlanStoreType, PricingPlan>>>({});
+  const [channelLive, setChannelLive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [extendingStoreId, setExtendingStoreId] = useState<string | null>(null);
 
@@ -59,15 +65,21 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
 
       if (pErr) console.warn('Payments fetch error:', pErr);
 
-      // Fetch platform settings
-      const { data: setRow } = await supabase
-        .from('platform_settings')
-        .select('*')
-        .maybeSingle();
+      // Fetch pricing plans & platform settings cleanly
+      const [{ data: setRow }, { data: plansData }] = await Promise.all([
+        supabase.from('platform_settings').select('*').maybeSingle(),
+        supabase.from('pricing_plans').select('*'),
+      ]);
+
+      const nextPricing: Partial<Record<PricingPlanStoreType, PricingPlan>> = {};
+      for (const row of (plansData || []) as PricingPlan[]) {
+        nextPricing[row.store_type] = row;
+      }
 
       setStores((storeData as StoreModel[]) || []);
       setPayments((payData as SaasPayment[]) || []);
       setSettings(setRow as PlatformSettings | null);
+      setPricingMap(nextPricing);
     } catch (err: unknown) {
       console.error('Error fetching dashboard data:', err);
       toast((err as Error).message || 'Failed to load dashboard data', 'error');
@@ -106,7 +118,9 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
           fetchData();
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        setChannelLive(status === 'SUBSCRIBED');
+      });
 
     return () => {
       supabase.removeChannel(channel);
@@ -165,12 +179,19 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
   const totalStores = stores.length;
   const retailCount = stores.filter((s) => s.store_type === 'retail').length;
   const wholesaleCount = stores.filter((s) => s.store_type === 'wholesale').length;
-  const mixCount = stores.filter((s) => s.store_type === 'mix').length;
+  const hybridCount = stores.filter((s) => (s.store_type as string) === 'mix' || (s.store_type as string) === 'hybrid').length;
+  const mandiCount = stores.filter((s) => s.store_type === 'mandi').length;
 
   const activePaidStores = stores.filter(
     (s) => s.subscription_status === 'active' && s.is_active
   );
-  const mrr = activePaidStores.reduce((acc, s) => acc + (Number(s.custom_plan_price) || 499), 0);
+  const mrr = activePaidStores.reduce((acc, s) => {
+    const customPrice = Number(s.custom_plan_price);
+    if (customPrice > 0) return acc + customPrice;
+    const planKey = ((s.store_type as string) === 'mix' ? 'hybrid' : s.store_type) as PricingPlanStoreType;
+    const planMonthly = Number(pricingMap[planKey]?.monthly_price || 0);
+    return acc + (planMonthly > 0 ? planMonthly : 499);
+  }, 0);
 
   const trialStores = stores.filter(
     (s) => s.subscription_status === 'trial' && s.is_active
@@ -183,34 +204,66 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
     return diffHours >= 0 && diffHours <= 48; // Expiring in < 48 hours
   });
 
-  const expiredOrSuspended = stores.filter(
-    (s) => !s.is_active || s.subscription_status === 'expired' || s.subscription_status === 'suspended' || (s.trial_ends_at && new Date(s.trial_ends_at).getTime() < now && s.subscription_status !== 'active')
-  );
-
-  // Chart data: Store types
+  // Chart data: all 4 Store types
   const storeTypeChartData = [
     { name: 'Retail', count: retailCount, color: '#10b981' },
     { name: 'Wholesale', count: wholesaleCount, color: '#3b82f6' },
-    { name: 'Mix (Both)', count: mixCount, color: '#8b5cf6' },
+    { name: 'Hybrid', count: hybridCount, color: '#8b5cf6' },
+    { name: 'Mandi', count: mandiCount, color: '#f59e0b' },
   ];
+
+  const isRealtimeHealthy = realtimeStatus === 'connected' || channelLive;
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      {/* Top Welcome & Quick Refresh Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      {/* Top Welcome & Live Sync Status Bar */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex flex-wrap items-center gap-2">
             <span>SaaS Platform Overview</span>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300">
-              Production Live
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${
+                isRealtimeHealthy
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                  : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+              }`}
+              title={lastSyncedAt ? `Last synced at ${formatDateTime(lastSyncedAt)}` : 'Checking Supabase Realtime'}
+            >
+              <Radio className="w-3.5 h-3.5" />
+              <span>
+                {isRealtimeHealthy
+                  ? 'Live Sync: Owner • Customer • Admin Connected'
+                  : 'Supabase Realtime Reconnecting...'}
+              </span>
             </span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Real-time subscriber metrics, trial expirations, and platform revenue.
+            Real-time subscriber metrics, trial expirations, pricing tiers, and platform revenue.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {(brand.maintenance_owner || brand.maintenance_customer) && onNavigateToSystem && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onNavigateToSystem}
+              className="border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-300"
+              icon={<Wrench className="w-3.5 h-3.5" />}
+            >
+              Maintenance Active
+            </Button>
+          )}
+          {onNavigateToPricing && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onNavigateToPricing}
+              icon={<Tag className="w-3.5 h-3.5" />}
+            >
+              Pricing Plans
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -233,7 +286,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
 
       {/* Top 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Registered Stores */}
+        {/* 1. Total Stores with Retail / Wholesale / Hybrid / Mandi breakdown */}
         <SpotlightCard
           spotlightColor="#64748b"
           intensity={0.18}
@@ -253,7 +306,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
             <span className="text-3xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">
               <CountUp to={totalStores} locale="en-IN" duration={0.85} trigger="load" />
             </span>
-            <span className="text-xs text-slate-400">stores</span>
+            <span className="text-xs text-slate-400">registered</span>
           </div>
           <div className="mt-3 flex items-center gap-1.5 flex-wrap">
             <Badge variant="emerald" size="xs">
@@ -263,12 +316,15 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
               Wholesale: {wholesaleCount}
             </Badge>
             <Badge variant="purple" size="xs">
-              Mix: {mixCount}
+              Hybrid: {hybridCount}
+            </Badge>
+            <Badge variant="amber" size="xs">
+              Mandi: {mandiCount}
             </Badge>
           </div>
         </SpotlightCard>
 
-        {/* Active Paid Stores & MRR */}
+        {/* 2. Active Paid Stores */}
         <SpotlightCard
           spotlightColor="#10b981"
           intensity={0.22}
@@ -278,89 +334,89 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              Paid MRR & Active
+              Active Paid Stores
             </span>
             <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
+              <CreditCard className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-extrabold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
-              <CountUp to={mrr} prefix="₹" locale="en-IN" duration={0.85} trigger="load" />
+              <CountUp to={activePaidStores.length} locale="en-IN" duration={0.85} trigger="load" />
             </span>
-            <span className="text-xs text-slate-400">/mo</span>
+            <span className="text-xs text-slate-400">paying</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>{activePaidStores.length} Active Paid Stores</span>
+            <span>{trialStores.length} active free trials</span>
             <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center">
               View <ChevronRight className="w-3 h-3" />
             </span>
           </div>
         </SpotlightCard>
 
-        {/* Active 3-Day Demos & Trials */}
+        {/* 3. Trials Expiring Soon */}
         <SpotlightCard
-          spotlightColor="#3b82f6"
+          spotlightColor="#f59e0b"
           intensity={0.2}
           borderGlow={0.4}
-          className="p-5 cursor-pointer hover:border-blue-300 dark:hover:border-blue-700 border-blue-500/20"
-          onClick={() => onNavigateToStores({ status: 'trial' })}
+          className="p-5 cursor-pointer hover:border-amber-300 dark:hover:border-amber-700 border-amber-500/20"
+          onClick={() => onNavigateToStores({ status: 'expiring_soon' })}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-              Active Trials
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              Trials Expiring Soon
             </span>
-            <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight tabular-nums text-blue-600 dark:text-blue-400">
-              <CountUp to={trialStores.length} locale="en-IN" duration={0.85} trigger="load" />
+            <span className="text-3xl font-extrabold tracking-tight tabular-nums text-amber-600 dark:text-amber-400">
+              <CountUp to={expiringTrialsSoon.length} locale="en-IN" duration={0.85} trigger="load" />
             </span>
-            <span className="text-xs text-slate-400">demos</span>
+            <span className="text-xs text-slate-400">&lt; 48 hours</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs">
             {expiringTrialsSoon.length > 0 ? (
               <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
                 <AlertTriangle className="w-3.5 h-3.5" />
-                {expiringTrialsSoon.length} expiring soon!
+                Action needed today
               </span>
             ) : (
-              <span className="text-slate-400">All trials healthy</span>
+              <span className="text-slate-400">All {trialStores.length} trials healthy</span>
             )}
-            <span className="text-blue-600 dark:text-blue-400 font-semibold flex items-center">
+            <span className="text-amber-600 dark:text-amber-400 font-semibold flex items-center">
               Filter <ChevronRight className="w-3 h-3" />
             </span>
           </div>
         </SpotlightCard>
 
-        {/* Expired / Suspended Stores */}
+        {/* 4. Monthly SaaS Revenue (₹) */}
         <SpotlightCard
-          spotlightColor="#f43f5e"
-          intensity={0.2}
-          borderGlow={0.4}
-          className="p-5 cursor-pointer hover:border-rose-300 dark:hover:border-rose-700 border-rose-500/20"
-          onClick={() => onNavigateToStores({ status: 'expired' })}
+          spotlightColor="#0f766e"
+          intensity={0.22}
+          borderGlow={0.45}
+          className="p-5 cursor-pointer hover:border-teal-300 dark:hover:border-teal-700 border-teal-500/20"
+          onClick={onNavigateToPayments}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-              Expired / Suspended
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+              Monthly SaaS Revenue
             </span>
-            <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 flex items-center justify-center">
-              <AlertTriangle className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight tabular-nums text-rose-600 dark:text-rose-400">
-              <CountUp to={expiredOrSuspended.length} locale="en-IN" duration={0.85} trigger="load" />
+            <span className="text-3xl font-extrabold tracking-tight tabular-nums text-teal-700 dark:text-teal-300">
+              <CountUp to={mrr} prefix="₹" locale="en-IN" duration={0.85} trigger="load" />
             </span>
-            <span className="text-xs text-slate-400">stores</span>
+            <span className="text-xs text-slate-400">/mo MRR</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Opportunity to recover</span>
-            <span className="text-rose-600 dark:text-rose-400 font-semibold flex items-center">
-              Review <ChevronRight className="w-3 h-3" />
+            <span>{payments.filter((p) => p.status === 'success').length} verified txns</span>
+            <span className="text-teal-700 dark:text-teal-400 font-semibold flex items-center">
+              Payments <ChevronRight className="w-3 h-3" />
             </span>
           </div>
         </SpotlightCard>
@@ -552,10 +608,18 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
                   </div>
                   <div className="text-right space-y-0.5">
                     <Badge
-                      variant={store.store_type === 'wholesale' ? 'blue' : store.store_type === 'mix' ? 'purple' : 'emerald'}
+                      variant={
+                        store.store_type === 'mandi'
+                          ? 'amber'
+                          : store.store_type === 'wholesale'
+                          ? 'blue'
+                          : (store.store_type as string) === 'mix' || (store.store_type as string) === 'hybrid'
+                          ? 'purple'
+                          : 'emerald'
+                      }
                       size="xs"
                     >
-                      {store.store_type}
+                      {(store.store_type as string) === 'mix' ? 'hybrid' : store.store_type}
                     </Badge>
                     <p className="text-[10px] text-slate-400">{formatDate(store.created_at)}</p>
                   </div>
@@ -591,7 +655,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-center text-xs">
+            <div className="grid grid-cols-4 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-center text-xs">
               <div>
                 <p className="text-[11px] text-slate-400">Retail</p>
                 <p className="font-bold text-emerald-600 dark:text-emerald-400">{retailCount}</p>
@@ -601,8 +665,12 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
                 <p className="font-bold text-blue-600 dark:text-blue-400">{wholesaleCount}</p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-400">Mix</p>
-                <p className="font-bold text-purple-600 dark:text-purple-400">{mixCount}</p>
+                <p className="text-[11px] text-slate-400">Hybrid</p>
+                <p className="font-bold text-purple-600 dark:text-purple-400">{hybridCount}</p>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-400">Mandi</p>
+                <p className="font-bold text-amber-600 dark:text-amber-400">{mandiCount}</p>
               </div>
             </div>
           </Card>
