@@ -117,7 +117,7 @@ function Router() {
 
   const storeTypeLower = store.store_type?.toLowerCase() ?? 'retail';
   const isMandi = storeTypeLower === 'mandi';
-  const isBuyerType = storeTypeLower === 'wholesale' || storeTypeLower === 'mix';
+  const isBuyerType = !isMandi && ['retail', 'wholesale', 'mix'].includes(storeTypeLower);
   const wholesaleOk = storeTypeLower !== 'retail' && hasFeature('wholesale_module');
   if (page === 'orders' && (!wholesaleOk || (!isModuleEnabled('billing') && !isModuleEnabled('customer_catalog')))) setPage('dashboard');
   if (page === 'mandi' && !isBuyerType) setPage('dashboard');

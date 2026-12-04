@@ -184,10 +184,14 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="min-w-0">
             <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/30 text-emerald-100 border border-emerald-400/30 mb-1.5">
-              Connected Wholesaler
+              {store?.store_type?.toLowerCase() === 'mandi'
+                ? 'Connected Mandi Pedhi'
+                : store?.store_type?.toLowerCase() === 'retail'
+                ? 'Connected Store'
+                : 'Connected Wholesaler'}
             </span>
             <h2 className="text-lg sm:text-xl font-bold truncate">{store?.shop_name}</h2>
-            <p className="text-xs text-emerald-100/90 line-clamp-1">{store?.address || 'Main Wholesale Market'}</p>
+            <p className="text-xs text-emerald-100/90 line-clamp-1">{store?.address || 'Store Catalog'}</p>
 
             {/* Quick Contact Buttons */}
             <div className="mt-2.5 flex items-center gap-2">

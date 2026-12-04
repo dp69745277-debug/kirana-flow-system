@@ -41,7 +41,7 @@ const NAV: NavItem[] = [
   { key: 'dashboard', labelKey: 'dashboard', dictKey: 'nav.dashboard', icon: <LayoutDashboard size={20} /> },
   { key: 'inventory', labelKey: 'inventory', dictKey: 'nav.inventory', icon: <Package size={20} />, moduleKey: 'godown' },
   { key: 'orders', labelKey: 'orders', dictKey: 'nav.orders', icon: <ShoppingCart size={20} />, wholesaleOnly: true },
-  { key: 'mandi', labelKey: 'mandi', dictKey: 'nav.mandi', icon: <Warehouse size={20} />, allowedTypes: ['wholesale', 'mix'] },
+  { key: 'mandi', labelKey: 'mandi', dictKey: 'nav.mandi', icon: <Warehouse size={20} />, allowedTypes: ['wholesale', 'mix', 'retail'] },
   { key: 'buyers', labelKey: 'buyers', dictKey: 'nav.buyers', icon: <Handshake size={20} />, allowedTypes: ['mandi'] },
   { key: 'dispatches', labelKey: 'dispatches', dictKey: 'nav.dispatches', icon: <Navigation size={20} />, moduleKey: 'truck_dispatch', allowedTypes: ['mandi'] },
   { key: 'customers', labelKey: 'customers', dictKey: 'nav.customers', icon: <Users size={20} />, moduleKey: 'khata' },
@@ -111,11 +111,12 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   const storeTypeLower = store?.store_type?.toLowerCase() ?? '';
   const isMandi = storeTypeLower === 'mandi';
   const isWholesaleOrHybrid = storeTypeLower === 'wholesale' || storeTypeLower === 'mix';
+  const isLayer2Buyer = storeTypeLower === 'retail' || isWholesaleOrHybrid;
 
   const visibleNav = NAV.filter((n) => {
     if (n.key === 'dispatches' && !isMandi) return false;
     if (n.key === 'buyers' && !isMandi) return false;
-    if (n.key === 'mandi' && !isWholesaleOrHybrid) return false;
+    if (n.key === 'mandi' && !isLayer2Buyer) return false;
     if (n.allowedTypes && !n.allowedTypes.includes(storeTypeLower as StoreType)) return false;
     if (n.wholesaleOnly && !((isWholesaleOrHybrid || isMandi) && hasFeature('wholesale_module'))) return false;
     if (n.ownerOnly && !isOwner) return false;

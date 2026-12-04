@@ -222,12 +222,23 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   );
   const isCustomerInactive = !!customer && customer.is_active === false;
   const rawType = store?.store_type?.toString().trim().toLowerCase() ?? '';
-  const isStoreTypeMismatch = !!store && !['wholesale', 'mix', 'mandi'].includes(rawType);
+  const isStoreTypeMismatch = !!store && !['retail', 'wholesale', 'mix', 'mandi'].includes(rawType);
   const modules = useMemo(
     () => (store ? normalizeEnabledModules(store.enabled_modules) : DEFAULT_ENABLED_MODULES),
     [store]
   );
-  const isModuleEnabled = useCallback((key: ModuleKey) => modules[key] !== false, [modules]);
+  const isModuleEnabled = useCallback(
+    (key: ModuleKey) => {
+      if (key === 'customer_catalog') {
+        const raw = store?.enabled_modules as Record<string, unknown> | undefined | null;
+        return raw?.customer_catalog === undefined || raw?.customer_catalog === null
+          ? true
+          : modules.customer_catalog !== false;
+      }
+      return modules[key] !== false;
+    },
+    [modules, store?.enabled_modules]
+  );
 
   return (
     <CustomerAuthContext.Provider

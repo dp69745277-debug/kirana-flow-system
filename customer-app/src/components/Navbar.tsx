@@ -19,19 +19,24 @@ export function Navbar({
   activeTab: string;
   onSelectTab: (tab: string) => void;
 }) {
-  const { customer, store, lang, isModuleEnabled } = useCustomerAuth();
+  const { customer, store, lang } = useCustomerAuth();
   const { brand } = useBrand();
   const { t } = useLanguage();
   const { totalItemsCount } = useCart();
   const [pedhiModalOpen, setPedhiModalOpen] = useState(false);
 
+  const isMandi = store?.store_type?.toLowerCase() === 'mandi';
   const balance = customer?.current_khata_balance ?? 0;
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-xs safe-top">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-        {/* Left: Dynamic Brand + Connected Pedhi Info */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        {/* Left: Dynamic Brand + Connected Store Info (tap to open Profile) */}
+        <button
+          type="button"
+          onClick={() => onSelectTab('profile')}
+          className="flex items-center gap-2 sm:gap-3 min-w-0 text-left cursor-pointer"
+        >
           {brand.logo_url ? (
             <img src={brand.logo_url} alt={brand.app_name} className="w-9 h-9 rounded-xl object-cover shrink-0 border border-slate-200 bg-white" />
           ) : (
@@ -52,15 +57,15 @@ export function Navbar({
               {customer?.shop_name} • <span className="text-slate-400">{customer?.name}</span>
             </p>
           </div>
-        </div>
+        </button>
 
-        {/* Right: Pedhi Card + Khata Pill + Bell + Language + Theme */}
+        {/* Right: Store Card + Khata Pill + Bell + Theme + Language + Desktop Cart */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {store && (
             <button
               type="button"
               onClick={() => setPedhiModalOpen(true)}
-              title={t('pedhi.cardTitle')}
+              title={isMandi ? t('pedhi.cardTitle') : 'Digital Shop Card'}
               className="min-h-[40px] px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold inline-flex items-center gap-1 tactile-btn"
             >
               <QrCode size={15} />
@@ -68,23 +73,21 @@ export function Navbar({
             </button>
           )}
 
-          {isModuleEnabled('khata') && (
-            <button
-              onClick={() => onSelectTab('khata')}
-              className={cn(
-                'min-h-[40px] flex items-center gap-1 px-2 sm:px-3 py-1 rounded-xl text-[11px] sm:text-xs font-semibold border transition-all cursor-pointer shrink-0',
-                balance > 0
-                  ? 'bg-amber-50 text-amber-900 border-amber-300'
-                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-              )}
-              title="View Khata Statement & Pay"
-            >
-              <CreditCard size={12} className={balance > 0 ? 'text-amber-600' : 'text-emerald-600'} />
-              <span className="truncate">
-                {legacyT('due', lang)}: <strong className="font-bold">{formatINR(balance)}</strong>
-              </span>
-            </button>
-          )}
+          <button
+            onClick={() => onSelectTab('khata')}
+            className={cn(
+              'min-h-[40px] flex items-center gap-1 px-2 sm:px-3 py-1 rounded-xl text-[11px] sm:text-xs font-semibold border transition-all cursor-pointer shrink-0',
+              balance > 0
+                ? 'bg-amber-50 text-amber-900 border-amber-300'
+                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+            )}
+            title="View Khata Statement & Pay"
+          >
+            <CreditCard size={12} className={balance > 0 ? 'text-amber-600' : 'text-emerald-600'} />
+            <span className="truncate">
+              {legacyT('due', lang)}: <strong className="font-bold">{formatINR(balance)}</strong>
+            </span>
+          </button>
 
           {store && customer && (
             <CustomerNotificationBell storeId={store.id} customerId={customer.id} phone={customer.phone} />
@@ -94,25 +97,23 @@ export function Navbar({
 
           <LanguageSwitcher />
 
-          {isModuleEnabled('customer_catalog') && (
-            <button
-              onClick={() => onSelectTab('cart')}
-              className={cn(
-                'relative p-2 rounded-xl border transition-colors cursor-pointer hidden md:flex items-center justify-center',
-                activeTab === 'cart'
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-              )}
-              title="Shopping Cart"
-            >
-              <ShoppingCart size={18} />
-              {totalItemsCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center shadow-sm">
-                  {totalItemsCount}
-                </span>
-              )}
-            </button>
-          )}
+          <button
+            onClick={() => onSelectTab('cart')}
+            className={cn(
+              'relative p-2 rounded-xl border transition-colors cursor-pointer hidden md:flex items-center justify-center',
+              activeTab === 'cart'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+            )}
+            title="Shopping Cart"
+          >
+            <ShoppingCart size={18} />
+            {totalItemsCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center shadow-sm">
+                {totalItemsCount}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 

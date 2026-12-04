@@ -1,7 +1,6 @@
-import { Store, ShoppingCart, Package, BookOpen } from 'lucide-react';
+import { Store, ShoppingCart, Package, BookOpen, User } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useCart } from '@/context/CartContext';
-import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { cn } from './ui';
 
@@ -12,17 +11,13 @@ interface BottomNavProps {
 }
 
 export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNavProps) {
-  const { isModuleEnabled } = useCustomerAuth();
   const { t } = useLanguage();
   const { totalItemsCount } = useCart();
 
+  // Always show all 5 core Customer App navigation items (Shop, Cart, Orders, Ledger, Profile)
   const navItems = [
-    ...(isModuleEnabled('customer_catalog')
-      ? [
-          { id: 'shop', label: t('nav.catalog'), icon: Store, badge: 0 },
-          { id: 'cart', label: t('nav.cart'), icon: ShoppingCart, badge: totalItemsCount, badgeColor: 'bg-red-600 text-white' },
-        ]
-      : []),
+    { id: 'shop', label: t('nav.catalog'), icon: Store, badge: 0 },
+    { id: 'cart', label: t('nav.cart'), icon: ShoppingCart, badge: totalItemsCount, badgeColor: 'bg-red-600 text-white' },
     {
       id: 'orders',
       label: t('nav.orders'),
@@ -30,13 +25,14 @@ export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNa
       badge: activeOrderCount,
       badgeColor: 'bg-brand text-white animate-pulse',
     },
-    ...(isModuleEnabled('khata') ? [{ id: 'khata', label: t('nav.khata'), icon: BookOpen, badge: 0 }] : []),
-  ].slice(0, 4);
+    { id: 'khata', label: t('nav.khata'), icon: BookOpen, badge: 0 },
+    { id: 'profile', label: t('nav.accountProfile'), icon: User, badge: 0 },
+  ];
 
   return (
     <>
-      {/* Mobile Fixed Bottom Navigation Bar (max 4 tabs, Capacitor safe-bottom) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 safe-bottom flex items-center justify-around shadow-lg">
+      {/* Mobile Fixed Bottom Navigation Bar (all 5 core tabs compact & touch-friendly) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1 py-1.5 safe-bottom flex items-center justify-around shadow-lg">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -45,7 +41,7 @@ export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNa
               key={item.id}
               onClick={() => onSelectTab(item.id)}
               className={cn(
-                'relative flex-1 min-h-[50px] flex flex-col items-center justify-center py-1 px-1 rounded-xl transition-all cursor-pointer active:scale-95',
+                'relative flex-1 min-w-0 min-h-[50px] flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-all cursor-pointer active:scale-95',
                 isActive ? 'text-brand font-bold' : 'text-slate-500 hover:text-slate-700 font-medium'
               )}
             >
@@ -53,15 +49,15 @@ export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNa
                 <motion.span
                   layoutId="custBottomNavPill"
                   transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                  className="absolute inset-x-1.5 inset-y-0.5 rounded-xl bg-teal-50 dark:bg-teal-950/50 -z-10"
+                  className="absolute inset-x-1 inset-y-0.5 rounded-xl bg-teal-50 dark:bg-teal-950/50 -z-10"
                 />
               )}
               <div className="relative">
-                <Icon size={20} strokeWidth={isActive ? 2.4 : 1.8} />
+                <Icon size={19} strokeWidth={isActive ? 2.4 : 1.8} />
                 {item.badge > 0 && (
                   <span
                     className={cn(
-                      'absolute -top-1.5 -right-2.5 px-1.5 min-w-[18px] h-[18px] rounded-full text-[10px] font-bold flex items-center justify-center shadow-xs',
+                      'absolute -top-1.5 -right-2.5 px-1 min-w-[16px] h-[16px] rounded-full text-[10px] font-bold flex items-center justify-center shadow-xs',
                       item.badgeColor || 'bg-red-600 text-white'
                     )}
                   >
@@ -69,7 +65,7 @@ export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNa
                   </span>
                 )}
               </div>
-              <span className="text-[11px] mt-1 tracking-tight">{item.label}</span>
+              <span className="text-[10px] mt-1 tracking-tight truncate max-w-full px-0.5">{item.label}</span>
             </button>
           );
         })}

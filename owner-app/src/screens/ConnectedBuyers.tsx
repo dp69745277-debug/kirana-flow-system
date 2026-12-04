@@ -132,8 +132,9 @@ export default function ConnectedBuyers() {
       setLookupError('You cannot link your own store ID.');
       return;
     }
-    if (found.store_type !== 'wholesale' && found.store_type !== 'mix') {
-      setLookupError(`"${found.shop_name}" is a ${found.store_type.toUpperCase()} store. Only Wholesale or Hybrid buyers can be linked.`);
+    const foundType = found.store_type?.toLowerCase();
+    if (!['retail', 'wholesale', 'mix'].includes(foundType)) {
+      setLookupError(`"${found.shop_name}" is a ${found.store_type.toUpperCase()} store. Only Retail, Wholesale, or Hybrid buyers can be linked.`);
       return;
     }
     setPreviewStore(found);
@@ -361,7 +362,9 @@ export default function ConnectedBuyers() {
                               <p className="text-xs text-slate-500 truncate">{b.owner_name}</p>
                             </div>
                           </div>
-                          <Badge tone="green">{b.store_type === 'mix' ? 'Hybrid' : 'Wholesale'}</Badge>
+                          <Badge tone="green">
+                            {b.store_type === 'mix' ? 'Hybrid' : b.store_type === 'retail' ? 'Retail' : 'Wholesale'}
+                          </Badge>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
@@ -417,11 +420,11 @@ export default function ConnectedBuyers() {
       <Modal
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Add Wholesaler / Hybrid Buyer"
+        title="Add Buyer Store"
       >
         <div className="space-y-4">
           <p className="text-xs text-slate-500">
-            Enter the Store ID of a registered Wholesale or Hybrid store (e.g., <span className="font-mono font-bold">KRN-102945</span>).
+            Enter the Store ID of a registered Retail, Wholesale, or Hybrid store (e.g., <span className="font-mono font-bold">KRN-102945</span>).
           </p>
           <div className="flex gap-2">
             <div className="flex-1">
@@ -461,7 +464,9 @@ export default function ConnectedBuyers() {
             <div className="rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/50 dark:bg-teal-950/30 p-3.5 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-slate-900 dark:text-slate-100">{previewStore.shop_name}</span>
-                <Badge tone="teal">{previewStore.store_type === 'mix' ? 'Hybrid' : 'Wholesale'}</Badge>
+                <Badge tone="teal">
+                  {previewStore.store_type === 'mix' ? 'Hybrid' : previewStore.store_type === 'retail' ? 'Retail' : 'Wholesale'}
+                </Badge>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300">
                 Owner: {previewStore.owner_name} · Code: <span className="font-mono font-bold">{previewStore.store_code}</span>

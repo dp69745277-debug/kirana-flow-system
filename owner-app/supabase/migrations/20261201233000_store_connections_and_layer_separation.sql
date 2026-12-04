@@ -442,13 +442,13 @@ BEGIN
   END IF;
 
   IF v_caller.store_type::text = 'mandi' THEN
-    IF v_target.store_type::text NOT IN ('wholesale', 'mix') THEN
-      RAISE EXCEPTION 'Target Store ID (%) is a % store. Please enter a Wholesale or Hybrid Store ID.', v_target.store_code, upper(v_target.store_type::text);
+    IF v_target.store_type::text NOT IN ('retail', 'wholesale', 'mix') THEN
+      RAISE EXCEPTION 'Target Store ID (%) is a % store. Please enter a Retail, Wholesale, or Hybrid Store ID.', v_target.store_code, upper(v_target.store_type::text);
     END IF;
     v_mandi_id := v_caller.id;
     v_buyer_id := v_target.id;
     v_init := 'mandi';
-  ELSIF v_caller.store_type::text IN ('wholesale', 'mix') THEN
+  ELSIF v_caller.store_type::text IN ('retail', 'wholesale', 'mix') THEN
     IF v_target.store_type::text <> 'mandi' THEN
       RAISE EXCEPTION 'Target Store ID (%) is not a Mandi Pedhi store.', v_target.store_code;
     END IF;
@@ -456,7 +456,7 @@ BEGIN
     v_buyer_id := v_caller.id;
     v_init := 'buyer';
   ELSE
-    RAISE EXCEPTION 'Only Mandi, Wholesale, and Hybrid stores can link via Store ID';
+    RAISE EXCEPTION 'Invalid store type for Store ID linking';
   END IF;
 
   SELECT * INTO v_existing

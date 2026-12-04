@@ -623,13 +623,14 @@ export default function Profile() {
                     p_store_id: store.id,
                   });
                   if (rpcErr) throw rpcErr;
-                  await signOut();
                   try {
-                    const preserve = new Set(['vf_lang', 'vf_theme', 'vf_platform_branding', 'vf_sound_muted']);
-                    for (let i = localStorage.length - 1; i >= 0; i--) {
-                      const k = localStorage.key(i);
-                      if (k && !preserve.has(k)) localStorage.removeItem(k);
-                    }
+                    await supabase.auth.signOut({ scope: 'local' });
+                  } catch {
+                    // ignore if auth session was already removed server-side
+                  }
+                  await signOut().catch(() => {});
+                  try {
+                    localStorage.clear();
                   } catch {
                     // ignore
                   }

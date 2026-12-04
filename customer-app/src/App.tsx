@@ -12,8 +12,11 @@ import { ShopScreen } from '@/screens/ShopScreen';
 import { CartScreen } from '@/screens/CartScreen';
 import { OrdersScreen } from '@/screens/OrdersScreen';
 import { KhataScreen } from '@/screens/KhataScreen';
+import { ProfileScreen } from '@/screens/ProfileScreen';
 import { Spinner } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
+
+type CustomerTab = 'shop' | 'cart' | 'orders' | 'khata' | 'profile';
 
 function MainApp() {
   const {
@@ -23,22 +26,12 @@ function MainApp() {
     isStoreSuspended,
     isCustomerInactive,
     isStoreTypeMismatch,
-    isModuleEnabled,
   } = useCustomerAuth();
   const { brand } = useBrand();
 
-  const [activeTab, setActiveTab] = useState<'shop' | 'cart' | 'orders' | 'khata'>('shop');
+  const [activeTab, setActiveTab] = useState<CustomerTab>('shop');
   const [selectedOrderIdForTracking, setSelectedOrderIdForTracking] = useState<string | null>(null);
   const [activeOrderCount, setActiveOrderCount] = useState<number>(0);
-
-  useEffect(() => {
-    if (!store) return;
-    if ((activeTab === 'shop' || activeTab === 'cart') && !isModuleEnabled('customer_catalog')) {
-      setActiveTab('orders');
-    } else if (activeTab === 'khata' && !isModuleEnabled('khata')) {
-      setActiveTab(isModuleEnabled('customer_catalog') ? 'shop' : 'orders');
-    }
-  }, [activeTab, store, isModuleEnabled]);
 
   // Poll / Realtime active order count for nav badge
   useEffect(() => {
@@ -152,6 +145,10 @@ function MainApp() {
                 setActiveTab('orders');
               }}
             />
+          )}
+
+          {activeTab === 'profile' && (
+            <ProfileScreen onNavigateToTab={(tab) => setActiveTab(tab as typeof activeTab)} />
           )}
         </main>
       </div>
