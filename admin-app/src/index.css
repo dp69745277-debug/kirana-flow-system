@@ -4,10 +4,10 @@
 
 @layer base {
   * {
-    border-color: rgb(226 232 240 / 0.8);
+    border-color: rgb(226 232 240 / 0.9);
   }
   .dark * {
-    border-color: rgb(51 65 85 / 0.7);
+    border-color: rgb(38 43 54 / 0.9);
   }
 }
 
@@ -59,12 +59,12 @@
 }
 
 body {
-  background-color: #FAF9F6;
+  background-color: #F7F8FA;
   padding-top: env(safe-area-inset-top, 0px);
 }
 
 html.dark body {
-  background-color: #090d16;
+  background-color: #0F1115;
 }
 
 ::view-transition-old(root),

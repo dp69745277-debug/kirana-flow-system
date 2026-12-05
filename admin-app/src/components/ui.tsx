@@ -21,7 +21,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ children, variant = 'primary', size = 'md', loading, disabled, icon, className, ...props }, ref) => {
-    const base = 'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-150 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none gap-2 select-none';
+    const base = 'inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-150 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none gap-2 select-none';
 
     const sizes = {
       xs: 'text-xs px-2.5 py-1.5 h-7',
@@ -31,10 +31,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const variants = {
-      primary: 'bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white shadow-sm shadow-emerald-600/20',
+      primary: 'bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white',
       secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100',
-      danger: 'bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white shadow-sm shadow-rose-600/20',
-      success: 'bg-emerald-700 hover:bg-emerald-600 active:bg-emerald-800 text-white shadow-sm shadow-emerald-700/20',
+      danger: 'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white',
+      success: 'bg-emerald-700 hover:bg-emerald-600 active:bg-emerald-800 text-white',
       outline: 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200',
       ghost: 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200',
     };
@@ -62,7 +62,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
       ref={ref}
       disabled={disabled}
       className={cn(
-        'w-full px-3.5 py-2.5 rounded-xl text-sm transition-colors border',
+        'w-full px-3.5 py-2.5 rounded-lg text-sm transition-colors border',
         'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100',
         'placeholder:text-slate-400 dark:placeholder:text-slate-500',
         'focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 dark:focus:border-emerald-500',
@@ -80,7 +80,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
     <textarea
       ref={ref}
       className={cn(
-        'w-full px-3.5 py-2.5 rounded-xl text-sm transition-colors border',
+        'w-full px-3.5 py-2.5 rounded-lg text-sm transition-colors border',
         'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100',
         'placeholder:text-slate-400 dark:placeholder:text-slate-500',
         'focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 dark:focus:border-emerald-500',
@@ -97,7 +97,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
     <select
       ref={ref}
       className={cn(
-        'w-full px-3.5 py-2.5 rounded-xl text-sm transition-colors border',
+        'w-full px-3.5 py-2.5 rounded-lg text-sm transition-colors border',
         'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100',
         'focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 dark:focus:border-emerald-500',
         className
@@ -123,7 +123,7 @@ export const Label: React.FC<{ children: React.ReactNode; required?: boolean; cl
 
 // ---------------------- Card & Badge ----------------------
 export const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  <div className={cn('bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm shadow-slate-100 dark:shadow-none', className)}>
+  <div className={cn('bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800', className)}>
     {children}
   </div>
 );
@@ -188,7 +188,7 @@ export const Modal: React.FC<{
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity" onClick={onClose} />
-      <div className={cn('relative w-full bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 z-10 animate-slide-up my-auto max-h-[90vh] flex flex-col', maxW[maxWidth])}>
+      <div className={cn('relative w-full bg-white dark:bg-slate-900 rounded-lg shadow-2xl border border-slate-200 dark:border-slate-800 p-6 z-10 animate-slide-up my-auto max-h-[90vh] flex flex-col', maxW[maxWidth])}>
         <div className="flex items-start justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">{title}</h2>
@@ -247,7 +247,7 @@ export const ConfirmDialog: React.FC<{
     <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="md">
       <div className="space-y-4">
         <div className="flex gap-3">
-          <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center shrink-0', variant === 'danger' ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400' : 'bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400')}>
+          <div className={cn('w-10 h-10 rounded-lg flex items-center justify-center shrink-0', variant === 'danger' ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400' : 'bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400')}>
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -256,7 +256,7 @@ export const ConfirmDialog: React.FC<{
         </div>
 
         {requiredConfirmInput && (
-          <div className="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+          <div className="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-lg border border-slate-200 dark:border-slate-700">
             <Label required>
               Type <span className="font-mono font-bold text-rose-600 dark:text-rose-400 select-all">{requiredConfirmInput}</span> to confirm:
             </Label>
@@ -321,7 +321,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           <div
             key={t.id}
             className={cn(
-              'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-slide-up backdrop-blur-md',
+              'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border text-sm font-medium animate-slide-up backdrop-blur-md',
               t.type === 'error'
                 ? 'bg-rose-50/95 border-rose-200 text-rose-800 dark:bg-rose-950/90 dark:border-rose-800 dark:text-rose-200'
                 : t.type === 'info'
