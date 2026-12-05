@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Settings2, ArrowDownToLine, ArrowUpFromLine, Package, Pencil } from 'lucide-react';
+import { Plus, Search, Settings2, ArrowDownToLine, ArrowUpFromLine, Package, Pencil, Trash2 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { supabase } from '@/lib/supabase';
 import {
-  Button, Input, Select, Label, Card, Badge, Modal, ConfirmDialog, EmptyState, Spinner, useToast, cn,
+  Button, Input, Select, Label, Card, MetricTile, MetricStrip, StatusPill, Panel, DataTable, Tr, Td, Modal, ConfirmDialog, EmptyState, Spinner, useToast, cn,
 } from '@/components/ui';
 import { formatINR } from '@/lib/format';
 import { UNIT_TYPES, METRICS } from '@/lib/types';
@@ -234,6 +234,18 @@ export default function Inventory() {
     <div className="space-y-4">
       {toastNode}
 
+      <MetricStrip>
+        <MetricTile label="Total Items" value={String(items.length)} icon={<Package size={14} />} tone="teal" />
+        <MetricTile label="Low Stock" value={String(items.filter((i) => i.current_stock <= i.low_stock_threshold).length)} icon={<ArrowUpFromLine size={14} />} tone="amber" />
+        <MetricTile label="Out of Stock" value={String(items.filter((i) => i.current_stock === 0).length)} icon={<ArrowDownToLine size={14} />} tone="red" />
+        <MetricTile
+          label="Godown Value"
+          value={formatINR(items.reduce((s, i) => s + i.current_stock * (i.avg_base_price || 0), 0))}
+          icon={<Settings2 size={14} />}
+          tone="green"
+        />
+      </MetricStrip>
+
       <div className="flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -259,44 +271,49 @@ export default function Inventory() {
       {filtered.length === 0 ? (
         <EmptyState icon={<Package size={32} />} title="No items found" message="Add your first godown item or adjust filters." />
       ) : (
-        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-          {filtered.map((i) => {
-            const low = i.current_stock <= i.low_stock_threshold;
-            const out = i.current_stock === 0;
-            return (
-              <Card key={i.id} className="p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-medium text-slate-900 truncate">{i.name}</p>
-                    <p className="text-xs text-slate-400 truncate">{i.brand ?? '—'} · {categories.find((c) => c.id === i.category_id)?.name ?? 'Uncategorized'}</p>
-                  </div>
-                  {out ? <Badge tone="red">Out of Stock</Badge> : low ? <Badge tone="amber">Low</Badge> : <Badge tone="green">In Stock</Badge>}
-                </div>
-                <div className="mt-3 flex items-baseline gap-1.5">
-                  <span className="text-2xl font-semibold text-slate-900">{i.current_stock.toLocaleString('en-IN')}</span>
-                  <span className="text-sm text-slate-500">{i.unit_type}</span>
-                  <span className="text-xs text-slate-400">({(i.current_stock * i.unit_value).toLocaleString('en-IN')} {i.metric})</span>
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-1 text-xs text-slate-500">
-                  {wholesale && <span>Wholesale: <b className="text-slate-700">{formatINR(i.wholesale_price)}</b></span>}
-                  <span>Retail: <b className="text-slate-700">{formatINR(i.retail_price)}</b></span>
-                </div>
-                <div className="mt-3 flex gap-1.5">
-                  <Button variant="secondary" className="flex-1 !py-2 text-xs" onClick={() => { setStockInModal(i); setTxRate(String(i.latest_price || '')); }}><ArrowDownToLine size={14} /> Stock In</Button>
-                  <Button variant="secondary" className="flex-1 !py-2 text-xs" onClick={() => setStockOutModal(i)}><ArrowUpFromLine size={14} /> Stock Out</Button>
-                  {isOwner && (
-                    <>
-                      <Button variant="ghost" className="!px-2 !py-2" onClick={() => openEdit(i)}><Pencil size={14} /></Button>
-                      <Button variant="ghost" className="!px-2 !py-2 text-red-500 hover:!bg-red-50" onClick={() => setDeleteItem(i)}>
-                        <span className="text-xs font-semibold">✕</span>
-                      </Button>
-                    </>
+        <Panel title="Godown Stock Register" subtitle={`${filtered.length} item${filtered.length === 1 ? '' : 's'}`} bodyClassName="p-0">
+          <DataTable head={['Item', 'Category', 'Stock', wholesale ? 'Wholesale' : 'Stock Value', 'Retail', 'Status', 'Actions']}>
+            {filtered.map((i) => {
+              const low = i.current_stock <= i.low_stock_threshold;
+              const out = i.current_stock === 0;
+              return (
+                <Tr key={i.id}>
+                  <Td>
+                    <p className="font-medium text-slate-900 dark:text-slate-100 truncate max-w-[220px]">{i.name}</p>
+                    <p className="text-[11px] text-slate-400">{i.brand ?? '—'}</p>
+                  </Td>
+                  <Td className="text-slate-500 text-xs">{categories.find((c) => c.id === i.category_id)?.name ?? 'Uncategorized'}</Td>
+                  <Td num>
+                    {i.current_stock.toLocaleString('en-IN')} <span className="text-xs text-slate-400 font-normal">{i.unit_type}</span>
+                  </Td>
+                  {wholesale ? (
+                    <Td num>{formatINR(i.wholesale_price)}</Td>
+                  ) : (
+                    <Td num>{formatINR(i.current_stock * (i.avg_base_price || 0))}</Td>
                   )}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                  <Td num>{formatINR(i.retail_price)}</Td>
+                  <Td>
+                    {out ? <StatusPill tone="red" dot>Out of Stock</StatusPill> : low ? <StatusPill tone="amber" dot>Low</StatusPill> : <StatusPill tone="green" dot>In Stock</StatusPill>}
+                  </Td>
+                  <Td>
+                    <div className="flex items-center gap-1">
+                      <Button variant="secondary" className="!py-1.5 text-xs" onClick={() => { setStockInModal(i); setTxRate(String(i.latest_price || '')); }}><ArrowDownToLine size={13} /> In</Button>
+                      <Button variant="secondary" className="!py-1.5 text-xs" onClick={() => setStockOutModal(i)}><ArrowUpFromLine size={13} /> Out</Button>
+                      {isOwner && (
+                        <>
+                          <Button variant="ghost" className="!px-2 !py-1.5" onClick={() => openEdit(i)}><Pencil size={13} /></Button>
+                          <Button variant="ghost" className="!px-2 !py-1.5 text-red-500 hover:!bg-red-50" onClick={() => setDeleteItem(i)}>
+                            <Trash2 size={13} />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </Td>
+                </Tr>
+              );
+            })}
+          </DataTable>
+        </Panel>
       )}
 
       {/* Add/Edit item */}

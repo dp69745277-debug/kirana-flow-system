@@ -7,7 +7,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, Line
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
-import { Card, StatCard, Badge, Spinner, EmptyState, Button } from '@/components/ui';
+import { Card, MetricTile, MetricStrip, Panel, StatusPill, Spinner, EmptyState, Button } from '@/components/ui';
 import { formatINR, formatDateTime, daysAgo } from '@/lib/format';
 import { getStorePersonality } from '@/lib/storeTheme';
 import { playClick } from '@/lib/sound';
@@ -191,56 +191,58 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
         </Button>
       </div>
 
-      {/* KPI row — dynamically hides disabled modules */}
+      {/* KPI strip — sharp 1px bordered summary tiles, tabular-nums */}
       {showGodown && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <StatCard className="stagger-item stagger-1" label="Total Inventory Items" value={String(items.length)} icon={<Package size={18} />} tone="teal" />
-          <StatCard className="stagger-item stagger-2" label="Live Godown Value" value={formatINR(godownValue)} icon={<Wallet size={18} />} tone="green" />
-          <StatCard className="stagger-item stagger-3" label="Today's Stock In" value={`+${todayIn.reduce((s, t) => s + t.quantity, 0).toLocaleString('en-IN')}`} sub={`${todayIn.length} entries`} icon={<ArrowDownToLine size={18} />} tone="blue" />
-          <StatCard className="stagger-item stagger-4" label="Today's Stock Out" value={`-${todayOut.reduce((s, t) => s + t.quantity, 0).toLocaleString('en-IN')}`} sub={`${todayOut.length} entries`} icon={<ArrowUpFromLine size={18} />} tone="amber" />
-        </div>
+        <MetricStrip>
+          <MetricTile className="stagger-item stagger-1" label="Inventory Items" value={String(items.length)} icon={<Package size={14} />} tone="teal" accentHex={personality.hex} />
+          <MetricTile className="stagger-item stagger-2" label="Godown Value" value={formatINR(godownValue)} icon={<Wallet size={14} />} tone="green" accentHex={personality.hex} />
+          <MetricTile className="stagger-item stagger-3" label="Stock In Today" value={`+${todayIn.reduce((s, t) => s + t.quantity, 0).toLocaleString('en-IN')}`} sub={`${todayIn.length} entries`} icon={<ArrowDownToLine size={14} />} tone="blue" accentHex={personality.hex} />
+          <MetricTile className="stagger-item stagger-4" label="Stock Out Today" value={`-${todayOut.reduce((s, t) => s + t.quantity, 0).toLocaleString('en-IN')}`} sub={`${todayOut.length} entries`} icon={<ArrowUpFromLine size={14} />} tone="amber" accentHex={personality.hex} />
+        </MetricStrip>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard className="stagger-item stagger-2" label="Agency Payable" value={formatINR(agencyPayable)} sub={`${agencies.length} agencies`} icon={<Truck size={18} />} tone="red" />
+      <MetricStrip>
+        <MetricTile className="stagger-item stagger-2" label="Agency Payable" value={formatINR(agencyPayable)} sub={`${agencies.length} agencies`} icon={<Truck size={14} />} tone="red" accentHex={personality.hex} />
         {wholesale && showBilling && (
-          <StatCard className="stagger-item stagger-3" label="Pending Orders" value={String(pendingOrders)} icon={<ShoppingCart size={18} />} tone="amber" />
+          <MetricTile className="stagger-item stagger-3" label="Pending Orders" value={String(pendingOrders)} icon={<ShoppingCart size={14} />} tone="amber" accentHex={personality.hex} />
         )}
         {wholesale && showKhata && (
-          <StatCard className="stagger-item stagger-4" label="Total Khata" value={formatINR(totalKhata)} sub={`${overdueCustomers} overdue`} icon={<BookOpen size={18} />} tone="red" />
+          <MetricTile className="stagger-item stagger-4" label="Total Khata" value={formatINR(totalKhata)} sub={`${overdueCustomers} overdue`} icon={<BookOpen size={14} />} tone="red" accentHex={personality.hex} />
         )}
         {!wholesale && showGodown && (
-          <StatCard className="stagger-item stagger-3" label="Low Stock Items" value={String(lowStock.length)} icon={<Package size={18} />} tone="amber" />
+          <MetricTile className="stagger-item stagger-3" label="Low Stock Items" value={String(lowStock.length)} icon={<Package size={14} />} tone="amber" accentHex={personality.hex} />
         )}
-      </div>
+      </MetricStrip>
 
       <div className="grid lg:grid-cols-3 gap-4">
         {/* Sales trend */}
         {showBilling && (
-          <Card className="lg:col-span-2 p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-semibold text-slate-800">Sales Trend</h3>
-            <div className="flex rounded-lg border border-slate-200 overflow-hidden text-xs">
-              <button
-                onClick={() => {
-                  playClick();
-                  setRange(7);
-                }}
-                className={range === 7 ? 'bg-emerald-600 text-white px-2.5 py-1' : 'px-2.5 py-1 text-slate-500'}
-              >
-                7d
-              </button>
-              <button
-                onClick={() => {
-                  playClick();
-                  setRange(30);
-                }}
-                className={range === 30 ? 'bg-emerald-600 text-white px-2.5 py-1' : 'px-2.5 py-1 text-slate-500'}
-              >
-                30d
-              </button>
-            </div>
-          </div>
+          <Panel
+            className="lg:col-span-2"
+            title="Sales Trend"
+            actions={
+              <div className="flex border border-slate-200 dark:border-[#262b36] text-xs">
+                <button
+                  onClick={() => {
+                    playClick();
+                    setRange(7);
+                  }}
+                  className={range === 7 ? 'bg-emerald-600 text-white px-2.5 py-1 font-semibold' : 'px-2.5 py-1 text-slate-500 hover:bg-slate-50'}
+                >
+                  7d
+                </button>
+                <button
+                  onClick={() => {
+                    playClick();
+                    setRange(30);
+                  }}
+                  className={range === 30 ? 'bg-emerald-600 text-white px-2.5 py-1 font-semibold' : 'px-2.5 py-1 text-slate-500 hover:bg-slate-50'}
+                >
+                  30d
+                </button>
+              </div>
+            }
+          >
           {wholesale ? (
             <ResponsiveContainer width="100%" height={220}>
               <BarChart key={range} data={days}>
@@ -261,103 +263,101 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
               action={<button className="mt-2 text-sm font-medium text-emerald-700 hover:underline" onClick={() => setPage('hisaab')}>Open Daily Hisaab</button>}
             />
           )}
-          </Card>
+          </Panel>
         )}
 
         {/* Today's activity */}
-        <Card className="p-4">
-          <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><Activity size={16} /> Today's Activity</h3>
+        <Panel title="Today's Activity" bodyClassName="p-0">
           {audit.length === 0 ? (
-            <p className="text-sm text-slate-400 py-4 text-center">No activity yet today</p>
+            <p className="text-sm text-slate-400 py-6 text-center">No activity yet today</p>
           ) : (
-            <ul className="space-y-2.5 max-h-64 overflow-y-auto">
+            <ul className="divide-y divide-slate-100 dark:divide-[#22262f] max-h-64 overflow-y-auto">
               {audit.map((a) => (
-                <li key={a.id} className="text-xs border-l-2 border-emerald-200 pl-2.5">
-                  <p className="text-slate-700">{a.action}</p>
-                  <p className="text-slate-400">{userName(a.actor_user_id)} · {formatDateTime(a.created_at)}</p>
+                <li key={a.id} className="px-4 py-2 text-xs">
+                  <p className="text-slate-700 dark:text-slate-200 font-medium">{a.action}</p>
+                  <p className="text-slate-400 tabular-nums">{userName(a.actor_user_id)} · {formatDateTime(a.created_at)}</p>
                 </li>
               ))}
             </ul>
           )}
-        </Card>
+        </Panel>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4">
         {/* Low stock */}
         {showGodown && (
-          <Card className="p-4">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-slate-800 dark:text-slate-100">Low Stock Alerts</h3>
-              <Badge tone={lowStock.length ? 'amber' : 'green'}>{lowStock.length}</Badge>
-            </div>
+          <Panel
+            title="Low Stock Alerts"
+            bodyClassName="p-0"
+            actions={<StatusPill tone={lowStock.length ? 'amber' : 'green'} dot>{lowStock.length}</StatusPill>}
+          >
             {lowStock.length === 0 ? (
-              <p className="text-sm text-slate-400 py-3">All items healthy</p>
+              <p className="text-sm text-slate-400 py-6 text-center">All items healthy</p>
             ) : (
-              <ul className="space-y-2 max-h-56 overflow-y-auto">
+              <ul className="divide-y divide-slate-100 dark:divide-[#22262f] max-h-56 overflow-y-auto">
                 {lowStock.slice(0, 8).map((i) => (
-                  <li key={i.id} className="flex items-center justify-between text-sm">
-                    <span className="truncate text-slate-700">{i.name} {i.brand ? `· ${i.brand}` : ''}</span>
-                    <Badge tone={i.current_stock === 0 ? 'red' : 'amber'}>{i.current_stock} {i.unit_type}</Badge>
+                  <li key={i.id} className="flex items-center justify-between px-4 py-2 text-sm">
+                    <span className="truncate text-slate-700 dark:text-slate-200">{i.name} {i.brand ? `· ${i.brand}` : ''}</span>
+                    <StatusPill tone={i.current_stock === 0 ? 'red' : 'amber'}>{i.current_stock} {i.unit_type}</StatusPill>
                   </li>
                 ))}
               </ul>
             )}
-          </Card>
+          </Panel>
         )}
 
         {/* Quick inventory snapshot */}
         {showGodown && (
-          <Card className="p-4">
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Inventory Snapshot</h3>
+          <Panel title="Inventory Snapshot" bodyClassName="p-0">
             {items.length === 0 ? (
               <EmptyState title="No items yet" message="Add items in Inventory." />
             ) : (
-              <ul className="space-y-2 max-h-56 overflow-y-auto">
+              <ul className="divide-y divide-slate-100 dark:divide-[#22262f] max-h-56 overflow-y-auto">
                 {items.slice(0, 8).map((i) => (
-                  <li key={i.id} className="flex items-center justify-between text-sm">
+                  <li key={i.id} className="flex items-center justify-between px-4 py-2 text-sm">
                     <div className="min-w-0">
-                      <p className="truncate text-slate-700">{i.name}</p>
+                      <p className="truncate text-slate-700 dark:text-slate-200 font-medium">{i.name}</p>
                       <p className="text-[11px] text-slate-400">{i.brand ?? '—'} · {(i.current_stock * i.unit_value).toLocaleString('en-IN')} {i.metric}</p>
                     </div>
-                    <span className="text-xs font-medium text-slate-600 shrink-0 ml-2">{i.current_stock} {i.unit_type}</span>
+                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0 ml-2 tabular-nums">{i.current_stock} {i.unit_type}</span>
                   </li>
                 ))}
               </ul>
             )}
-          </Card>
+          </Panel>
         )}
 
         {/* Wholesale Khata widgets */}
         {wholesale && showKhata && (
           <div className="space-y-4">
-            <Card className="p-4">
-              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><Users size={16} /> Top Buying Customers</h3>
-              {topCustomers.length === 0 ? <p className="text-sm text-slate-400 py-2">No customers yet</p> : (
-                <ul className="space-y-2">
-                  {topCustomers.map((c, idx) => (
-                    <li key={c.id} className="flex items-center justify-between text-sm">
-                      <span className="truncate text-slate-700">{idx + 1}. {c.shop_name}</span>
-                      <span className="text-xs font-medium text-slate-600">{formatINR(c.current_khata_balance)}</span>
-                    </li>
-                  ))}
-                </ul>
+            <Panel title="Top Buying Customers" bodyClassName="p-0">
+              {topCustomers.length === 0 ? <p className="text-sm text-slate-400 py-6 text-center">No customers yet</p> : (
+                <table className="w-full text-sm">
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#22262f]">
+                    {topCustomers.map((c, idx) => (
+                      <tr key={c.id}>
+                        <td className="px-4 py-2 truncate text-slate-700 dark:text-slate-200">{idx + 1}. {c.shop_name}</td>
+                        <td className="px-4 py-2 text-right text-xs font-semibold tabular-nums">{formatINR(c.current_khata_balance)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
-            </Card>
-            <Card className="p-4">
-              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><IndianRupee size={16} /> Longest Overdue</h3>
-              {overdueList.length === 0 ? <p className="text-sm text-slate-400 py-2">No outstanding khata</p> : (
-                <ul className="space-y-2">
+            </Panel>
+            <Panel title="Longest Overdue" bodyClassName="p-0">
+              {overdueList.length === 0 ? <p className="text-sm text-slate-400 py-6 text-center">No outstanding khata</p> : (
+                <ul className="divide-y divide-slate-100 dark:divide-[#22262f]">
                   {overdueList.map(({ c, days }) => (
-                    <li key={c.id} className="flex items-center justify-between text-sm">
-                      <span className="truncate text-slate-700">{c.shop_name}</span>
-                      <Badge tone={days > 30 ? 'red' : days > 7 ? 'amber' : 'slate'}>
+                    <li key={c.id} className="flex items-center justify-between px-4 py-2 text-sm">
+                      <span className="truncate text-slate-700 dark:text-slate-200">{c.shop_name}</span>
+                      <StatusPill tone={days > 30 ? 'red' : days > 7 ? 'amber' : 'slate'}>
                         {formatINR(c.current_khata_balance)} · {days === 999 ? 'no orders' : `${days}d`}
-                      </Badge>
+                      </StatusPill>
                     </li>
                   ))}
                 </ul>
               )}
-            </Card>
+            </Panel>
           </div>
         )}
       </div>

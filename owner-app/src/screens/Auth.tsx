@@ -16,7 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { useApp } from '@/context/AppContext';
 import { useBrand } from '@/context/BrandContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { Button, Input, Label, Card, useToast, Spinner, BlurText } from '@/components/ui';
+import { Button, Input, Label, useToast, Spinner, BlurText } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { ModuleSelectorGrid } from '@/components/SpringSwitch';
@@ -559,9 +559,9 @@ export default function AuthScreen({
 
   if (registeredStoreId) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-white dark:bg-[#0F1115] flex items-center justify-center p-4">
         {toastNode}
-        <Card className="p-8 max-w-md text-center shadow-sm border border-slate-200 dark:border-slate-800">
+        <div className="w-full max-w-md border border-slate-200 dark:border-[#262b36] bg-white dark:bg-[#161920] p-8 text-center">
           <CheckCircle2 className="mx-auto text-emerald-600 mb-3" size={44} />
           <BlurText
             as="h1"
@@ -574,45 +574,98 @@ export default function AuthScreen({
             className="text-xl font-bold text-emerald-700 dark:text-emerald-400 justify-center"
           />
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Loading your dashboard…</p>
-        </Card>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] flex flex-col items-center justify-center p-4 relative">
-      <div className="absolute top-4 right-4 z-20 flex items-center gap-2 safe-top">
-        <LanguageSwitcher compact />
-        <ThemeWipeButton />
-      </div>
-      {toastNode}
-      <div className="w-full max-w-md">
-        <div className="text-center mb-6">
+    <div className="min-h-screen flex bg-white dark:bg-[#0F1115]">
+      {/* Left brand panel — desktop only */}
+      <aside className="hidden lg:flex w-[46%] xl:w-[48%] shrink-0 flex-col justify-between bg-[#0A1F1D] text-white p-10 xl:p-14 relative overflow-hidden">
+        <div className="flex items-center gap-3">
           {brand.logo_url ? (
-            <img src={brand.logo_url} alt={brand.app_name} className="mx-auto w-16 h-16 rounded-2xl object-cover shadow-sm border border-slate-200 bg-white" />
+            <img src={brand.logo_url} alt={brand.app_name} className="w-10 h-10 rounded-lg object-cover border border-white/20 bg-white" />
           ) : (
-            <div className="mx-auto w-14 h-14 rounded-2xl bg-brand text-white flex items-center justify-center shadow-sm">
-              <StoreIcon size={28} />
+            <div className="w-10 h-10 rounded-lg bg-[#0F766E] flex items-center justify-center">
+              <StoreIcon size={20} />
             </div>
           )}
-          <BlurText
-            as="h1"
-            text={brand.app_name}
-            delay={90}
-            stepDuration={0.28}
-            blur={6}
-            distance={16}
-            animateBy="words"
-            direction="top"
-            trigger="load"
-            className="mt-3 text-2xl font-extrabold text-brand dark:text-teal-400 justify-center tracking-tight"
-          />
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {brand.tagline}
-          </p>
+          <div>
+            <p className="font-bold tracking-tight leading-tight">{brand.app_name}</p>
+            <p className="text-xs text-white/60 leading-tight">{brand.tagline}</p>
+          </div>
         </div>
 
-        <Card className="p-5 sm:p-6 shadow-xl border-slate-200/80 dark:border-slate-800/80 backdrop-blur-xs">
+        <div className="max-w-md">
+          <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-[1.2]">
+            The complete ledger for Indian trade.
+          </h1>
+          <p className="mt-4 text-sm text-white/70 leading-relaxed">
+            Godown stock, party khata, daily hisaab, mandi dispatch and wholesale billing — one sharp, fast workspace for every counter.
+          </p>
+          <div className="mt-8 grid grid-cols-3 border border-white/15 divide-x divide-white/15">
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">₹4.2Cr+</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Daily ledger volume</p>
+            </div>
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">12,000+</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Shops &amp; pedhis</p>
+            </div>
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">99.9%</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Uptime, always on</p>
+            </div>
+          </div>
+        </div>
+
+        <ul className="space-y-3 text-sm text-white/80">
+          <li className="flex items-center gap-3"><ShieldCheck size={16} className="text-emerald-400 shrink-0" /> OTP-verified logins with bank-grade security</li>
+          <li className="flex items-center gap-3"><IndianRupee size={16} className="text-emerald-400 shrink-0" /> Built for ₹ accounting — khata, udhaar &amp; hisaab</li>
+          <li className="flex items-center gap-3"><Warehouse size={16} className="text-emerald-400 shrink-0" /> Retail, Wholesale, Hybrid &amp; Mandi ready</li>
+        </ul>
+      </aside>
+
+      {/* Right form column */}
+      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 relative">
+        <div className="absolute top-4 right-4 z-20 flex items-center gap-2 safe-top">
+          <LanguageSwitcher compact />
+          <ThemeWipeButton />
+        </div>
+        {toastNode}
+        <div className="w-full max-w-md">
+          <div className="text-center mb-6 lg:hidden">
+            {brand.logo_url ? (
+              <img src={brand.logo_url} alt={brand.app_name} className="mx-auto w-14 h-14 rounded-xl object-cover border border-slate-200 bg-white" />
+            ) : (
+              <div className="mx-auto w-12 h-12 rounded-xl bg-brand text-white flex items-center justify-center">
+                <StoreIcon size={24} />
+              </div>
+            )}
+            <BlurText
+              as="h1"
+              text={brand.app_name}
+              delay={90}
+              stepDuration={0.28}
+              blur={6}
+              distance={16}
+              animateBy="words"
+              direction="top"
+              trigger="load"
+              className="mt-3 text-2xl font-extrabold text-brand dark:text-teal-400 justify-center tracking-tight"
+            />
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{brand.tagline}</p>
+          </div>
+
+          <div className="hidden lg:block mb-6">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              {mode === 'login' ? 'Sign in to your workspace' : mode === 'forgot' ? 'Reset your password' : 'Create your account'}
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Owner &amp; staff login with 10-digit mobile number</p>
+          </div>
+
+          <div className="border border-slate-200 dark:border-[#262b36] bg-white dark:bg-[#161920] p-5 sm:p-6">
           {mode === 'login' && (
             <div>
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Login</h2>
@@ -1022,9 +1075,10 @@ export default function AuthScreen({
               </div>
             </div>
           )}
-        </Card>
-        <LegalFooter className="mt-4" />
-      </div>
+          </div>
+          <LegalFooter className="mt-4" />
+        </div>
+      </main>
     </div>
   );
 }

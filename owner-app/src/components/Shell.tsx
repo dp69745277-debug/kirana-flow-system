@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Package, ShoppingCart, Users, Calculator,
   Truck, Skull, BarChart3, UserCog, Store as StoreIcon,
   IndianRupee, Menu, X, LogOut, Copy, Check, Inbox, QrCode, Navigation,
-  Warehouse, Handshake, Crown,
+  Warehouse, Handshake, Crown, Search,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useBrand } from '@/context/BrandContext';
@@ -36,6 +36,19 @@ interface NavItem {
   ownerOnly?: boolean;
   moduleKey?: ModuleKey;
   allowedTypes?: StoreType[];
+  group?: 'core' | 'money' | 'manage';
+}
+
+const GROUP_LABELS: Record<string, string> = {
+  core: 'Operations',
+  money: 'Money & Ledger',
+  manage: 'Manage',
+};
+
+function groupOf(key: PageKey): 'core' | 'money' | 'manage' {
+  if (key === 'dashboard' || key === 'inventory' || key === 'orders' || key === 'mandi' || key === 'buyers' || key === 'dispatches') return 'core';
+  if (key === 'customers' || key === 'hisaab' || key === 'agencies' || key === 'deadstock') return 'money';
+  return 'manage';
 }
 
 const NAV: NavItem[] = [
@@ -150,6 +163,14 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
     setTimeout(() => setCopied(false), 1500);
   }
 
+  const [query, setQuery] = useState('');
+
+  const pageTitles: Record<PageKey, string> = NAV.reduce(
+    (acc, n) => ({ ...acc, [n.key]: t(n.dictKey) }),
+    {} as Record<PageKey, string>
+  );
+  const searchable = NAV.filter((n) => visibleNav.some((v) => v.key === n.key));
+
   const planBadge = (() => {
     const subEndMs = store.subscription_ends_at ? new Date(store.subscription_ends_at).getTime() : 0;
     const isPaidActive =
@@ -174,36 +195,39 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
     };
   })();
 
+  const SIDEBAR_W = 'lg:w-[240px]';
+
+  const groupedNav: Array<'core' | 'money' | 'manage'> = [];
+  visibleNav.forEach((n) => {
+    const g = n.group ?? groupOf(n.key);
+    if (!groupedNav.includes(g)) groupedNav.push(g);
+  });
+
   return (
     <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0F1115]">
-      {/* Desktop sidebar */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col bg-white dark:bg-[#161920] border-r border-slate-200 dark:border-[#262b36] z-30">
-        <div className="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100 dark:border-[#262b36]">
+      {/* Desktop sidebar — compact 240px, crisp 1px border, grouped nav */}
+      <aside className={cn('hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col bg-white dark:bg-[#161920] border-r border-slate-200 dark:border-[#262b36] z-30', SIDEBAR_W)}>
+        <div className="flex items-center gap-2.5 px-4 h-14 border-b border-slate-200 dark:border-[#262b36] shrink-0">
           {brand.logo_url ? (
-            <img src={brand.logo_url} alt={brand.app_name} className="w-9 h-9 rounded-xl object-cover shrink-0 border border-slate-200 bg-white" />
+            <img src={brand.logo_url} alt={brand.app_name} className="w-8 h-8 rounded-lg object-cover shrink-0 border border-slate-200 bg-white" />
           ) : (
-            <div className="w-9 h-9 rounded-lg text-white flex items-center justify-center shrink-0" style={{ backgroundColor: storePersonality.hex }}>
-              <StoreIcon size={18} />
+            <div className="w-8 h-8 rounded-lg text-white flex items-center justify-center shrink-0" style={{ backgroundColor: storePersonality.hex }}>
+              <StoreIcon size={16} />
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider truncate" style={{ color: storePersonality.hex }}>{brand.app_name}</p>
-            <p className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">{store.shop_name}</p>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <button onClick={copyStoreCode} className="flex items-center gap-1 text-xs text-slate-400 hover:text-emerald-600">
-                {store.store_code} {copied ? <Check size={11} /> : <Copy size={11} />}
-              </button>
-            </div>
+            <p className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate leading-tight">{store.shop_name}</p>
+            <button onClick={copyStoreCode} className="flex items-center gap-1 text-[11px] font-mono text-slate-400 hover:text-emerald-600 leading-tight">
+              {store.store_code} {copied ? <Check size={10} /> : <Copy size={10} />}
+            </button>
           </div>
-        </div>
-        <div className="px-4 pt-2.5 flex items-center justify-between gap-2">
-          <span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-bold', storePersonality.badgeClass)}>
-            <span className={cn('w-1.5 h-1.5 rounded-full', storePersonality.dotClass)} />
+          <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9px] font-bold shrink-0', storePersonality.badgeClass)}>
+            <span className={cn('w-1 h-1 rounded-full', storePersonality.dotClass)} />
             {storePersonality.label}
           </span>
         </div>
         {isOwner && (
-          <div className="px-4 pt-2 pb-1">
+          <div className="px-3 pt-3 pb-0">
             <button
               type="button"
               onClick={() => {
@@ -221,59 +245,84 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             </button>
           </div>
         )}
-        <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
-          {visibleNav.map((n) => {
-            const isActive = page === n.key;
+        <nav className="flex-1 px-2 py-3 overflow-y-auto">
+          {groupedNav.map((g) => {
+            const items = visibleNav.filter((n) => (n.group ?? groupOf(n.key)) === g);
             return (
-              <button
-                key={n.key}
-                onClick={() => {
-                  playClick();
-                  setPage(n.key);
-                }}
-                className={cn(
-                  'relative w-full min-h-[44px] flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.98]',
-                  isActive
-                    ? cn(storePersonality.navActiveClass, 'font-semibold')
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'
-                )}
-              >
-                {isActive && (
-                  <span
-                    className="absolute left-0 top-2.5 bottom-2.5 w-0.5 rounded-r-full"
-                    style={{ backgroundColor: storePersonality.hex }}
-                  />
-                )}
-                {n.icon} {t(n.dictKey)}
-                {n.key === 'agencies' && isOwner && pendingCount > 0 && (
-                  <span className="ml-auto bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300 rounded-full px-1.5 text-[11px] font-semibold">{pendingCount}</span>
-                )}
-              </button>
+              <div key={g} className="mb-4">
+                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">{GROUP_LABELS[g]}</p>
+                <div className="space-y-0.5">
+                  {items.map((n) => {
+                    const isActive = page === n.key;
+                    return (
+                      <button
+                        key={n.key}
+                        onClick={() => {
+                          playClick();
+                          setPage(n.key);
+                        }}
+                        className={cn(
+                          'relative w-full min-h-[34px] flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-100',
+                          isActive
+                            ? cn(storePersonality.navActiveClass, 'font-semibold')
+                            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'
+                        )}
+                      >
+                        {isActive && (
+                          <span
+                            className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full"
+                            style={{ backgroundColor: storePersonality.hex }}
+                          />
+                        )}
+                        <span className="shrink-0 [&>svg]:w-4 [&>svg]:h-4">{n.icon}</span>
+                        <span className="truncate">{t(n.dictKey)}</span>
+                        {n.key === 'agencies' && isOwner && pendingCount > 0 && (
+                          <span className="ml-auto bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300 rounded-full px-1.5 text-[10px] font-bold">{pendingCount}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </nav>
-        <button onClick={signOut} className="flex items-center gap-3 px-6 py-4 text-sm text-slate-500 hover:text-red-600 hover:bg-slate-50 dark:hover:bg-slate-800 border-t border-slate-100 dark:border-slate-800">
-          <LogOut size={18} /> {legacyT('logout', lang)}
+        <button onClick={signOut} className="flex items-center gap-2.5 px-6 py-3.5 text-[13px] font-medium text-slate-500 hover:text-red-600 hover:bg-slate-50 dark:hover:bg-slate-800 border-t border-slate-200 dark:border-[#262b36] shrink-0">
+          <LogOut size={16} /> {legacyT('logout', lang)}
         </button>
       </aside>
 
-      {/* Header */}
-      <header className="lg:pl-60 sticky top-0 z-20 bg-white/95 dark:bg-[#161920]/95 backdrop-blur border-b border-slate-200 dark:border-[#262b36] safe-top">
-        <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 sm:py-2.5">
-          <button className="lg:hidden min-h-[42px] min-w-[42px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300" onClick={() => setDrawer(true)}>
+      {/* Header — 56px, page title + search left, utilities right */}
+      <header className="lg:pl-60 sticky top-0 z-20 bg-white dark:bg-[#161920] border-b border-slate-200 dark:border-[#262b36]">
+        <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 h-14">
+          <button className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300" onClick={() => setDrawer(true)}>
             <Menu size={20} />
           </button>
-          <div className="min-w-0 flex-1 mr-1">
-            <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">{t(`nav.${page}`)}</h1>
-              <span className={cn('hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0', storePersonality.badgeClass)}>
-                <span className={cn('w-1.5 h-1.5 rounded-full', storePersonality.dotClass)} />
-                {storePersonality.badgeText}
-              </span>
+          <div className="min-w-0 flex-1 flex items-center gap-2">
+            <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate shrink-0">{pageTitles[page] ?? t(`nav.${page}`)}</h1>
+            <div className="relative hidden md:block max-w-xs w-full">
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && query.trim()) {
+                    const hit = searchable.find((n) => t(n.dictKey).toLowerCase().includes(query.trim().toLowerCase()));
+                    if (hit) {
+                      playClick();
+                      setPage(hit.key);
+                      setQuery('');
+                    }
+                  }
+                }}
+                placeholder="Search pages…"
+                className="w-full h-8 pl-8 pr-3 rounded-md border border-slate-200 dark:border-[#262b36] bg-slate-50 dark:bg-[#1d2129] text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 focus:border-emerald-600"
+              />
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-              {brand.app_name} • {user.name} · {user.role === 'owner' ? 'Owner' : 'Staff'}
-            </p>
+            <span className={cn('hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0', storePersonality.badgeClass)}>
+              <span className={cn('w-1.5 h-1.5 rounded-full', storePersonality.dotClass)} />
+              {storePersonality.badgeText}
+            </span>
           </div>
 
           <button
