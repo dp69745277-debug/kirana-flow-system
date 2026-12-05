@@ -129,11 +129,11 @@ export default function DotGrid({
 
   return (
     <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
-      {/* Soft emerald radial atmospheric background glow */}
+      {/* Soft neutral atmospheric wash */}
       <div
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full blur-3xl opacity-40 dark:opacity-25"
+        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full blur-3xl opacity-[0.12] dark:opacity-[0.08]"
         style={{
-          background: glowColor || 'radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(5, 150, 105, 0.08) 45%, transparent 70%)',
+          background: glowColor || 'radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, rgba(5, 150, 105, 0.06) 45%, transparent 70%)',
         }}
       />
       <canvas ref={canvasRef} className="block h-full w-full" />

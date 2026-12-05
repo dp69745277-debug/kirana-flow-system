@@ -155,20 +155,20 @@
 }
 
 .dark body {
-  background-color: #090d16;
-  color: #f1f5f9;
+  background-color: #0F1115;
+  color: #e7eaf0;
 }
 
 .dark .bg-slate-50 {
-  background-color: #090d16 !important;
+  background-color: #0F1115 !important;
 }
 
 .dark .bg-white {
-  background-color: #0f172a !important;
+  background-color: #161920 !important;
 }
 
 .dark .bg-white\/95 {
-  background-color: rgba(15, 23, 42, 0.95) !important;
+  background-color: rgba(22, 25, 32, 0.95) !important;
 }
 
 .dark .text-slate-900 {
@@ -176,66 +176,66 @@
 }
 
 .dark .text-slate-800 {
-  color: #f1f5f9 !important;
+  color: #eceff4 !important;
 }
 
 .dark .text-slate-700 {
-  color: #e2e8f0 !important;
+  color: #d5dae2 !important;
 }
 
 .dark .text-slate-600 {
-  color: #cbd5e1 !important;
+  color: #b7bfc9 !important;
 }
 
 .dark .text-slate-500 {
-  color: #94a3b8 !important;
+  color: #9aa3af !important;
 }
 
 .dark .text-slate-400 {
-  color: #64748b !important;
+  color: #6b7482 !important;
 }
 
 .dark .border-slate-200,
 .dark .border-slate-100 {
-  border-color: #1e293b !important;
+  border-color: #262b36 !important;
 }
 
 .dark .border-slate-300 {
-  border-color: #334155 !important;
+  border-color: #333a48 !important;
 }
 
 .dark .hover\:bg-slate-50:hover {
-  background-color: #1e293b !important;
+  background-color: #1d2129 !important;
 }
 
 .dark .hover\:bg-slate-100:hover {
-  background-color: #1e293b !important;
+  background-color: #1d2129 !important;
 }
 
 .dark aside {
-  background-color: #0f172a !important;
-  border-color: #1e293b !important;
+  background-color: #161920 !important;
+  border-color: #262b36 !important;
 }
 
 .dark header {
-  border-color: #1e293b !important;
+  border-color: #262b36 !important;
 }
 
 .dark nav {
-  border-color: #1e293b !important;
+  border-color: #262b36 !important;
 }
 
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: #1e293b !important;
-  color: #f8fafc !important;
-  border-color: #334155 !important;
+  background-color: #1d2129 !important;
+  color: #e7eaf0 !important;
+  border-color: #333a48 !important;
 }
 
 .dark input::placeholder,
 .dark textarea::placeholder {
-  color: #64748b !important;
+  color: #6b7482 !important;
 }
 
 /* ==========================================================================
@@ -247,7 +247,7 @@
   --brand-primary-rgb: 15 118 110;
   --brand-accent-rgb: 217 119 6;
   --store-accent: #0F766E;
-  --daylight-bg: #FAF9F6;
+  --daylight-bg: #F7F8FA;
 }
 
 body {
@@ -258,7 +258,7 @@ body {
 
 .dark body,
 html.dark body {
-  background-color: #090d16;
+  background-color: #0F1115;
 }
 
 .safe-top {

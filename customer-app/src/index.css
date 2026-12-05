@@ -42,7 +42,7 @@
   --brand-accent: #D97706;
   --brand-primary-rgb: 15 118 110;
   --brand-accent-rgb: 217 119 6;
-  --daylight-bg: #FAF9F6;
+  --daylight-bg: #F7F8FA;
 }
 
 body {
@@ -52,8 +52,8 @@ body {
 }
 
 html.dark body {
-  background-color: #090d16;
-  color: #f1f5f9;
+  background-color: #0F1115;
+  color: #e7eaf0;
 }
 
 /* Circular Theme Wipe via View Transitions API */

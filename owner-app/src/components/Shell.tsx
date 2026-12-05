@@ -175,14 +175,14 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   })();
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#090d16]">
+    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0F1115]">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
-        <div className="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col bg-white dark:bg-[#161920] border-r border-slate-200 dark:border-[#262b36] z-30">
+        <div className="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100 dark:border-[#262b36]">
           {brand.logo_url ? (
             <img src={brand.logo_url} alt={brand.app_name} className="w-9 h-9 rounded-xl object-cover shrink-0 border border-slate-200 bg-white" />
           ) : (
-            <div className="w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0" style={{ backgroundColor: storePersonality.hex }}>
+            <div className="w-9 h-9 rounded-lg text-white flex items-center justify-center shrink-0" style={{ backgroundColor: storePersonality.hex }}>
               <StoreIcon size={18} />
             </div>
           )}
@@ -234,13 +234,13 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
                 className={cn(
                   'relative w-full min-h-[44px] flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.98]',
                   isActive
-                    ? cn(storePersonality.navActiveClass, 'shadow-2xs font-semibold')
+                    ? cn(storePersonality.navActiveClass, 'font-semibold')
                     : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'
                 )}
               >
                 {isActive && (
                   <span
-                    className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full"
+                    className="absolute left-0 top-2.5 bottom-2.5 w-0.5 rounded-r-full"
                     style={{ backgroundColor: storePersonality.hex }}
                   />
                 )}
@@ -258,9 +258,9 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
       </aside>
 
       {/* Header */}
-      <header className="lg:pl-60 sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 safe-top">
+      <header className="lg:pl-60 sticky top-0 z-20 bg-white/95 dark:bg-[#161920]/95 backdrop-blur border-b border-slate-200 dark:border-[#262b36] safe-top">
         <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 sm:py-2.5">
-          <button className="lg:hidden min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300" onClick={() => setDrawer(true)}>
+          <button className="lg:hidden min-h-[42px] min-w-[42px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300" onClick={() => setDrawer(true)}>
             <Menu size={20} />
           </button>
           <div className="min-w-0 flex-1 mr-1">
@@ -280,14 +280,14 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             type="button"
             onClick={() => setPedhiCardOpen(true)}
             title={isMandi ? t('pedhi.cardTitle') : t('shop.cardTitle')}
-            className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-300 tactile-btn"
+            className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-300 tactile-btn"
           >
             <QrCode size={15} /> Card
           </button>
 
           {/* Price fluctuation */}
           <div className="relative">
-            <button onClick={() => { setShowPrice(!showPrice); }} title="Price Alerts" className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <button onClick={() => { setShowPrice(!showPrice); }} title="Price Alerts" className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1d2129] text-slate-600 dark:text-slate-300">
               <IndianRupee size={18} className="sm:w-5 sm:h-5" />
               {priceAlerts.length > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[9px] sm:text-[10px] font-bold rounded-full min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] flex items-center justify-center px-1">
@@ -319,7 +319,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
           {/* Pending hisaab (owner) */}
           {isOwner && (
             <div className="relative">
-              <button onClick={() => { setShowPending(!showPending); setShowPrice(false); setPage('agencies'); }} className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <button onClick={() => { setShowPending(!showPending); setShowPrice(false); setPage('agencies'); }} className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1d2129] text-slate-600 dark:text-slate-300">
                 <Inbox size={18} className="sm:w-5 sm:h-5" />
                 {pendingCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 bg-teal-600 text-white text-[9px] sm:text-[10px] font-bold rounded-full min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] flex items-center justify-center px-1">
@@ -346,8 +346,8 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
       {/* Mobile drawer */}
       {drawer && (
         <div className="lg:hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm transition-opacity" onMouseDown={(e) => { if (e.target === e.currentTarget) setDrawer(false); }}>
-          <div className="absolute inset-y-0 left-0 w-72 bg-white dark:bg-slate-900 shadow-2xl flex flex-col border-r border-slate-200/80 dark:border-slate-800 animate-slide-in-left">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="absolute inset-y-0 left-0 w-72 bg-white dark:bg-[#161920] shadow-2xl flex flex-col border-r border-slate-200/80 dark:border-[#262b36] animate-slide-in-left">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#262b36]">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{store.shop_name}</p>
                 <p className="text-xs text-slate-400 font-mono">{store.store_code}</p>
@@ -381,10 +381,10 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
                       setDrawer(false);
                     }}
                     className={cn(
-                      'w-full min-h-[48px] flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-all duration-150',
+                      'w-full min-h-[48px] flex items-center gap-3 rounded-lg px-3.5 py-3 text-sm font-medium transition-all duration-150',
                       isActive
-                        ? cn(storePersonality.navActiveClass, 'font-semibold shadow-xs')
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                        ? cn(storePersonality.navActiveClass, 'font-semibold')
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1d2129]'
                     )}
                   >
                     {n.icon} {t(n.dictKey)}
@@ -407,7 +407,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
       </main>
 
       {/* Mobile bottom nav: strictly <= 4 tabs dynamically showing enabled modules */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800/80 flex min-h-[60px] safe-bottom px-1">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#161920]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-[#262b36] flex min-h-[60px] safe-bottom px-1">
         {mobileItems.map((k) => {
           const item = NAV.find((n) => n.key === k)!;
           const isActive = page === k;
@@ -427,7 +427,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
                 <motion.span
                   layoutId="ownerBottomNavPill"
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-x-1.5 inset-y-1 bg-teal-50 dark:bg-teal-950/60 rounded-xl -z-10 border border-teal-500/20"
+                  className="absolute inset-x-2 inset-y-1.5 bg-teal-50 dark:bg-teal-950/50 rounded-lg -z-10"
                 />
               )}
               {item.icon}

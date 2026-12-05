@@ -41,8 +41,8 @@ const THEMES: Record<'dark' | 'light' | 'auto', Palette> = {
     border: '',
     shadow: '',
     light: '#10b981',
-    fill: 0.45,
-    edge: 0.65,
+    fill: 0.12,
+    edge: 0.18,
   },
   dark: {
     surface: '#111111',
@@ -55,10 +55,10 @@ const THEMES: Record<'dark' | 'light' | 'auto', Palette> = {
   light: {
     surface: '#ffffff',
     border: 'rgba(24, 24, 27, 0.1)',
-    shadow: '0 1px 2px rgba(24, 24, 27, 0.04), 0 18px 40px -20px rgba(24, 24, 27, 0.16)',
+    shadow: '0 1px 2px rgba(24, 24, 27, 0.04)',
     light: '#10b981',
-    fill: 0.35,
-    edge: 0.65,
+    fill: 0.1,
+    edge: 0.15,
   },
 };
 
@@ -96,7 +96,7 @@ const falloff = (color: string, softness: number) => {
 };
 
 const AUTO_CARD =
-  'relative isolate overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md';
+  'relative isolate overflow-hidden rounded-lg border border-slate-200 bg-white transition-colors duration-150 hover:border-slate-300';
 
 const THEMED_CARD =
   'relative isolate overflow-hidden rounded-2xl [background-color:var(--spotlight-card-surface)] [box-shadow:var(--spotlight-card-shadow)]';
@@ -106,11 +106,11 @@ const SpotlightCard = ({
   className = '',
   style,
   spotlightColor,
-  intensity = 0.22,
+  intensity = 0.1,
   spotlightSize = 240,
   softness = 0.72,
   shape = 'circle',
-  borderGlow = 0.45,
+  borderGlow = 0.12,
   proximity = 64,
   smoothing = 0.28,
   ambient = false,
