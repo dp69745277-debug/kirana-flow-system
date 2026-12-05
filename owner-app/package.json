@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
+    "@cashfreepayments/cashfree-js": "^1.0.7",
     "@supabase/supabase-js": "^2.57.4",
     "@types/qrcode": "^1.5.6",
     "jspdf": "^4.2.1",

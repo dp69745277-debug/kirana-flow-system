@@ -67,6 +67,18 @@ function isUuid(val: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 }
 
+function parseStoreIdFromOrderId(orderId: string): string {
+  const hyphenated = orderId.match(/^SAAS_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})_/i);
+  if (hyphenated) return hyphenated[1];
+
+  const compact = orderId.match(/^SAAS_([0-9a-f]{32})_/i);
+  if (compact) {
+    const h = compact[1].toLowerCase();
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  return "";
+}
+
 const STORE_SELECT =
   "id, shop_name, phone, store_code, custom_plan_price, plan_name, billing_cycle, subscription_ends_at, trial_ends_at";
 
@@ -124,6 +136,7 @@ Deno.serve(async (req: Request) => {
         eventType.startsWith("PAYMENT_") ||
         linkId ||
         rawCfOrderId.startsWith("CFPay_") ||
+        cfOrderObj.order_status ||
         cfPaymentObj.cf_payment_id
     );
 
@@ -143,7 +156,7 @@ Deno.serve(async (req: Request) => {
 
       if (eventType === "PAYMENT_LINK_EVENT" || linkId) {
         const linkStatus = String(
-          dataObj.link_status || cfOrderObj.transaction_status || payload?.status || ""
+          dataObj.link_status || cfOrderObj.transaction_status || cfOrderObj.order_status || payload?.status || ""
         ).toUpperCase();
         isSuccess = linkStatus === "PAID" || linkStatus === "SUCCESS" || linkStatus === "CAPTURED";
         isFailure = linkStatus === "FAILED" || linkStatus === "CANCELLED" || linkStatus === "EXPIRED";
@@ -154,7 +167,8 @@ Deno.serve(async (req: Request) => {
         meta = (dataObj.link_notes || cfOrderObj.order_tags || payload?.notes || {}) as Record<string, any>;
       } else {
         const payStatus = String(cfPaymentObj.payment_status || "").toUpperCase();
-        isSuccess = eventType === "PAYMENT_SUCCESS_WEBHOOK" || payStatus === "SUCCESS";
+        const orderStatus = String(cfOrderObj.order_status || "").toUpperCase();
+        isSuccess = eventType === "PAYMENT_SUCCESS_WEBHOOK" || payStatus === "SUCCESS" || orderStatus === "PAID";
         isFailure =
           eventType === "PAYMENT_FAILED_WEBHOOK" ||
           eventType === "PAYMENT_USER_DROPPED_WEBHOOK" ||
@@ -187,7 +201,7 @@ Deno.serve(async (req: Request) => {
       paidAmount = Number(payload.amount || 0);
       meta = (payload.notes || {}) as Record<string, any>;
     }
-    // 4. Fallback direct payment_id parameter (from SuspendedScreen verify button)
+    // 4. Fallback direct payment_id parameter
     else if (payload.payment_id) {
       const { data: p } = await admin
         .from("saas_payments")
@@ -215,7 +229,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ ok: true, test: true }, 200);
     }
 
-    // Lookup existing pending/completed payment & explicit store metadata
+    // Lookup existing payment row by order_id / link_id
     const candidateOrderIds = Array.from(new Set([gatewayOrderId, rawCfOrderId, linkId].filter(Boolean)));
 
     let existingPayment: Record<string, any> | null = null;
@@ -230,8 +244,10 @@ Deno.serve(async (req: Request) => {
       existingPayment = pRow;
     }
 
+    // Extract store_id from existing payment, order_tags/link_notes, order_id (SAAS_{store_id}_...), or store_code
     let matchedStore: Record<string, any> | null = null;
-    const targetStoreIdHint = String(meta?.store_id || payload?.store_id || "").trim();
+    const parsedFromOrderId = parseStoreIdFromOrderId(gatewayOrderId) || parseStoreIdFromOrderId(rawCfOrderId);
+    const targetStoreIdHint = String(meta?.store_id || payload?.store_id || parsedFromOrderId || "").trim();
     const targetStoreCodeHint = String(meta?.store_code || payload?.store_code || "").trim();
 
     if (existingPayment?.store_id) {
@@ -257,7 +273,6 @@ Deno.serve(async (req: Request) => {
       matchedStore = sRow;
     }
 
-    // Fetch platform settings for Cashfree signature check & fallback pricing
     const { data: settings } = await admin
       .from("platform_settings")
       .select("*")
@@ -265,7 +280,7 @@ Deno.serve(async (req: Request) => {
       .limit(1)
       .maybeSingle();
 
-    // Cashfree Test / Unlinked Probe check before strict signature rejection when no target store exists
+    // Cashfree Test / Unlinked Webhook check when no matching payment or store exists
     if (
       isCashfree &&
       !existingPayment &&
@@ -275,30 +290,44 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ ok: true, test: true }, 200);
     }
 
-    // Verify Cashfree signature strictly for real payments
+    // Verify Cashfree HMAC-SHA256 signature for live events
     if (isCashfree) {
-      const webhookSecret = String(
-        settings?.gateway_webhook_secret ||
-          settings?.webhook_secret ||
-          settings?.gateway_api_secret ||
-          Deno.env.get("CASHFREE_WEBHOOK_SECRET") ||
-          ""
-      ).trim();
+      const candidateSecrets = Array.from(
+        new Set(
+          [
+            settings?.gateway_webhook_secret,
+            settings?.webhook_secret,
+            settings?.cashfree_secret_key,
+            settings?.gateway_api_secret,
+            Deno.env.get("CASHFREE_WEBHOOK_SECRET"),
+          ]
+            .map((s) => String(s || "").trim())
+            .filter(Boolean)
+        )
+      );
 
       if (!cfSignature || !cfTimestamp) {
         return jsonResponse({ error: "Missing Cashfree webhook signature headers" }, 401);
       }
-      if (!webhookSecret) {
+      if (candidateSecrets.length === 0) {
         return jsonResponse({ error: "Cashfree webhook secret not configured in platform_settings" }, 401);
       }
 
-      const expectedSignature = await computeHmacSha256Base64(webhookSecret, `${cfTimestamp}${rawBody}`);
-      if (!timingSafeEqual(cfSignature, expectedSignature)) {
+      const signedPayload = `${cfTimestamp}${rawBody}`;
+      let verifiedSig = false;
+      for (const secret of candidateSecrets) {
+        const expected = await computeHmacSha256Base64(secret, signedPayload);
+        if (timingSafeEqual(cfSignature, expected)) {
+          verifiedSig = true;
+          break;
+        }
+      }
+
+      if (!verifiedSig) {
         console.warn("Cashfree signature mismatch for order:", gatewayOrderId);
         return jsonResponse({ error: "Invalid Cashfree webhook signature" }, 401);
       }
 
-      // Signature is verified — allow single-store phone fallback when payment link lacked link_notes
       if (!existingPayment && !matchedStore && customerPhone.length === 10) {
         const { data: phoneMatches } = await admin
           .from("stores")
@@ -310,7 +339,6 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      // Verified Cashfree test ping with no matching store in DB still gets clean 200 OK
       if (!existingPayment && !matchedStore) {
         return jsonResponse({ ok: true, test: true }, 200);
       }
@@ -324,7 +352,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: `SaaS Payment not found for order: ${gatewayOrderId}` }, 404);
     }
 
-    // Idempotent duplicate check (by existing payment or UTR)
+    // Idempotent duplicate check (never double-credit on duplicate webhook delivery)
     if (existingPayment?.status === "success") {
       return jsonResponse(
         {
@@ -390,7 +418,6 @@ Deno.serve(async (req: Request) => {
     const finalUtr = utr || `UTR${Date.now()}${Math.floor(Math.random() * 1000)}`;
     const nowIso = new Date().toISOString();
 
-    // Update or insert saas_payments via SUPABASE_SERVICE_ROLE_KEY
     if (existingPayment) {
       const { error: updErr } = await admin
         .from("saas_payments")
@@ -419,7 +446,6 @@ Deno.serve(async (req: Request) => {
       if (insErr) throw insErr;
     }
 
-    // Extend store's subscription_ends_at & activate store
     const now = new Date();
     const currentExpiry = matchedStore?.subscription_ends_at
       ? new Date(matchedStore.subscription_ends_at)

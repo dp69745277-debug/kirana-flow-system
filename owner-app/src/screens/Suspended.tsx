@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   ShieldOff,
   Clock,
@@ -7,7 +7,13 @@ import {
   Loader2,
   Sparkles,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  QrCode,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
+import { load as loadCashfree } from '@cashfreepayments/cashfree-js';
 import { supabase } from '@/lib/supabase';
 import { useApp } from '@/context/AppContext';
 import type { PricingPlan, PricingPlanStoreType } from '@/lib/types';
@@ -22,7 +28,27 @@ function normalizePlanStoreType(storeType?: string | null): PricingPlanStoreType
   return 'retail';
 }
 
-export default function SuspendedScreen() {
+function getCfOrderIdFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const val = new URLSearchParams(window.location.search).get('cf_order_id');
+  return val ? val.trim() : null;
+}
+
+function clearCfOrderIdFromUrl() {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('cf_order_id')) {
+    url.searchParams.delete('cf_order_id');
+    const nextUrl = `${url.pathname}${url.searchParams.toString() ? `?${url.searchParams.toString()}` : ''}${url.hash}`;
+    window.history.replaceState({}, '', nextUrl);
+  }
+}
+
+export default function SuspendedScreen({
+  onUnlocked,
+}: {
+  onUnlocked?: () => void;
+}) {
   const { store, signOut, refresh } = useApp();
   const [access, setAccess] = useState<{
     allowed: boolean;
@@ -39,8 +65,20 @@ export default function SuspendedScreen() {
   const [pricingPlan, setPricingPlan] = useState<PricingPlan | null>(null);
   const [selectedCycle, setSelectedCycle] = useState<CycleKey>('monthly');
   const [loading, setLoading] = useState(true);
-  const [paying, setPaying] = useState(false);
-  const [orderData, setOrderData] = useState<{
+
+  // Cashfree primary checkout & return-redirect verification state
+  const [cashfreeBusy, setCashfreeBusy] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  const [cfReturnOrderId, setCfReturnOrderId] = useState<string | null>(() => getCfOrderIdFromUrl());
+  const [cfVerifyState, setCfVerifyState] = useState<'idle' | 'verifying' | 'unlocked' | 'failed'>(() =>
+    getCfOrderIdFromUrl() ? 'verifying' : 'idle'
+  );
+  const [cfVerifyMsg, setCfVerifyMsg] = useState<string>('');
+
+  // Secondary Direct UPI QR fallback state (collapsed by default)
+  const [showUpiFallback, setShowUpiFallback] = useState(false);
+  const [payingUpi, setPayingUpi] = useState(false);
+  const [upiOrderData, setUpiOrderData] = useState<{
     payment_id?: string;
     gateway_order_id?: string;
     qr_payload?: string;
@@ -48,9 +86,49 @@ export default function SuspendedScreen() {
     admin_upi_id?: string;
     amount?: number;
   } | null>(null);
-  const [verifying, setVerifying] = useState(false);
+  const [verifyingUpi, setVerifyingUpi] = useState(false);
 
   const normalizedType = normalizePlanStoreType(store?.store_type);
+
+  const verifyCashfreeReturn = useCallback(
+    async (orderId: string) => {
+      if (!store?.id || !orderId) return;
+      setCfVerifyState('verifying');
+      setCfVerifyMsg('Confirming your payment with Cashfree...');
+      setPayError(null);
+
+      try {
+        const { data, error } = await supabase.functions.invoke('create-saas-cashfree-order', {
+          body: {
+            action: 'verify',
+            order_id: orderId,
+            store_id: store.id,
+          },
+        });
+
+        if (error) throw error;
+
+        if (data?.unlocked || data?.status === 'PAID') {
+          setCfVerifyState('unlocked');
+          setCfVerifyMsg('Payment Confirmed! Unlocking your store dashboard...');
+          await new Promise((r) => setTimeout(r, 1200));
+          clearCfOrderIdFromUrl();
+          setCfReturnOrderId(null);
+          await refresh();
+          onUnlocked?.();
+        } else {
+          setCfVerifyState('failed');
+          setCfVerifyMsg(
+            data?.message || `Payment is currently ${data?.status || 'pending'}. If amount was debited, retry verification.`
+          );
+        }
+      } catch (err: unknown) {
+        setCfVerifyState('failed');
+        setCfVerifyMsg((err as Error).message || 'Could not confirm Cashfree payment status yet.');
+      }
+    },
+    [store?.id, refresh, onUnlocked]
+  );
 
   useEffect(() => {
     let active = true;
@@ -85,6 +163,13 @@ export default function SuspendedScreen() {
       active = false;
     };
   }, [store?.id, normalizedType]);
+
+  // Automatically verify Cashfree order if returned via ?cf_order_id=...
+  useEffect(() => {
+    if (cfReturnOrderId && store?.id) {
+      void verifyCashfreeReturn(cfReturnOrderId);
+    }
+  }, [cfReturnOrderId, store?.id, verifyCashfreeReturn]);
 
   const customOverridePrice = Number(store?.custom_plan_price || 0);
   const hasCustomOverride = customOverridePrice > 0;
@@ -123,13 +208,63 @@ export default function SuspendedScreen() {
   const activeCycle = cycleOptions.find((c) => c.key === selectedCycle) || cycleOptions[0];
   const payableAmount = hasCustomOverride ? customOverridePrice : activeCycle.price;
   const payableDays = hasCustomOverride ? 30 : activeCycle.days;
-  const payableLabel = hasCustomOverride ? 'Custom Negotiated Monthly Rate' : `${activeCycle.label} (${activeCycle.durationLabel})`;
+  const payableLabel = hasCustomOverride
+    ? 'Custom Negotiated Monthly Rate'
+    : `${activeCycle.label} (${activeCycle.durationLabel})`;
 
-  // Pay Now: invokes create-saas-renewal-order
-  const handlePayNow = async () => {
+  // Primary CTA: Pay via Cashfree JS SDK v3
+  const handlePayCashfree = async () => {
     if (!store?.id) return;
     try {
-      setPaying(true);
+      setPayError(null);
+      setCashfreeBusy(true);
+
+      const { data, error } = await supabase.functions.invoke('create-saas-cashfree-order', {
+        body: {
+          action: 'create',
+          store_id: store.id,
+          billing_cycle: hasCustomOverride ? 'monthly' : activeCycle.key,
+          origin: window.location.origin,
+        },
+      });
+
+      if (error) throw error;
+      if (!data?.payment_session_id) {
+        throw new Error(data?.error || 'Could not start Cashfree checkout session');
+      }
+
+      const mode = data.gateway_mode === 'production' ? 'production' : 'sandbox';
+      const cashfree = await loadCashfree({ mode });
+      if (!cashfree) {
+        throw new Error('Cashfree Payment SDK failed to load. Please check internet connection.');
+      }
+
+      const checkoutResult = await cashfree.checkout({
+        paymentSessionId: data.payment_session_id,
+        redirectTarget: '_self',
+      });
+
+      if (checkoutResult?.error?.message) {
+        throw new Error(checkoutResult.error.message);
+      }
+
+      // If SDK resolved inline without full-page redirect, verify order immediately
+      if (checkoutResult?.paymentDetails && data.order_id) {
+        setCfReturnOrderId(data.order_id);
+        await verifyCashfreeReturn(data.order_id);
+      }
+    } catch (err: unknown) {
+      setPayError((err as Error).message || 'Failed to launch Cashfree checkout');
+    } finally {
+      setCashfreeBusy(false);
+    }
+  };
+
+  // Secondary Fallback: Manual Direct UPI QR
+  const handleGenerateUpiFallback = async () => {
+    if (!store?.id) return;
+    try {
+      setPayingUpi(true);
       const res = await supabase.functions.invoke('create-saas-renewal-order', {
         body: {
           store_id: store.id,
@@ -139,42 +274,43 @@ export default function SuspendedScreen() {
           amount: payableAmount,
         },
       });
-
       if (res.error) throw res.error;
-      setOrderData(res.data);
+      setUpiOrderData(res.data);
 
       if (res.data?.payment_url && window.innerWidth < 768) {
         window.open(res.data.payment_url, '_blank');
       }
     } catch (err: unknown) {
-      alert((err as Error).message || 'Failed to initiate SaaS renewal order');
+      setPayError((err as Error).message || 'Failed to generate UPI QR');
     } finally {
-      setPaying(false);
+      setPayingUpi(false);
     }
   };
 
-  // Verify payment webhook call / manual check
-  const handleVerifyPayment = async () => {
-    if (!orderData?.gateway_order_id) return;
+  const handleVerifyUpiPayment = async () => {
+    if (!upiOrderData?.gateway_order_id) return;
     try {
-      setVerifying(true);
+      setVerifyingUpi(true);
       const res = await supabase.functions.invoke('verify-saas-renewal-webhook', {
         body: {
-          gateway_order_id: orderData.gateway_order_id,
-          payment_id: orderData.payment_id,
+          gateway_order_id: upiOrderData.gateway_order_id,
+          payment_id: upiOrderData.payment_id,
         },
       });
 
       if (res.data?.ok) {
-        alert('Payment verified! Your store subscription is renewed.');
+        setCfVerifyState('unlocked');
+        setCfVerifyMsg('Payment verified! Unlocking your store dashboard...');
+        await new Promise((r) => setTimeout(r, 1000));
         await refresh();
+        onUnlocked?.();
       } else {
-        alert('Payment not verified yet. If you paid via UPI, please allow 10-30 seconds or reach out to support.');
+        setPayError('Payment not verified yet. If you paid via UPI, please allow 10-30 seconds or reach out to support.');
       }
     } catch (err: unknown) {
-      alert((err as Error).message || 'Verification check error');
+      setPayError((err as Error).message || 'Verification check error');
     } finally {
-      setVerifying(false);
+      setVerifyingUpi(false);
     }
   };
 
@@ -190,6 +326,40 @@ export default function SuspendedScreen() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-[#090d16] flex items-center justify-center p-4">
         <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+      </div>
+    );
+  }
+
+  // Cashfree Return / Celebratory Unlock Screen
+  if (cfVerifyState === 'verifying' || cfVerifyState === 'unlocked') {
+    return (
+      <div className="relative min-h-screen bg-slate-50 dark:bg-[#090d16] flex items-center justify-center p-4 overflow-hidden">
+        <DotGrid dotSize={1.5} gap={24} />
+        <Card className="relative z-10 p-8 max-w-md w-full text-center space-y-5 bg-white dark:bg-slate-900 shadow-2xl border-slate-200/80 dark:border-slate-800/80">
+          {cfVerifyState === 'verifying' ? (
+            <>
+              <div className="mx-auto w-16 h-16 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center shadow-sm">
+                <Loader2 size={32} className="animate-spin" />
+              </div>
+              <div className="space-y-1.5">
+                <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">Verifying payment...</h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{cfVerifyMsg}</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mx-auto w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-lg animate-bounce">
+                <CheckCircle2 size={36} />
+              </div>
+              <div className="space-y-1.5">
+                <h1 className="text-xl font-extrabold text-emerald-700 dark:text-emerald-400">
+                  Subscription Activated!
+                </h1>
+                <p className="text-sm text-slate-600 dark:text-slate-300">{cfVerifyMsg}</p>
+              </div>
+            </>
+          )}
+        </Card>
       </div>
     );
   }
@@ -227,10 +397,47 @@ export default function SuspendedScreen() {
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {isExpired
               ? pricingPlan?.plan_tagline ||
-                `Your access for "${store?.shop_name}" has ended. Choose a renewal option below to unlock billing, inventory & orders immediately.`
+                `Your access for "${store?.shop_name}" has ended. Renew in 1 tap to unlock billing, inventory & orders immediately.`
               : `Access for "${store?.shop_name}" has been temporarily paused by the platform administrator. Your data remains completely safe.`}
           </p>
         </div>
+
+        {/* Returned Cashfree Failure / Pending Retry Box */}
+        {cfVerifyState === 'failed' && cfReturnOrderId && (
+          <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-left space-y-2.5">
+            <div className="flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200 font-semibold">
+              <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600" />
+              <span>{cfVerifyMsg}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                className="flex-1 min-h-[40px] text-xs font-bold"
+                onClick={() => void verifyCashfreeReturn(cfReturnOrderId)}
+              >
+                <RefreshCw size={14} /> Re-check Payment
+              </Button>
+              <Button
+                variant="ghost"
+                className="min-h-[40px] text-xs"
+                onClick={() => {
+                  clearCfOrderIdFromUrl();
+                  setCfReturnOrderId(null);
+                  setCfVerifyState('idle');
+                }}
+              >
+                Dismiss
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {payError && (
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300 text-left flex items-start gap-2">
+            <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+            <span>{payError}</span>
+          </div>
+        )}
 
         {/* Expired Renewal Pricing Box */}
         {isExpired && (
@@ -273,7 +480,8 @@ export default function SuspendedScreen() {
                         type="button"
                         onClick={() => {
                           setSelectedCycle(opt.key);
-                          setOrderData(null);
+                          setUpiOrderData(null);
+                          setPayError(null);
                         }}
                         className={`p-2.5 rounded-xl border text-left transition-all ${
                           selected
@@ -296,52 +504,89 @@ export default function SuspendedScreen() {
             )}
 
             <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1 pt-1">
-              <div>✓ Unlimited inventory items &amp; GST/Thermal billing</div>
-              <div>✓ Khata ledger, orders &amp; live customer portal sync</div>
-              <div>✓ Instant WhatsApp PDF bill sharing</div>
+              <div>✓ Instant UPI, Cards &amp; Netbanking unlock</div>
+              <div>✓ Unlimited inventory, GST/Thermal billing &amp; Khata</div>
+              <div>✓ WhatsApp PDF bills &amp; live buyer portal sync</div>
             </div>
 
-            {/* Pay Now or QR state */}
-            {!orderData ? (
-              <Button
-                variant="primary"
-                className="w-full min-h-[48px] mt-2 font-bold"
-                onClick={handlePayNow}
-                loading={paying}
-                icon={<CreditCard className="w-4 h-4" />}
-              >
-                Pay Now (₹{payableAmount})
-              </Button>
-            ) : (
-              <div className="pt-2 text-center space-y-3">
-                <div className="p-3 bg-white rounded-xl border border-slate-200 inline-block shadow-sm">
-                  <p className="text-[11px] font-bold text-slate-600 mb-1">Scan &amp; Pay via any UPI App</p>
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(orderData.qr_payload || '')}`}
-                    alt="UPI QR"
-                    className="w-36 h-36 mx-auto"
-                  />
-                  <p className="font-mono text-[11px] text-slate-500 mt-1">{orderData.admin_upi_id}</p>
-                </div>
+            {/* Primary CTA: Cashfree Payment Gateway */}
+            <Button
+              variant="primary"
+              className="w-full min-h-[48px] font-bold text-sm"
+              onClick={() => void handlePayCashfree()}
+              loading={cashfreeBusy}
+              icon={<CreditCard className="w-4 h-4" />}
+            >
+              {cashfreeBusy ? 'Opening Cashfree Checkout...' : `Pay ₹${payableAmount} via Cashfree`}
+            </Button>
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="w-full min-h-[44px]"
-                    onClick={handleVerifyPayment}
-                    loading={verifying}
-                  >
-                    I Have Paid (Verify &amp; Open)
-                  </Button>
+            {/* Secondary Tucked Direct UPI QR Fallback */}
+            <div className="pt-1 border-t border-emerald-200/70 dark:border-emerald-800/50">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !showUpiFallback;
+                  setShowUpiFallback(next);
+                  if (next && !upiOrderData && !payingUpi) {
+                    void handleGenerateUpiFallback();
+                  }
+                }}
+                className="w-full flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline"
+              >
+                <QrCode className="w-3.5 h-3.5" />
+                <span>Or pay via direct UPI QR</span>
+                {showUpiFallback ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+
+              {showUpiFallback && (
+                <div className="pt-2 text-center space-y-3">
+                  {payingUpi ? (
+                    <div className="py-4 flex flex-col items-center gap-2 text-xs text-slate-500">
+                      <Loader2 className="w-5 h-5 animate-spin text-emerald-600" />
+                      <span>Generating Direct UPI QR...</span>
+                    </div>
+                  ) : upiOrderData ? (
+                    <>
+                      <div className="p-3 bg-white rounded-xl border border-slate-200 inline-block shadow-sm">
+                        <p className="text-[11px] font-bold text-slate-600 mb-1">Scan &amp; Pay via any UPI App</p>
+                        <img
+                          src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
+                            upiOrderData.qr_payload || ''
+                          )}`}
+                          alt="UPI QR"
+                          className="w-36 h-36 mx-auto"
+                        />
+                        <p className="font-mono text-[11px] text-slate-500 mt-1">{upiOrderData.admin_upi_id}</p>
+                      </div>
+
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="w-full min-h-[44px]"
+                        onClick={() => void handleVerifyUpiPayment()}
+                        loading={verifyingUpi}
+                      >
+                        I Have Paid (Verify &amp; Open)
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => void handleGenerateUpiFallback()}
+                    >
+                      Generate Direct UPI QR (₹{payableAmount})
+                    </Button>
+                  )}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
 
         {/* Contact Support & Sign Out */}
-        <div className="space-y-2 pt-2">
+        <div className="space-y-2 pt-1">
           <Button
             variant="outline"
             className="w-full min-h-[44px] text-slate-700 dark:text-slate-300"

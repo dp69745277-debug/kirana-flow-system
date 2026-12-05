@@ -45,6 +45,9 @@ function Router() {
   const [page, setPage] = useState<PageKey>('dashboard');
   const [authStartMode, setAuthStartMode] = useState<'login' | 'register'>('login');
   const [signingOutOrphan, setSigningOutOrphan] = useState(false);
+  const [cfReturnPending, setCfReturnPending] = useState<boolean>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('cf_order_id')
+  );
 
   if (loading) {
     return (
@@ -55,6 +58,10 @@ function Router() {
   }
   if (brand.maintenance_owner) return <MaintenanceScreen />;
   if (!session || completingSignup) return <AuthScreen initialMode={authStartMode} />;
+  const hasCfOrderId =
+    cfReturnPending &&
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('cf_order_id');
   const isBlockedOrExpired = store && (
     !store.is_active ||
     store.subscription_status === 'expired' ||
@@ -62,7 +69,9 @@ function Router() {
     (store.subscription_status === 'trial' && store.trial_ends_at && new Date(store.trial_ends_at).getTime() < Date.now()) ||
     (store.subscription_status === 'active' && store.subscription_ends_at && new Date(store.subscription_ends_at).getTime() < Date.now())
   );
-  if (isBlockedOrExpired) return <SuspendedScreen />;
+  if (isBlockedOrExpired || (store && hasCfOrderId)) {
+    return <SuspendedScreen onUnlocked={() => setCfReturnPending(false)} />;
+  }
 
   const handleSignOutAndReset = async (targetMode: 'login' | 'register') => {
     setSigningOutOrphan(true);
