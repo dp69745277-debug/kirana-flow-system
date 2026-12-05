@@ -9,6 +9,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
 import { Card, StatCard, Badge, Spinner, EmptyState, Button } from '@/components/ui';
 import { formatINR, formatDateTime, daysAgo } from '@/lib/format';
+import { getStorePersonality } from '@/lib/storeTheme';
 import { playClick } from '@/lib/sound';
 import type { InventoryItem, StockTransaction, Agency, WholesaleCustomer, Order, AuditLog, StoreUser } from '@/lib/types';
 
@@ -29,6 +30,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
   const [range, setRange] = useState<7 | 30>(7);
 
   const storeTypeLower = store?.store_type?.toLowerCase() ?? 'retail';
+  const personality = getStorePersonality(storeTypeLower);
   const isMandi = storeTypeLower === 'mandi';
   const canLinkMandi = !isMandi && ['retail', 'wholesale', 'mix', 'hybrid'].includes(storeTypeLower);
   const wholesale = storeTypeLower !== 'retail';
@@ -125,6 +127,29 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
 
   return (
     <div className="space-y-5">
+      {/* Store-Type Purpose & Identity Strip */}
+      <div className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 ${personality.bannerClass}`}>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${personality.dotClass}`} />
+          <div className="min-w-0">
+            <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: personality.hex }}>
+              {personality.badgeText}
+            </span>
+            <p className="text-xs text-slate-600 dark:text-slate-300 truncate">{personality.focusText}</p>
+          </div>
+        </div>
+        {isOwner && (
+          <button
+            type="button"
+            onClick={() => setPage('plan')}
+            className="text-xs font-bold hover:underline shrink-0"
+            style={{ color: personality.hex }}
+          >
+            My Plan &rarr;
+          </button>
+        )}
+      </div>
+
       {/* Pending Cash-in-Transit OTP alert banner */}
       {showDispatch && pendingOtpCount > 0 && (
         <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-3.5 flex flex-wrap items-center justify-between gap-3">

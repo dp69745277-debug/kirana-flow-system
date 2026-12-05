@@ -6,6 +6,7 @@ import {
   X,
   AlertTriangle,
   Calendar,
+  Loader2,
 } from 'lucide-react';
 import { load as loadCashfree } from '@cashfreepayments/cashfree-js';
 import { supabase } from '@/lib/supabase';
@@ -56,9 +57,18 @@ export function SubscriptionUpgradeCard({
 }) {
   const { refresh } = useApp();
   const normalizedType = normalizePlanStoreType(store?.store_type);
+  const subEndMs = store.subscription_ends_at ? new Date(store.subscription_ends_at).getTime() : 0;
+  const isActivePaid =
+    Boolean(store.is_active) &&
+    store.subscription_status === 'active' &&
+    (!store.subscription_ends_at || subEndMs > Date.now());
+  const rawCycle = (store.billing_cycle || 'monthly').toLowerCase().trim();
+  const currentActiveCycle: UpgradeCycleKey | null = isActivePaid
+    ? ((rawCycle === 'quarterly' || rawCycle === 'yearly' ? rawCycle : 'monthly') as UpgradeCycleKey)
+    : null;
 
   const [pricingPlan, setPricingPlan] = useState<PricingPlan | null>(null);
-  const [selectedCycle, setSelectedCycle] = useState<UpgradeCycleKey>('yearly');
+  const [selectedCycle, setSelectedCycle] = useState<UpgradeCycleKey>(() => currentActiveCycle || 'yearly');
   const [cashfreeBusy, setCashfreeBusy] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -330,6 +340,7 @@ export function SubscriptionUpgradeCard({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {options.map((opt) => {
           const selected = opt.key === activeOption.key;
+          const isCurrentPlan = currentActiveCycle === opt.key;
           return (
             <button
               key={opt.key}
@@ -340,17 +351,24 @@ export function SubscriptionUpgradeCard({
               }}
               className={`relative p-3 rounded-xl border text-left transition-colors ${
                 selected
-                  ? 'border-teal-700 bg-teal-50/60 dark:bg-teal-950/30 dark:border-teal-500'
+                  ? 'border-teal-700 bg-teal-50/60 dark:bg-teal-950/30 dark:border-teal-500 ring-1 ring-teal-600/20'
                   : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
-              <div className="flex items-center justify-between gap-1">
+              <div className="flex items-center justify-between gap-1 flex-wrap">
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-100">{opt.label}</span>
-                {opt.savingsPct > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
-                    Save {opt.savingsPct}%
-                  </span>
-                )}
+                <div className="flex items-center gap-1">
+                  {isCurrentPlan && (
+                    <span className="px-1.5 py-0.5 rounded bg-teal-700 text-white text-[10px] font-bold">
+                      Current Plan
+                    </span>
+                  )}
+                  {opt.savingsPct > 0 && (
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
+                      Save {opt.savingsPct}%
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="mt-1.5 text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">
                 ₹{opt.price}
@@ -390,7 +408,7 @@ export function SubscriptionUpgradeCard({
           {appliedPromo ? (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setAppliedPromo(null);
                 setPromoInput('');
@@ -452,12 +470,18 @@ export function SubscriptionUpgradeCard({
         variant="primary"
         className="w-full min-h-[48px] font-bold text-sm"
         onClick={() => void handleCheckout()}
-        loading={cashfreeBusy}
-        icon={<CreditCard className="w-4 h-4" />}
+        disabled={cashfreeBusy}
       >
-        {cashfreeBusy
-          ? 'Opening Cashfree Checkout...'
-          : `Pay ₹${finalAmount} via Cashfree (${activeOption.label})`}
+        {cashfreeBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
+        <span>
+          {cashfreeBusy
+            ? 'Opening Cashfree Checkout...'
+            : isActivePaid && currentActiveCycle === activeOption.key
+              ? `Extend Plan · Pay ₹${finalAmount} via Cashfree (${activeOption.label})`
+              : isActivePaid
+                ? `Switch / Upgrade Plan · Pay ₹${finalAmount} (${activeOption.label})`
+                : `Pay ₹${finalAmount} via Cashfree (${activeOption.label})`}
+        </span>
       </Button>
     </div>
   );

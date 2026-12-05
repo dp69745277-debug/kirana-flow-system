@@ -138,6 +138,8 @@ export interface Store {
   subscription_ends_at?: string | null;
   custom_plan_price?: number;
   billing_cycle?: string;
+  referred_by_partner_id?: string | null;
+  referral_code_used?: string | null;
   admin_notes?: string | null;
 }
 

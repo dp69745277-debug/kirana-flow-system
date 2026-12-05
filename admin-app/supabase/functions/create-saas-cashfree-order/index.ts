@@ -49,6 +49,94 @@ function parseStoreIdFromSaasOrderId(orderId: string): string {
   return match ? match[1] : "";
 }
 
+function computeExtendedExpiry(
+  store: { trial_ends_at?: string | null; subscription_ends_at?: string | null },
+  daysToAdd: number
+): string {
+  const nowMs = Date.now();
+  const trialMs = store.trial_ends_at ? new Date(store.trial_ends_at).getTime() : 0;
+  const subMs = store.subscription_ends_at ? new Date(store.subscription_ends_at).getTime() : 0;
+  const baseMs = Math.max(
+    nowMs,
+    Number.isFinite(trialMs) ? trialMs : 0,
+    Number.isFinite(subMs) ? subMs : 0
+  );
+  const validDays = Math.max(1, Number(daysToAdd) || 30);
+  return new Date(baseMs + validDays * 86400000).toISOString();
+}
+
+async function creditPartnerCommission(
+  admin: ReturnType<typeof createClient>,
+  settings: Record<string, any> | null,
+  store: Record<string, any>,
+  saasPaymentId: string,
+  orderAmount: number
+): Promise<void> {
+  try {
+    let partnerId = store.referred_by_partner_id ? String(store.referred_by_partner_id) : "";
+
+    if (!partnerId && store.referral_code_used) {
+      const cleanCode = String(store.referral_code_used).trim().toUpperCase();
+      if (cleanCode) {
+        const { data: codePartner } = await admin
+          .from("partners")
+          .select("id")
+          .ilike("referral_code", cleanCode)
+          .eq("is_active", true)
+          .maybeSingle();
+        if (codePartner?.id) {
+          partnerId = String(codePartner.id);
+          await admin
+            .from("stores")
+            .update({ referred_by_partner_id: partnerId })
+            .eq("id", store.id);
+        }
+      }
+    }
+
+    if (!partnerId || !saasPaymentId) return;
+
+    const { data: partnerRow } = await admin
+      .from("partners")
+      .select("id, is_active, commission_type, commission_value")
+      .eq("id", partnerId)
+      .maybeSingle();
+
+    if (!partnerRow || partnerRow.is_active === false) return;
+
+    const commType = String(
+      partnerRow.commission_type || settings?.default_partner_commission_type || "percent"
+    ).toLowerCase();
+    const rawVal =
+      partnerRow.commission_value !== null && partnerRow.commission_value !== undefined
+        ? Number(partnerRow.commission_value)
+        : Number(settings?.default_partner_commission_value ?? 20);
+    const commissionAmt =
+      commType === "flat"
+        ? Number(Math.max(0, rawVal).toFixed(2))
+        : Number(((orderAmount * Math.min(100, Math.max(0, rawVal))) / 100).toFixed(2));
+
+    const { error: commErr } = await admin.from("partner_commissions").upsert(
+      {
+        partner_id: partnerRow.id,
+        store_id: store.id,
+        store_name_snapshot: store.shop_name || null,
+        saas_payment_id: saasPaymentId,
+        order_amount: orderAmount,
+        commission_amount: commissionAmt,
+        status: "approved",
+      },
+      { onConflict: "saas_payment_id", ignoreDuplicates: true }
+    );
+
+    if (commErr) {
+      console.error("partner_commissions upsert failed:", commErr);
+    }
+  } catch (err) {
+    console.error("creditPartnerCommission non-fatal error:", err);
+  }
+}
+
 function resolveCyclePrice(
   cycle: string,
   customMonthlyOverride: number,
@@ -165,7 +253,7 @@ Deno.serve(async (req: Request) => {
     const { data: store, error: storeErr } = await admin
       .from("stores")
       .select(
-        "id, shop_name, owner_name, phone, store_type, custom_plan_price, plan_name, billing_cycle, subscription_ends_at, trial_ends_at, referred_by_partner_id"
+        "id, shop_name, owner_name, phone, store_type, custom_plan_price, plan_name, billing_cycle, subscription_status, is_active, subscription_ends_at, trial_ends_at, referred_by_partner_id, referral_code_used"
       )
       .eq("id", storeIdInput)
       .maybeSingle();
@@ -174,6 +262,9 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Store not found" }, 404);
     }
 
+    // ------------------------------------------------------------------------
+    // MODE A: VERIFY ORDER AFTER RETURN REDIRECT (?cf_order_id=...)
+    // ------------------------------------------------------------------------
     if (action === "verify" || (orderIdInput && !body.billing_cycle && !body.origin)) {
       if (!orderIdInput) {
         return jsonResponse({ error: "order_id is required to verify Cashfree payment" }, 400);
@@ -187,11 +278,38 @@ Deno.serve(async (req: Request) => {
         .limit(1)
         .maybeSingle();
 
+      // Already processed once (e.g. webhook landed first): still guarantee partner commission + store active expiry
       if (existingPay?.status === "success") {
+        const payCycle = sanitizeDbBillingCycle(existingPay.billing_cycle || store.billing_cycle);
+        const payDays = Number(existingPay.days_added || daysForRequestedCycle(payCycle)) || 30;
+        const payAmt = Number(existingPay.amount || store.custom_plan_price || 499) || 499;
+        const payPlan = sanitizeDbPlanName(existingPay.plan_name || store.plan_name);
+
+        const currentSubEndMs = store.subscription_ends_at
+          ? new Date(store.subscription_ends_at).getTime()
+          : 0;
+        const needsExpiryFix =
+          String(store.subscription_status || "").toLowerCase() !== "active" ||
+          !store.is_active ||
+          !store.subscription_ends_at ||
+          currentSubEndMs <= Date.now();
+
+        const resolvedExpiry = needsExpiryFix
+          ? computeExtendedExpiry(store, payDays)
+          : String(store.subscription_ends_at);
+
         await admin
           .from("stores")
-          .update({ is_active: true, subscription_status: "active" })
+          .update({
+            is_active: true,
+            subscription_status: "active",
+            plan_name: payPlan,
+            billing_cycle: payCycle,
+            subscription_ends_at: resolvedExpiry,
+          })
           .eq("id", store.id);
+
+        await creditPartnerCommission(admin, settings, store, String(existingPay.id || orderIdInput), payAmt);
 
         return jsonResponse(
           {
@@ -199,8 +317,9 @@ Deno.serve(async (req: Request) => {
             unlocked: true,
             status: "PAID",
             order_id: orderIdInput,
+            billing_cycle: payCycle,
             utr: existingPay.utr_number,
-            new_expiry: store.subscription_ends_at,
+            new_expiry: resolvedExpiry,
           },
           200
         );
@@ -287,6 +406,9 @@ Deno.serve(async (req: Request) => {
             utr_number: finalUtr,
             verified_at: nowIso,
             amount: finalAmount,
+            plan_name: finalPlanName,
+            billing_cycle: finalBillingCycle,
+            days_added: daysToAdd,
           })
           .eq("id", existingPay.id);
         if (updErr) throw updErr;
@@ -320,50 +442,8 @@ Deno.serve(async (req: Request) => {
         await admin.rpc("increment_promo_code_usage", { p_code: appliedPromo });
       }
 
-      if (store.referred_by_partner_id) {
-        const { data: partnerRow } = await admin
-          .from("partners")
-          .select("id, is_active, commission_type, commission_value")
-          .eq("id", store.referred_by_partner_id)
-          .maybeSingle();
-
-        if (partnerRow && partnerRow.is_active !== false) {
-          const commType = String(
-            partnerRow.commission_type || settings.default_partner_commission_type || "percent"
-          ).toLowerCase();
-          const rawVal =
-            partnerRow.commission_value !== null && partnerRow.commission_value !== undefined
-              ? Number(partnerRow.commission_value)
-              : Number(settings.default_partner_commission_value ?? 20);
-          const commissionAmt =
-            commType === "flat"
-              ? Number(Math.max(0, rawVal).toFixed(2))
-              : Number(((finalAmount * Math.min(100, Math.max(0, rawVal))) / 100).toFixed(2));
-
-          await admin.from("partner_commissions").upsert(
-            {
-              partner_id: partnerRow.id,
-              store_id: store.id,
-              store_name_snapshot: store.shop_name || null,
-              saas_payment_id: paymentRecordId || orderIdInput,
-              order_amount: finalAmount,
-              commission_amount: commissionAmt,
-              status: "approved",
-            },
-            { onConflict: "saas_payment_id", ignoreDuplicates: true }
-          );
-        }
-      }
-
-      const now = new Date();
-      const currentExpiry = store.subscription_ends_at
-        ? new Date(store.subscription_ends_at)
-        : store.trial_ends_at
-        ? new Date(store.trial_ends_at)
-        : now;
-      const baseDate = currentExpiry > now ? currentExpiry : now;
-      baseDate.setDate(baseDate.getDate() + daysToAdd);
-      const newSubscriptionEndsAt = baseDate.toISOString();
+      // Compute expiry cleanly as max(now(), trial_ends_at, subscription_ends_at) + cycle days
+      const newSubscriptionEndsAt = computeExtendedExpiry(store, daysToAdd);
 
       const { error: storeUpdErr } = await admin
         .from("stores")
@@ -377,12 +457,16 @@ Deno.serve(async (req: Request) => {
         .eq("id", store.id);
       if (storeUpdErr) throw storeUpdErr;
 
+      // Credit partner commission idempotently
+      await creditPartnerCommission(admin, settings, store, paymentRecordId || orderIdInput, finalAmount);
+
       return jsonResponse(
         {
           ok: true,
           unlocked: true,
           status: "PAID",
           order_id: orderIdInput,
+          billing_cycle: finalBillingCycle,
           utr: finalUtr,
           new_expiry: newSubscriptionEndsAt,
         },
@@ -390,6 +474,9 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // ------------------------------------------------------------------------
+    // MODE B: CREATE CASHFREE PG ORDER WITH SERVER-SIDE PRICING & PROMO CHECK
+    // ------------------------------------------------------------------------
     const normalizedType = normalizeStoreType(store.store_type);
     const { data: planRow } = await admin
       .from("pricing_plans")
@@ -508,7 +595,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const { data: paymentRow } = await admin
+    const { data: paymentRow, error: payInsErr } = await admin
       .from("saas_payments")
       .insert({
         store_id: store.id,
@@ -527,6 +614,10 @@ Deno.serve(async (req: Request) => {
       })
       .select("id")
       .single();
+
+    if (payInsErr) {
+      console.error("Failed to create pending saas_payments row:", payInsErr);
+    }
 
     return jsonResponse(
       {

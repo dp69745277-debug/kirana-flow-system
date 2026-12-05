@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Package, ShoppingCart, Users, Calculator,
   Truck, Skull, BarChart3, UserCog, Store as StoreIcon,
   IndianRupee, Menu, X, LogOut, Copy, Check, Inbox, QrCode, Navigation,
-  Warehouse, Handshake,
+  Warehouse, Handshake, Crown,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useBrand } from '@/context/BrandContext';
@@ -19,12 +19,13 @@ import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
 import { AiMascotHelper } from '@/components/AiMascotHelper';
 import { t as legacyT } from '@/lib/i18n';
 import { formatINR } from '@/lib/format';
+import { getStorePersonality } from '@/lib/storeTheme';
 import { playClick } from '@/lib/sound';
 import type { PriceAlert, InventoryItem, ModuleKey, StoreType } from '@/lib/types';
 
 export type PageKey =
   | 'dashboard' | 'inventory' | 'orders' | 'mandi' | 'buyers' | 'dispatches' | 'customers' | 'hisaab'
-  | 'agencies' | 'deadstock' | 'reports' | 'staff' | 'profile';
+  | 'agencies' | 'deadstock' | 'reports' | 'staff' | 'plan' | 'profile';
 
 interface NavItem {
   key: PageKey;
@@ -50,6 +51,7 @@ const NAV: NavItem[] = [
   { key: 'deadstock', labelKey: 'deadStock', dictKey: 'nav.deadstock', icon: <Skull size={20} />, moduleKey: 'godown' },
   { key: 'reports', labelKey: 'reports', dictKey: 'nav.reports', icon: <BarChart3 size={20} />, ownerOnly: true },
   { key: 'staff', labelKey: 'staff', dictKey: 'nav.staff', icon: <UserCog size={20} />, ownerOnly: true },
+  { key: 'plan', labelKey: 'plan', dictKey: 'nav.plan', icon: <Crown size={20} />, ownerOnly: true },
   { key: 'profile', labelKey: 'profile', dictKey: 'nav.profile', icon: <StoreIcon size={20} /> },
 ];
 
@@ -109,6 +111,14 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   if (!store || !user) return null;
 
   const storeTypeLower = store?.store_type?.toLowerCase() ?? '';
+  const storePersonality = getStorePersonality(storeTypeLower);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.setProperty('--store-accent', storePersonality.hex);
+    }
+  }, [storePersonality.hex]);
+
   const isMandi = storeTypeLower === 'mandi';
   const isWholesaleOrHybrid = storeTypeLower === 'wholesale' || storeTypeLower === 'mix' || storeTypeLower === 'hybrid';
   const isLayer2Buyer = storeTypeLower === 'retail' || isWholesaleOrHybrid;
@@ -141,7 +151,12 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   }
 
   const planBadge = (() => {
-    if (store.subscription_status === 'active') {
+    const subEndMs = store.subscription_ends_at ? new Date(store.subscription_ends_at).getTime() : 0;
+    const isPaidActive =
+      Boolean(store.is_active) &&
+      store.subscription_status === 'active' &&
+      (!store.subscription_ends_at || subEndMs > Date.now());
+    if (isPaidActive) {
       const cycle = (store.billing_cycle || 'monthly').toLowerCase();
       return {
         label: `Pro · ${cycle.charAt(0).toUpperCase() + cycle.slice(1)}`,
@@ -167,32 +182,42 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
           {brand.logo_url ? (
             <img src={brand.logo_url} alt={brand.app_name} className="w-9 h-9 rounded-xl object-cover shrink-0 border border-slate-200 bg-white" />
           ) : (
-            <div className="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0" style={{ backgroundColor: storePersonality.hex }}>
               <StoreIcon size={18} />
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand truncate">{brand.app_name}</p>
+            <p className="text-[11px] font-extrabold uppercase tracking-wider truncate" style={{ color: storePersonality.hex }}>{brand.app_name}</p>
             <p className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">{store.shop_name}</p>
-            <button onClick={copyStoreCode} className="flex items-center gap-1 text-xs text-slate-400 hover:text-emerald-600">
-              {store.store_code} {copied ? <Check size={11} /> : <Copy size={11} />}
-            </button>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <button onClick={copyStoreCode} className="flex items-center gap-1 text-xs text-slate-400 hover:text-emerald-600">
+                {store.store_code} {copied ? <Check size={11} /> : <Copy size={11} />}
+              </button>
+            </div>
           </div>
         </div>
+        <div className="px-4 pt-2.5 flex items-center justify-between gap-2">
+          <span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-bold', storePersonality.badgeClass)}>
+            <span className={cn('w-1.5 h-1.5 rounded-full', storePersonality.dotClass)} />
+            {storePersonality.label}
+          </span>
+        </div>
         {isOwner && (
-          <div className="px-4 pt-2.5 pb-1">
+          <div className="px-4 pt-2 pb-1">
             <button
               type="button"
               onClick={() => {
                 playClick();
-                setPage('profile');
+                setPage('plan');
               }}
               className={cn(
-                'w-full px-2.5 py-1.5 rounded-lg border text-[11px] font-bold text-left transition-colors hover:opacity-90 truncate',
-                planBadge.className
+                'w-full px-2.5 py-1.5 rounded-lg border text-[11px] font-bold text-left transition-colors hover:opacity-90 truncate flex items-center justify-between gap-1',
+                planBadge.className,
+                page === 'plan' && 'ring-2 ring-offset-1 ring-teal-500/40 dark:ring-offset-slate-900'
               )}
             >
-              {planBadge.label}
+              <span className="truncate">{planBadge.label}</span>
+              <Crown size={12} className="shrink-0 opacity-75" />
             </button>
           </div>
         )}
@@ -209,12 +234,15 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
                 className={cn(
                   'relative w-full min-h-[44px] flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.98]',
                   isActive
-                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 shadow-2xs border border-emerald-500/20'
+                    ? cn(storePersonality.navActiveClass, 'shadow-2xs font-semibold')
                     : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'
                 )}
               >
                 {isActive && (
-                  <span className="absolute left-0 top-2.5 bottom-2.5 w-1 bg-brand rounded-r-full" />
+                  <span
+                    className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full"
+                    style={{ backgroundColor: storePersonality.hex }}
+                  />
                 )}
                 {n.icon} {t(n.dictKey)}
                 {n.key === 'agencies' && isOwner && pendingCount > 0 && (
@@ -236,7 +264,13 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             <Menu size={20} />
           </button>
           <div className="min-w-0 flex-1 mr-1">
-            <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">{t(`nav.${page}`)}</h1>
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">{t(`nav.${page}`)}</h1>
+              <span className={cn('hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0', storePersonality.badgeClass)}>
+                <span className={cn('w-1.5 h-1.5 rounded-full', storePersonality.dotClass)} />
+                {storePersonality.badgeText}
+              </span>
+            </div>
             <p className="text-[11px] sm:text-xs text-slate-400 truncate">
               {brand.app_name} • {user.name} · {user.role === 'owner' ? 'Owner' : 'Staff'}
             </p>
@@ -321,12 +355,13 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
                   <button
                     type="button"
                     onClick={() => {
-                      setPage('profile');
+                      setPage('plan');
                       setDrawer(false);
                     }}
-                    className={cn('mt-1.5 px-2 py-0.5 rounded border text-[10px] font-bold inline-block', planBadge.className)}
+                    className={cn('mt-1.5 px-2 py-0.5 rounded border text-[10px] font-bold inline-flex items-center gap-1', planBadge.className)}
                   >
-                    {planBadge.label}
+                    <Crown size={11} />
+                    <span>{planBadge.label}</span>
                   </button>
                 )}
               </div>
@@ -348,7 +383,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
                     className={cn(
                       'w-full min-h-[48px] flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-all duration-150',
                       isActive
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-semibold shadow-xs'
+                        ? cn(storePersonality.navActiveClass, 'font-semibold shadow-xs')
                         : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                     )}
                   >

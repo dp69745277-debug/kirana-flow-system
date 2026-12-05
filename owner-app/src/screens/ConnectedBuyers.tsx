@@ -133,7 +133,7 @@ export default function ConnectedBuyers() {
       return;
     }
     const foundType = found.store_type?.toLowerCase();
-    if (!['retail', 'wholesale', 'mix'].includes(foundType)) {
+    if (!['retail', 'wholesale', 'mix', 'hybrid'].includes(foundType)) {
       setLookupError(`"${found.shop_name}" is a ${found.store_type.toUpperCase()} store. Only Retail, Wholesale, or Hybrid buyers can be linked.`);
       return;
     }

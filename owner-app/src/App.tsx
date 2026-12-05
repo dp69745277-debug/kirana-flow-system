@@ -23,6 +23,7 @@ import AgenciesScreen from '@/screens/Agencies';
 import DeadStock from '@/screens/DeadStock';
 import Reports from '@/screens/Reports';
 import Staff from '@/screens/Staff';
+import MyPlanScreen from '@/screens/MyPlan';
 import Profile from '@/screens/Profile';
 import { Button, Card, Spinner } from '@/components/ui';
 
@@ -151,6 +152,7 @@ function Router() {
   if (page === 'deadstock' && !isModuleEnabled('godown')) setPage('dashboard');
   if (page === 'customers' && !isModuleEnabled('khata')) setPage('dashboard');
   if (page === 'staff' && !isOwner) setPage('dashboard');
+  if (page === 'plan' && !isOwner) setPage('dashboard');
   if (page === 'hisaab' && (!isOwner || (!isModuleEnabled('billing') && !isModuleEnabled('khata')))) setPage('dashboard');
   if (page === 'reports' && !isOwner) setPage('dashboard');
 
@@ -167,6 +169,7 @@ function Router() {
     deadstock: <DeadStock />,
     reports: <Reports />,
     staff: <Staff />,
+    plan: <MyPlanScreen />,
     profile: <Profile />,
   };
 
