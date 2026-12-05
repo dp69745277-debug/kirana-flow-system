@@ -3,43 +3,191 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey, X-Razorpay-Signature, X-Gateway-Signature",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Authorization, X-Client-Info, Apikey, X-Razorpay-Signature, X-Gateway-Signature, x-webhook-signature, x-webhook-timestamp, x-webhook-version",
 };
+
+function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+async function computeHmacSha256Base64(secret: string, message: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signatureBuffer = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
+  const bytes = new Uint8Array(signatureBuffer);
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function sanitizePlanName(raw?: unknown): "trial" | "basic" | "pro" | "enterprise" {
+  const clean = String(raw || "").toLowerCase().trim();
+  if (clean === "trial" || clean === "basic" || clean === "pro" || clean === "enterprise") {
+    return clean;
+  }
+  return "pro";
+}
+
+function sanitizeBillingCycle(raw?: unknown): "monthly" | "quarterly" | "yearly" {
+  const clean = String(raw || "").toLowerCase().trim();
+  if (clean === "monthly" || clean === "quarterly" || clean === "yearly") {
+    return clean;
+  }
+  return "monthly";
+}
+
+function defaultDaysForCycle(cycle: "monthly" | "quarterly" | "yearly"): number {
+  if (cycle === "yearly") return 365;
+  if (cycle === "quarterly") return 90;
+  return 30;
+}
+
+function isUuid(val: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+}
+
+const STORE_SELECT =
+  "id, shop_name, phone, store_code, custom_plan_price, plan_name, billing_cycle, subscription_ends_at, trial_ends_at";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
 
-  try {
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+  if (req.method === "GET" || req.method === "HEAD") {
+    return jsonResponse({ ok: true, status: "ready" }, 200);
+  }
 
-    const payload = await req.json().catch(() => ({}));
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const admin = createClient(supabaseUrl, serviceRoleKey);
+
+    const rawBody = await req.text();
+    let payload: Record<string, any> = {};
+    if (rawBody.trim()) {
+      try {
+        payload = JSON.parse(rawBody);
+      } catch {
+        return jsonResponse({ error: "Invalid JSON payload" }, 400);
+      }
+    }
+
     console.log("verify-saas-renewal-webhook payload:", payload);
+
+    const cfSignature = req.headers.get("x-webhook-signature")?.trim() || "";
+    const cfTimestamp = req.headers.get("x-webhook-timestamp")?.trim() || "";
+    const eventType = String(payload?.type || payload?.event || "").toUpperCase();
+
+    const dataObj = (payload?.data && typeof payload.data === "object" ? payload.data : {}) as Record<string, any>;
+    const linkId = String(dataObj.link_id || payload?.link_id || "").trim();
+    const cfOrderObj = (dataObj.order && typeof dataObj.order === "object" ? dataObj.order : {}) as Record<string, any>;
+    const cfPaymentObj = (dataObj.payment && typeof dataObj.payment === "object" ? dataObj.payment : {}) as Record<string, any>;
+    const cfCustomerObj = (dataObj.customer_details && typeof dataObj.customer_details === "object"
+      ? dataObj.customer_details
+      : {}) as Record<string, any>;
+
+    const rawCfOrderId = String(cfOrderObj.order_id || payload?.order_id || "").trim();
+
+    const isCashfree = Boolean(
+      cfSignature ||
+        cfTimestamp ||
+        eventType === "PAYMENT_LINK_EVENT" ||
+        eventType === "PAYMENT_SUCCESS_WEBHOOK" ||
+        eventType === "PAYMENT_FAILED_WEBHOOK" ||
+        eventType === "PAYMENT_USER_DROPPED_WEBHOOK" ||
+        eventType.startsWith("PAYMENT_") ||
+        linkId ||
+        rawCfOrderId.startsWith("CFPay_") ||
+        cfPaymentObj.cf_payment_id
+    );
 
     let gatewayOrderId = "";
     let utr = "";
     let isSuccess = false;
+    let isFailure = false;
+    let paidAmount = 0;
+    let paymentMethod = "gateway";
+    let meta: Record<string, any> = {};
+    const customerPhone = String(cfCustomerObj.customer_phone || "").replace(/\D/g, "").slice(-10);
 
-    // 1. Razorpay webhook format
-    if (payload.event === "payment.captured" || payload.event === "order.paid") {
+    // 1. Cashfree Payment Links & PG Order Webhooks
+    if (isCashfree) {
+      paymentMethod = "cashfree";
+      gatewayOrderId = rawCfOrderId || linkId;
+
+      if (eventType === "PAYMENT_LINK_EVENT" || linkId) {
+        const linkStatus = String(
+          dataObj.link_status || cfOrderObj.transaction_status || payload?.status || ""
+        ).toUpperCase();
+        isSuccess = linkStatus === "PAID" || linkStatus === "SUCCESS" || linkStatus === "CAPTURED";
+        isFailure = linkStatus === "FAILED" || linkStatus === "CANCELLED" || linkStatus === "EXPIRED";
+        utr = String(
+          cfOrderObj.transaction_id || cfPaymentObj.bank_reference || cfPaymentObj.cf_payment_id || dataObj.cf_link_id || ""
+        ).trim();
+        paidAmount = Number(dataObj.link_amount_paid || cfOrderObj.transaction_amount || dataObj.link_amount || 0);
+        meta = (dataObj.link_notes || cfOrderObj.order_tags || payload?.notes || {}) as Record<string, any>;
+      } else {
+        const payStatus = String(cfPaymentObj.payment_status || "").toUpperCase();
+        isSuccess = eventType === "PAYMENT_SUCCESS_WEBHOOK" || payStatus === "SUCCESS";
+        isFailure =
+          eventType === "PAYMENT_FAILED_WEBHOOK" ||
+          eventType === "PAYMENT_USER_DROPPED_WEBHOOK" ||
+          payStatus === "FAILED" ||
+          payStatus === "USER_DROPPED";
+        utr = String(cfPaymentObj.bank_reference || cfPaymentObj.cf_payment_id || "").trim();
+        paidAmount = Number(cfPaymentObj.payment_amount || cfOrderObj.order_amount || 0);
+        meta = (cfOrderObj.order_tags || cfPaymentObj.payment_notes || payload?.notes || {}) as Record<string, any>;
+      }
+    }
+    // 2. Razorpay webhook format
+    else if (payload.event === "payment.captured" || payload.event === "order.paid") {
+      paymentMethod = "razorpay";
       const payment = payload.payload?.payment?.entity;
       const order = payload.payload?.order?.entity;
       gatewayOrderId = order?.id || payment?.order_id || "";
       utr = payment?.acquirer_data?.rrn || payment?.acquirer_data?.upi_transaction_id || payment?.id || "";
+      paidAmount = Number(payment?.amount || order?.amount || 0) / 100;
+      meta = (order?.notes || payment?.notes || {}) as Record<string, any>;
       isSuccess = true;
     }
-    // 2. Custom UPI format
+    // 3. Custom UPI / Direct format
     else if (payload.gateway_order_id || payload.order_id) {
-      gatewayOrderId = payload.gateway_order_id || payload.order_id;
-      utr = payload.utr || payload.rrn || payload.bank_ref_num || payload.txn_id || "";
+      paymentMethod = "custom_upi";
+      gatewayOrderId = String(payload.gateway_order_id || payload.order_id).trim();
+      utr = String(payload.utr || payload.rrn || payload.bank_ref_num || payload.txn_id || "").trim();
       const statusStr = String(payload.status || "").toLowerCase();
       isSuccess = statusStr === "success" || statusStr === "paid" || statusStr === "captured" || payload.success === true;
+      isFailure = statusStr === "failed" || statusStr === "cancelled";
+      paidAmount = Number(payload.amount || 0);
+      meta = (payload.notes || {}) as Record<string, any>;
     }
-    // 3. Fallback direct parameters
+    // 4. Fallback direct payment_id parameter (from SuspendedScreen verify button)
     else if (payload.payment_id) {
       const { data: p } = await admin
         .from("saas_payments")
@@ -47,105 +195,266 @@ Deno.serve(async (req: Request) => {
         .eq("id", payload.payment_id)
         .maybeSingle();
       if (p) {
-        gatewayOrderId = p.gateway_order_id;
+        gatewayOrderId = p.gateway_order_id || "";
         utr = payload.utr || `UTR${Date.now()}`;
         isSuccess = true;
       }
     }
 
-    if (!gatewayOrderId) {
-      return new Response(
-        JSON.stringify({ error: "Missing gateway order identifier" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    // Explicit Cashfree / Dashboard Test Ping check
+    const isExplicitDummyTest =
+      payload?.test === true ||
+      !rawBody.trim() ||
+      Object.keys(payload).length === 0 ||
+      linkId === "payment_ps11" ||
+      rawCfOrderId.startsWith("CFPay_payment_ps11") ||
+      rawCfOrderId.startsWith("order_test_") ||
+      eventType === "TEST_WEBHOOK";
+
+    if (isExplicitDummyTest) {
+      return jsonResponse({ ok: true, test: true }, 200);
     }
 
-    // Lookup payment record
-    const { data: payment, error: pError } = await admin
-      .from("saas_payments")
+    // Lookup existing pending/completed payment & explicit store metadata
+    const candidateOrderIds = Array.from(new Set([gatewayOrderId, rawCfOrderId, linkId].filter(Boolean)));
+
+    let existingPayment: Record<string, any> | null = null;
+    if (candidateOrderIds.length > 0) {
+      const { data: pRow } = await admin
+        .from("saas_payments")
+        .select("*")
+        .in("gateway_order_id", candidateOrderIds)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      existingPayment = pRow;
+    }
+
+    let matchedStore: Record<string, any> | null = null;
+    const targetStoreIdHint = String(meta?.store_id || payload?.store_id || "").trim();
+    const targetStoreCodeHint = String(meta?.store_code || payload?.store_code || "").trim();
+
+    if (existingPayment?.store_id) {
+      const { data: sRow } = await admin
+        .from("stores")
+        .select(STORE_SELECT)
+        .eq("id", existingPayment.store_id)
+        .maybeSingle();
+      matchedStore = sRow;
+    } else if (targetStoreIdHint && isUuid(targetStoreIdHint)) {
+      const { data: sRow } = await admin
+        .from("stores")
+        .select(STORE_SELECT)
+        .eq("id", targetStoreIdHint)
+        .maybeSingle();
+      matchedStore = sRow;
+    } else if (targetStoreCodeHint) {
+      const { data: sRow } = await admin
+        .from("stores")
+        .select(STORE_SELECT)
+        .eq("store_code", targetStoreCodeHint)
+        .maybeSingle();
+      matchedStore = sRow;
+    }
+
+    // Fetch platform settings for Cashfree signature check & fallback pricing
+    const { data: settings } = await admin
+      .from("platform_settings")
       .select("*")
-      .eq("gateway_order_id", gatewayOrderId)
+      .order("updated_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
-    if (pError || !payment) {
-      return new Response(
-        JSON.stringify({ error: `SaaS Payment not found for order: ${gatewayOrderId}` }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    // Cashfree Test / Unlinked Probe check before strict signature rejection when no target store exists
+    if (
+      isCashfree &&
+      !existingPayment &&
+      !matchedStore &&
+      (eventType === "PAYMENT_LINK_EVENT" || rawCfOrderId.startsWith("CFPay_") || linkId !== "" || (!cfSignature && !cfTimestamp))
+    ) {
+      return jsonResponse({ ok: true, test: true }, 200);
+    }
+
+    // Verify Cashfree signature strictly for real payments
+    if (isCashfree) {
+      const webhookSecret = String(
+        settings?.gateway_webhook_secret ||
+          settings?.webhook_secret ||
+          settings?.gateway_api_secret ||
+          Deno.env.get("CASHFREE_WEBHOOK_SECRET") ||
+          ""
+      ).trim();
+
+      if (!cfSignature || !cfTimestamp) {
+        return jsonResponse({ error: "Missing Cashfree webhook signature headers" }, 401);
+      }
+      if (!webhookSecret) {
+        return jsonResponse({ error: "Cashfree webhook secret not configured in platform_settings" }, 401);
+      }
+
+      const expectedSignature = await computeHmacSha256Base64(webhookSecret, `${cfTimestamp}${rawBody}`);
+      if (!timingSafeEqual(cfSignature, expectedSignature)) {
+        console.warn("Cashfree signature mismatch for order:", gatewayOrderId);
+        return jsonResponse({ error: "Invalid Cashfree webhook signature" }, 401);
+      }
+
+      // Signature is verified — allow single-store phone fallback when payment link lacked link_notes
+      if (!existingPayment && !matchedStore && customerPhone.length === 10) {
+        const { data: phoneMatches } = await admin
+          .from("stores")
+          .select(STORE_SELECT)
+          .in("phone", [customerPhone, `91${customerPhone}`, `+91${customerPhone}`])
+          .limit(2);
+        if (phoneMatches && phoneMatches.length === 1) {
+          matchedStore = phoneMatches[0];
+        }
+      }
+
+      // Verified Cashfree test ping with no matching store in DB still gets clean 200 OK
+      if (!existingPayment && !matchedStore) {
+        return jsonResponse({ ok: true, test: true }, 200);
+      }
+    }
+
+    if (!gatewayOrderId && !matchedStore) {
+      return jsonResponse({ error: "Missing gateway order identifier" }, 400);
+    }
+
+    if (!existingPayment && !matchedStore) {
+      return jsonResponse({ error: `SaaS Payment not found for order: ${gatewayOrderId}` }, 404);
+    }
+
+    // Idempotent duplicate check (by existing payment or UTR)
+    if (existingPayment?.status === "success") {
+      return jsonResponse(
+        {
+          ok: true,
+          message: "Payment already verified and store activated",
+          utr: existingPayment.utr_number,
+        },
+        200
       );
     }
 
-    // Idempotent check
-    if (payment.status === "success") {
-      return new Response(
-        JSON.stringify({ ok: true, message: "Payment already verified and store activated", utr: payment.utr_number }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    if (!existingPayment && utr) {
+      const { data: dupByUtr } = await admin
+        .from("saas_payments")
+        .select("id, utr_number")
+        .eq("status", "success")
+        .eq("utr_number", utr)
+        .limit(1)
+        .maybeSingle();
+      if (dupByUtr) {
+        return jsonResponse(
+          {
+            ok: true,
+            message: "Payment already verified and store activated",
+            utr: dupByUtr.utr_number,
+          },
+          200
+        );
+      }
     }
 
     if (!isSuccess) {
-      await admin
-        .from("saas_payments")
-        .update({ status: "failed" })
-        .eq("id", payment.id);
-
-      return new Response(
-        JSON.stringify({ ok: true, status: "failed" }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      if (existingPayment && isFailure) {
+        await admin.from("saas_payments").update({ status: "failed" }).eq("id", existingPayment.id);
+      }
+      return jsonResponse({ ok: true, status: isFailure ? "failed" : "ignored" }, 200);
     }
 
+    const storeId = existingPayment?.store_id || matchedStore?.id;
+    if (!storeId) {
+      return jsonResponse({ error: "Unable to resolve store for verified payment" }, 404);
+    }
+
+    const finalPlanName = sanitizePlanName(existingPayment?.plan_name || meta?.plan_name || matchedStore?.plan_name);
+    const finalBillingCycle = sanitizeBillingCycle(
+      existingPayment?.billing_cycle || meta?.billing_cycle || matchedStore?.billing_cycle
+    );
+    const daysToAdd =
+      Number(
+        existingPayment?.days_added ||
+          meta?.days_to_add ||
+          meta?.days_added ||
+          defaultDaysForCycle(finalBillingCycle)
+      ) || 30;
+    const finalAmount =
+      Number(
+        existingPayment?.amount ||
+          paidAmount ||
+          matchedStore?.custom_plan_price ||
+          settings?.default_monthly_price ||
+          499
+      ) || 499;
     const finalUtr = utr || `UTR${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    const nowIso = new Date().toISOString();
 
-    // 4. Update saas_payments to success
-    await admin
-      .from("saas_payments")
-      .update({
-        status: "success",
+    // Update or insert saas_payments via SUPABASE_SERVICE_ROLE_KEY
+    if (existingPayment) {
+      const { error: updErr } = await admin
+        .from("saas_payments")
+        .update({
+          status: "success",
+          utr_number: finalUtr,
+          verified_at: nowIso,
+          ...(paidAmount > 0 && !existingPayment.amount ? { amount: paidAmount } : {}),
+        })
+        .eq("id", existingPayment.id);
+      if (updErr) throw updErr;
+    } else {
+      const { error: insErr } = await admin.from("saas_payments").insert({
+        store_id: storeId,
+        amount: finalAmount,
+        plan_name: finalPlanName,
+        billing_cycle: finalBillingCycle,
+        gateway_order_id: gatewayOrderId || finalUtr,
         utr_number: finalUtr,
-        verified_at: new Date().toISOString(),
-      })
-      .eq("id", payment.id);
+        status: "success",
+        days_added: daysToAdd,
+        payment_method: paymentMethod,
+        notes: `Verified via Cashfree webhook (${eventType || "PAYMENT_SUCCESS"})`,
+        verified_at: nowIso,
+      });
+      if (insErr) throw insErr;
+    }
 
-    // 5. Extend store subscription & activate
-    const { data: store } = await admin
-      .from("stores")
-      .select("subscription_ends_at, trial_ends_at")
-      .eq("id", payment.store_id)
-      .maybeSingle();
-
-    const daysToAdd = Number(payment.days_added) || 30;
+    // Extend store's subscription_ends_at & activate store
     const now = new Date();
-    const currentExpiry = store?.subscription_ends_at ? new Date(store.subscription_ends_at) : (store?.trial_ends_at ? new Date(store.trial_ends_at) : now);
+    const currentExpiry = matchedStore?.subscription_ends_at
+      ? new Date(matchedStore.subscription_ends_at)
+      : matchedStore?.trial_ends_at
+      ? new Date(matchedStore.trial_ends_at)
+      : now;
     const baseDate = currentExpiry > now ? currentExpiry : now;
     baseDate.setDate(baseDate.getDate() + daysToAdd);
     const newSubscriptionEndsAt = baseDate.toISOString();
 
-    await admin
+    const { error: storeUpdErr } = await admin
       .from("stores")
       .update({
         is_active: true,
         subscription_status: "active",
-        plan_name: payment.plan_name,
-        billing_cycle: payment.billing_cycle,
+        plan_name: finalPlanName,
+        billing_cycle: finalBillingCycle,
         subscription_ends_at: newSubscriptionEndsAt,
       })
-      .eq("id", payment.store_id);
+      .eq("id", storeId);
 
-    return new Response(
-      JSON.stringify({
+    if (storeUpdErr) throw storeUpdErr;
+
+    return jsonResponse(
+      {
         ok: true,
         message: "Store subscription activated and renewed successfully",
-        store_id: payment.store_id,
+        store_id: storeId,
         new_expiry: newSubscriptionEndsAt,
         utr: finalUtr,
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      },
+      200
     );
   } catch (err: unknown) {
     console.error("verify-saas-renewal-webhook error:", err);
-    return new Response(
-      JSON.stringify({ error: (err as Error).message || "Internal server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return jsonResponse({ error: (err as Error).message || "Internal server error" }, 500);
   }
 });

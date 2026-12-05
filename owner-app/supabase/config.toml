@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.delete-store-completely]
 verify_jwt = true
+
+[functions.verify-saas-renewal-webhook]
+verify_jwt = false
