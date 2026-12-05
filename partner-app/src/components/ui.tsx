@@ -155,7 +155,7 @@ interface ToastItem {
   type: ToastType;
 }
 
-const ToastContext = React.createContext<{
+const ToastContext = createContext<{
   toast: (message: string, type?: ToastType) => void;
 }>({
   toast: () => {},
