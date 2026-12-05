@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Sparkles, X, Send, MessageSquareText } from 'lucide-react';
+import { X, Send, MessageSquareText } from 'lucide-react';
 import { useBrand } from '../context/BrandContext';
 
 interface ChatMessage {
@@ -99,7 +99,7 @@ export function AiMascotHelper() {
             transition={{ type: 'spring', stiffness: 420, damping: 30 }}
             className="fixed bottom-36 right-3 sm:right-5 md:bottom-24 z-50 w-[min(92vw,360px)] rounded-3xl border border-teal-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden flex flex-col max-h-[65vh]"
           >
-            <div className="px-4 py-3 bg-gradient-to-r from-teal-700 to-emerald-600 text-white flex items-center justify-between gap-2">
+            <div className="px-4 py-3 bg-brand text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="h-9 w-9 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
                   <MascotBotSvg wave />
@@ -172,23 +172,16 @@ export function AiMascotHelper() {
       </AnimatePresence>
 
       <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40">
-        <motion.button
+        <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
           aria-label="Open AI Guide"
-          animate={reduced ? undefined : { y: [0, -4, 0] }}
-          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-          whileTap={{ scale: 0.93 }}
-          className="relative min-h-[54px] min-w-[54px] rounded-full bg-white dark:bg-slate-900 border-2 border-teal-500/50 shadow-xl shadow-teal-700/20 flex items-center justify-center p-1.5 group cursor-pointer"
+          className="relative min-h-[52px] min-w-[52px] rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-md hover:shadow-lg flex items-center justify-center p-1.5 cursor-pointer transition-shadow"
         >
-          <span className="absolute -inset-1 rounded-full bg-gradient-to-tr from-teal-500/30 to-emerald-400/25 blur-sm -z-10 group-hover:opacity-100 opacity-75 transition-opacity" />
           <MascotBotSvg wave={hovered || open} />
-          <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-sm border border-white dark:border-slate-900">
-            <Sparkles size={11} />
-          </span>
-        </motion.button>
+        </button>
       </div>
     </>
   );

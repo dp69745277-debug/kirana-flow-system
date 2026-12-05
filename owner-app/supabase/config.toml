@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.create-saas-cashfree-order]
 verify_jwt = true
+
+[functions.register-partner]
+verify_jwt = false

@@ -4,10 +4,9 @@ import {
   RefreshCw,
   Palette,
   Upload,
-  Sparkles,
+  Store as StoreIcon,
   Wrench,
   ShieldAlert,
-  Store as StoreIcon,
   ShoppingBag,
   Clock,
   ShieldCheck,
@@ -49,6 +48,8 @@ export const SettingsScreen: React.FC = () => {
   const [accentColor, setAccentColor] = useState('#D97706');
   const [supportPhone, setSupportPhone] = useState('9876543210');
   const [supportWhatsapp, setSupportWhatsapp] = useState('9876543210');
+  const [supportEmail, setSupportEmail] = useState('support@vyaparflow.in');
+  const [officeAddress, setOfficeAddress] = useState('APMC Market Yard, Office No. 12, Maharashtra, India');
   const [defaultTrialDays, setDefaultTrialDays] = useState(7);
 
   // Web Maintenance Mode state
@@ -80,6 +81,8 @@ export const SettingsScreen: React.FC = () => {
         setAccentColor(data.accent_color || '#D97706');
         setSupportPhone(data.support_phone || '9876543210');
         setSupportWhatsapp(data.support_whatsapp || '9876543210');
+        setSupportEmail(data.support_email || 'support@vyaparflow.in');
+        setOfficeAddress(data.office_address || 'APMC Market Yard, Office No. 12, Maharashtra, India');
         setDefaultTrialDays(Number(data.default_trial_days) || 7);
 
         setMaintenanceOwner(Boolean(data.maintenance_owner));
@@ -186,6 +189,8 @@ export const SettingsScreen: React.FC = () => {
         accent_color: accentColor || '#D97706',
         support_phone: supportPhone.trim(),
         support_whatsapp: supportWhatsapp.trim(),
+        support_email: supportEmail.trim() || 'support@vyaparflow.in',
+        office_address: officeAddress.trim() || 'APMC Market Yard, Office No. 12, Maharashtra, India',
         default_trial_days: Math.max(1, Number(defaultTrialDays) || 7),
         maintenance_owner: maintenanceOwner,
         maintenance_customer: maintenanceCustomer,
@@ -450,7 +455,7 @@ export const SettingsScreen: React.FC = () => {
                   />
                 ) : (
                   <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                    <Sparkles className="w-5 h-5" />
+                    <StoreIcon className="w-5 h-5" />
                   </div>
                 )}
                 <div className="min-w-0">
@@ -544,7 +549,7 @@ export const SettingsScreen: React.FC = () => {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
               <div>
                 <Label required>Support Phone</Label>
                 <Input value={supportPhone} onChange={(e) => setSupportPhone(e.target.value)} required />
@@ -552,6 +557,24 @@ export const SettingsScreen: React.FC = () => {
               <div>
                 <Label required>Support WhatsApp Number</Label>
                 <Input value={supportWhatsapp} onChange={(e) => setSupportWhatsapp(e.target.value)} required />
+              </div>
+              <div>
+                <Label required>Support &amp; Grievance Email</Label>
+                <Input
+                  type="email"
+                  value={supportEmail}
+                  onChange={(e) => setSupportEmail(e.target.value)}
+                  placeholder="support@vyaparflow.in"
+                  required
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <Label>Registered Operating Address (For Legal &amp; Contact Page)</Label>
+                <Input
+                  value={officeAddress}
+                  onChange={(e) => setOfficeAddress(e.target.value)}
+                  placeholder="Office No., Market Yard, City, State, PIN"
+                />
               </div>
               <div>
                 <Label required>Fallback Default Trial Days</Label>

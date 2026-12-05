@@ -7,13 +7,15 @@ import {
   Save,
   RefreshCw,
   CheckCircle2,
-  Sparkles,
   Tag,
   Clock,
+  Plus,
+  Trash2,
+  Percent,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import type { PricingPlan, PricingPlanStoreType } from '@/lib/types';
-import { Card, Button, Input, Label, Badge, ClickSpark, useToast } from '@/components/ui';
+import type { PricingPlan, PricingPlanStoreType, PromoCode } from '@/lib/types';
+import { Card, Button, Input, Label, Badge, Select, ClickSpark, useToast } from '@/components/ui';
 import { formatCurrency } from '@/lib/format';
 
 const DEFAULT_PLANS: Record<PricingPlanStoreType, PricingPlan> = {
@@ -111,6 +113,32 @@ export const PricingPlansScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [savingType, setSavingType] = useState<PricingPlanStoreType | 'all' | null>(null);
 
+  // Promo Codes Manager state
+  const [promos, setPromos] = useState<PromoCode[]>([]);
+  const [promosLoading, setPromosLoading] = useState(true);
+  const [newCode, setNewCode] = useState('');
+  const [newDiscountType, setNewDiscountType] = useState<'percent' | 'flat'>('percent');
+  const [newDiscountValue, setNewDiscountValue] = useState<number>(20);
+  const [newMaxUses, setNewMaxUses] = useState<string>('');
+  const [newExpiresAt, setNewExpiresAt] = useState<string>('');
+  const [creatingPromo, setCreatingPromo] = useState(false);
+
+  const fetchPromos = async () => {
+    try {
+      setPromosLoading(true);
+      const { data, error } = await supabase
+        .from('promo_codes')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setPromos((data as PromoCode[]) || []);
+    } catch (err: unknown) {
+      console.warn('Promo codes load note:', (err as Error).message);
+    } finally {
+      setPromosLoading(false);
+    }
+  };
+
   const fetchPlans = async () => {
     try {
       setLoading(true);
@@ -142,7 +170,73 @@ export const PricingPlansScreen: React.FC = () => {
 
   useEffect(() => {
     void fetchPlans();
+    void fetchPromos();
   }, []);
+
+  const handleCreatePromo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = newCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (!cleanCode) {
+      toast('Enter a valid alphanumeric promo code (e.g. DIWALI20)', 'error');
+      return;
+    }
+    if (!newDiscountValue || newDiscountValue <= 0) {
+      toast('Discount value must be greater than 0', 'error');
+      return;
+    }
+    if (newDiscountType === 'percent' && newDiscountValue > 100) {
+      toast('Percentage discount cannot exceed 100%', 'error');
+      return;
+    }
+
+    try {
+      setCreatingPromo(true);
+      const payload = {
+        code: cleanCode,
+        discount_type: newDiscountType,
+        discount_value: Number(newDiscountValue),
+        max_uses: newMaxUses.trim() ? Math.max(1, Number(newMaxUses)) : null,
+        expires_at: newExpiresAt ? new Date(`${newExpiresAt}T23:59:59`).toISOString() : null,
+        is_active: true,
+      };
+      const { error } = await supabase.from('promo_codes').insert(payload);
+      if (error) throw error;
+      toast(`Promo code ${cleanCode} created!`, 'success');
+      setNewCode('');
+      setNewMaxUses('');
+      setNewExpiresAt('');
+      void fetchPromos();
+    } catch (err: unknown) {
+      toast((err as Error).message || 'Failed to create promo code', 'error');
+    } finally {
+      setCreatingPromo(false);
+    }
+  };
+
+  const handleTogglePromoActive = async (promo: PromoCode) => {
+    try {
+      const { error } = await supabase
+        .from('promo_codes')
+        .update({ is_active: !promo.is_active })
+        .eq('id', promo.id);
+      if (error) throw error;
+      setPromos((prev) => prev.map((p) => (p.id === promo.id ? { ...p, is_active: !p.is_active } : p)));
+      toast(`${promo.code} ${!promo.is_active ? 'activated' : 'paused'}`, 'info');
+    } catch (err: unknown) {
+      toast((err as Error).message || 'Failed to update promo code', 'error');
+    }
+  };
+
+  const handleDeletePromo = async (promo: PromoCode) => {
+    try {
+      const { error } = await supabase.from('promo_codes').delete().eq('id', promo.id);
+      if (error) throw error;
+      setPromos((prev) => prev.filter((p) => p.id !== promo.id));
+      toast(`Deleted promo code ${promo.code}`, 'info');
+    } catch (err: unknown) {
+      toast((err as Error).message || 'Failed to delete promo code', 'error');
+    }
+  };
 
   const updateField = <K extends keyof PricingPlan>(
     storeType: PricingPlanStoreType,
@@ -260,7 +354,7 @@ export const PricingPlansScreen: React.FC = () => {
       {/* Priority Notice */}
       <div className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 p-4 flex items-start gap-3">
         <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 shrink-0">
-          <Sparkles className="w-4 h-4" />
+          <Tag className="w-4 h-4" />
         </div>
         <div className="text-xs text-slate-700 dark:text-slate-300 space-y-0.5">
           <p className="font-bold text-emerald-900 dark:text-emerald-200">
@@ -421,6 +515,160 @@ export const PricingPlansScreen: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Promo Codes Manager */}
+      <Card className="p-5 sm:p-6 space-y-5 border-slate-200/90 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center">
+              <Percent className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                Promo Codes Manager
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Create flat ₹ or percentage % discount coupons usable by store owners during Cashfree upgrade checkout.
+              </p>
+            </div>
+          </div>
+
+          <Badge variant="slate" size="xs">
+            {promos.filter((p) => p.is_active).length} Active
+          </Badge>
+        </div>
+
+        <form onSubmit={handleCreatePromo} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div className="lg:col-span-2">
+            <Label required>Promo Code</Label>
+            <Input
+              value={newCode}
+              onChange={(e) => setNewCode(e.target.value.toUpperCase())}
+              placeholder="e.g. DIWALI20"
+              className="font-mono font-bold uppercase"
+              required
+            />
+          </div>
+          <div>
+            <Label required>Discount Type</Label>
+            <Select
+              value={newDiscountType}
+              onChange={(e) => setNewDiscountType(e.target.value as 'percent' | 'flat')}
+            >
+              <option value="percent">Percent (%)</option>
+              <option value="flat">Flat (₹)</option>
+            </Select>
+          </div>
+          <div>
+            <Label required>Value ({newDiscountType === 'percent' ? '%' : '₹'})</Label>
+            <Input
+              type="number"
+              min={1}
+              max={newDiscountType === 'percent' ? 100 : undefined}
+              value={newDiscountValue}
+              onChange={(e) => setNewDiscountValue(Number(e.target.value))}
+              className="font-bold tabular-nums"
+              required
+            />
+          </div>
+          <div>
+            <Label>Max Uses / Expiry</Label>
+            <div className="grid grid-cols-2 gap-1.5">
+              <Input
+                type="number"
+                min={1}
+                placeholder="∞"
+                value={newMaxUses}
+                onChange={(e) => setNewMaxUses(e.target.value)}
+                title="Optional max total redemptions"
+              />
+              <Input
+                type="date"
+                value={newExpiresAt}
+                onChange={(e) => setNewExpiresAt(e.target.value)}
+                title="Optional expiry date"
+              />
+            </div>
+          </div>
+          <div>
+            <Button
+              type="submit"
+              variant="primary"
+              className="w-full"
+              loading={creatingPromo}
+              icon={<Plus className="w-4 h-4" />}
+            >
+              Add Code
+            </Button>
+          </div>
+        </form>
+
+        {promosLoading ? (
+          <p className="text-xs text-slate-400 py-4 text-center">Loading promo codes...</p>
+        ) : promos.length === 0 ? (
+          <div className="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+            No promo codes created yet. Add one above to offer launch or festive discounts.
+          </div>
+        ) : (
+          <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase tracking-wider">
+                <tr>
+                  <th className="py-3 px-4">Code</th>
+                  <th className="py-3 px-4">Discount</th>
+                  <th className="py-3 px-4">Redemptions</th>
+                  <th className="py-3 px-4">Expires On</th>
+                  <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {promos.map((promo) => (
+                  <tr key={promo.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                    <td className="py-3 px-4 font-mono font-extrabold text-slate-900 dark:text-white">
+                      {promo.code}
+                    </td>
+                    <td className="py-3 px-4 font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      {promo.discount_type === 'percent'
+                        ? `${promo.discount_value}% OFF`
+                        : `${formatCurrency(promo.discount_value)} OFF`}
+                    </td>
+                    <td className="py-3 px-4 tabular-nums text-slate-600 dark:text-slate-300">
+                      {promo.used_count} / {promo.max_uses ?? '∞'}
+                    </td>
+                    <td className="py-3 px-4 text-slate-500">
+                      {promo.expires_at ? new Date(promo.expires_at).toLocaleDateString('en-IN') : 'No expiry'}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <button
+                        type="button"
+                        onClick={() => void handleTogglePromoActive(promo)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                          promo.is_active
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                            : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                        }`}
+                      >
+                        {promo.is_active ? 'Active' : 'Paused'}
+                      </button>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => void handleDeletePromo(promo)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                        title="Delete Promo Code"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 };

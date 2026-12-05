@@ -853,10 +853,10 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
       {/* 4. Large Total Pending Balance Card with 1-Click Pay via UPI */}
       <div
         className={cn(
-          'rounded-3xl p-5 text-white shadow-md relative overflow-hidden transition-all',
+          'rounded-2xl p-5 text-white border transition-colors',
           isSettled
-            ? 'bg-gradient-to-br from-emerald-800 via-teal-700 to-emerald-900'
-            : 'bg-gradient-to-br from-slate-900 via-slate-800 to-amber-950'
+            ? 'bg-teal-900 border-teal-800'
+            : 'bg-slate-900 border-slate-800'
         )}
       >
         <div className="relative z-10">
@@ -930,7 +930,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                       setPayAmount(balance);
                       setAmountModalOpen(true);
                     }}
-                    className="w-full min-h-[48px] flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400 text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/25 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
+                    className="w-full min-h-[48px] flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-colors cursor-pointer"
                   >
                     <Zap size={18} className="fill-slate-950" />
                     <span>{t('payKhataNow', lang)}</span>

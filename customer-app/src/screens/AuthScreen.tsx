@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { Button, Input, Label, Card, useToast, Spinner, BlurText } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
+import { LegalFooter } from '@/components/LegalPages';
 import { sendOtp, verifyOtp, sendResetOtp, verifyResetOtp, MODE as OTP_MODE } from '@/services/otp';
 
 export function AuthScreen() {
@@ -170,7 +171,7 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#090d16] flex flex-col items-center justify-center p-4 relative">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] flex flex-col items-center justify-center p-4 relative">
       <div className="absolute top-4 right-4 z-20 flex items-center gap-2 safe-top">
         <LanguageSwitcher compact />
         <ThemeWipeButton />
@@ -481,6 +482,7 @@ export function AuthScreen() {
         <p className="mt-5 text-center text-xs text-slate-400 leading-relaxed px-4">
           Accounts are created directly by your Mandi Pedhi or Wholesaler. Need help? Contact your supplier.
         </p>
+        <LegalFooter className="mt-2" />
       </div>
     </div>
   );

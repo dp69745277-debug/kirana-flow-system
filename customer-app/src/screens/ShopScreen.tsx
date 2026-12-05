@@ -180,7 +180,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
   return (
     <div className="space-y-4 pb-28 md:pb-8 w-full overflow-x-hidden">
       {/* 1. Store & Khata Summary Card (Top Banner) */}
-      <div className="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div className="bg-brand text-white rounded-2xl p-4 sm:p-5 border border-teal-800/30 shadow-xs">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="min-w-0">
             <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/30 text-emerald-100 border border-emerald-400/30 mb-1.5">

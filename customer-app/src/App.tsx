@@ -9,6 +9,7 @@ import { AiMascotHelper } from '@/components/AiMascotHelper';
 import { AuthScreen } from '@/screens/AuthScreen';
 import { SuspendedScreen } from '@/screens/SuspendedScreen';
 import { MaintenanceScreen } from '@/components/MaintenanceScreen';
+import { LegalPageScreen, useLegalRoute } from '@/components/LegalPages';
 import { ShopScreen } from '@/screens/ShopScreen';
 import { CartScreen } from '@/screens/CartScreen';
 import { OrdersScreen } from '@/screens/OrdersScreen';
@@ -29,6 +30,7 @@ function MainApp() {
     isStoreTypeMismatch,
   } = useCustomerAuth();
   const { brand } = useBrand();
+  const [legalRoute, navigateLegal] = useLegalRoute();
 
   const [activeTab, setActiveTab] = useState<CustomerTab>('shop');
   const [selectedOrderIdForTracking, setSelectedOrderIdForTracking] = useState<string | null>(null);
@@ -68,6 +70,17 @@ function MainApp() {
       void supabase.removeChannel(channel);
     };
   }, [customer?.id]);
+
+  // Public no-login Legal & Policy routes (Privacy, Terms, Refund, Contact)
+  if (legalRoute) {
+    return (
+      <LegalPageScreen
+        route={legalRoute}
+        onNavigate={(r) => navigateLegal(r)}
+        onBack={() => navigateLegal(null)}
+      />
+    );
+  }
 
   if (loading) {
     return (

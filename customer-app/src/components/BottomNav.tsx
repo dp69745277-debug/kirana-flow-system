@@ -23,7 +23,7 @@ export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNa
       label: t('nav.orders'),
       icon: Package,
       badge: activeOrderCount,
-      badgeColor: 'bg-brand text-white animate-pulse',
+      badgeColor: 'bg-brand text-white',
     },
     { id: 'khata', label: t('nav.khata'), icon: BookOpen, badge: 0 },
     { id: 'profile', label: t('nav.accountProfile'), icon: User, badge: 0 },

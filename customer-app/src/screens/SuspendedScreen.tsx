@@ -3,6 +3,7 @@ import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { Button, Card } from '@/components/ui';
 import { telLink, waLink } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import { LegalFooter } from '@/components/LegalPages';
 
 interface SuspendedScreenProps {
   reason: 'store_suspended' | 'customer_inactive' | 'store_type_mismatch';
@@ -88,6 +89,7 @@ export function SuspendedScreen({ reason }: SuspendedScreenProps) {
           </Button>
         </div>
       </Card>
+      <LegalFooter className="mt-4" />
     </div>
   );
 }

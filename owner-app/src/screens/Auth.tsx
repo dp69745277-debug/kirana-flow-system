@@ -3,7 +3,7 @@ import {
   Store as StoreIcon,
   ChevronLeft,
   CheckCircle2,
-  Sparkles,
+  Database,
   ShieldCheck,
   AlertTriangle,
   ShoppingBag,
@@ -16,10 +16,11 @@ import { supabase } from '@/lib/supabase';
 import { useApp } from '@/context/AppContext';
 import { useBrand } from '@/context/BrandContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { Button, Input, Label, Card, useToast, Spinner, DotGrid, BlurText } from '@/components/ui';
+import { Button, Input, Label, Card, useToast, Spinner, BlurText } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { ModuleSelectorGrid } from '@/components/SpringSwitch';
+import { LegalFooter } from '@/components/LegalPages';
 import { sendOtp, verifyOtp, sendResetOtp, verifyResetOtp, MODE as OTP_MODE } from '@/services/otp';
 import {
   DEFAULT_ENABLED_MODULES,
@@ -80,6 +81,31 @@ export default function AuthScreen({
   const [address, setAddress] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [referralCode, setReferralCode] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    const fromUrl = new URLSearchParams(window.location.search).get('ref');
+    if (fromUrl && fromUrl.trim()) {
+      const clean = fromUrl.trim().toUpperCase();
+      try {
+        localStorage.setItem('vf_referral_code', clean);
+      } catch {
+        // ignore storage errors
+      }
+      return clean;
+    }
+    try {
+      return (localStorage.getItem('vf_referral_code') || '').trim().toUpperCase();
+    } catch {
+      return '';
+    }
+  });
+  const [referralInfo, setReferralInfo] = useState<{
+    checked: boolean;
+    valid: boolean;
+    partnerName?: string;
+    discountPct?: number;
+    message?: string;
+  } | null>(null);
   const [storeType, setStoreType] = useState<StoreType>('mandi');
   const [enabledModules, setEnabledModules] = useState<EnabledModules>(DEFAULT_ENABLED_MODULES);
   const [registeredStoreId, setRegisteredStoreId] = useState<string | null>(null);
@@ -87,6 +113,42 @@ export default function AuthScreen({
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode]);
+
+  useEffect(() => {
+    const clean = referralCode.trim().toUpperCase();
+    if (!clean) {
+      setReferralInfo(null);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await supabase.rpc('validate_referral_code', { p_code: clean });
+        if (!active || !data) return;
+        if (data.valid) {
+          setReferralInfo({
+            checked: true,
+            valid: true,
+            partnerName: data.partner_name,
+            discountPct: Number(data.discount_pct || 0),
+          });
+        } else {
+          setReferralInfo({
+            checked: true,
+            valid: false,
+            message: data.reason || 'Referral code not found',
+          });
+        }
+      } catch {
+        // ignore offline checks
+      }
+    }, 300);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [referralCode]);
 
   async function runDuplicateCheck(targetPhone: string): Promise<{ exists: boolean; error?: string }> {
     const clean = targetPhone.replace(/\D/g, '');
@@ -150,6 +212,14 @@ export default function AuthScreen({
     }
     if (result.exists) {
       return show('This email or mobile number is already registered.', true);
+    }
+
+    const cleanRef = referralCode.trim().toUpperCase();
+    if (cleanRef) {
+      const { data: refData } = await supabase.rpc('validate_referral_code', { p_code: cleanRef });
+      if (refData && !refData.valid) {
+        return show('Entered referral code is invalid or inactive. Clear it or verify the code.', true);
+      }
     }
 
     setMode('storeType');
@@ -305,6 +375,17 @@ export default function AuthScreen({
           } else {
             confirmedStore = { ...(fallbackStore as Store), enabled_modules: finalModules };
           }
+        }
+      }
+
+      // Link referral code cleanly if present
+      const cleanRef = referralCode.trim().toUpperCase();
+      if (cleanRef) {
+        await supabase.rpc('link_store_referral', { p_referral_code: cleanRef });
+        try {
+          localStorage.removeItem('vf_referral_code');
+        } catch {
+          // ignore
         }
       }
 
@@ -478,11 +559,10 @@ export default function AuthScreen({
 
   if (registeredStoreId) {
     return (
-      <div className="relative min-h-screen bg-slate-50 dark:bg-[#090d16] flex items-center justify-center p-4 overflow-hidden">
-        <DotGrid dotSize={1.5} gap={24} />
+      <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] flex items-center justify-center p-4">
         {toastNode}
-        <Card className="relative z-10 p-8 max-w-md text-center shadow-xl border-slate-200/80 dark:border-slate-800/80">
-          <CheckCircle2 className="mx-auto text-emerald-600 mb-3 animate-bounce" size={44} />
+        <Card className="p-8 max-w-md text-center shadow-sm border border-slate-200 dark:border-slate-800">
+          <CheckCircle2 className="mx-auto text-emerald-600 mb-3" size={44} />
           <BlurText
             as="h1"
             text="Store created!"
@@ -500,19 +580,18 @@ export default function AuthScreen({
   }
 
   return (
-    <div className="relative min-h-screen bg-[#FAF9F6] dark:bg-[#090d16] flex flex-col items-center justify-center p-4 overflow-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] flex flex-col items-center justify-center p-4 relative">
       <div className="absolute top-4 right-4 z-20 flex items-center gap-2 safe-top">
         <LanguageSwitcher compact />
         <ThemeWipeButton />
       </div>
-      <DotGrid dotSize={1.5} gap={24} />
       {toastNode}
-      <div className="relative z-10 w-full max-w-md animate-fade-in">
+      <div className="w-full max-w-md">
         <div className="text-center mb-6">
           {brand.logo_url ? (
-            <img src={brand.logo_url} alt={brand.app_name} className="mx-auto w-16 h-16 rounded-2xl object-cover shadow-lg border border-slate-200 bg-white" />
+            <img src={brand.logo_url} alt={brand.app_name} className="mx-auto w-16 h-16 rounded-2xl object-cover shadow-sm border border-slate-200 bg-white" />
           ) : (
-            <div className="relative mx-auto w-14 h-14 rounded-2xl bg-brand text-white flex items-center justify-center shadow-lg ring-4 ring-teal-500/10">
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-brand text-white flex items-center justify-center shadow-sm">
               <StoreIcon size={28} />
             </div>
           )}
@@ -832,6 +911,30 @@ export default function AuthScreen({
                   <Label required>Address</Label>
                   <Input placeholder="City / Market address" value={address} onChange={(e) => setAddress(e.target.value)} />
                 </div>
+                <div>
+                  <Label>Referral Code (Optional)</Label>
+                  <Input
+                    placeholder="e.g. PARTNER123"
+                    value={referralCode}
+                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                    className="uppercase font-mono"
+                  />
+                  {referralInfo && (
+                    <p
+                      className={`text-[11px] font-medium mt-1 ${
+                        referralInfo.valid
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-amber-700 dark:text-amber-400'
+                      }`}
+                    >
+                      {referralInfo.valid
+                        ? `Referred by ${referralInfo.partnerName}${
+                            referralInfo.discountPct ? ` (${referralInfo.discountPct}% partner discount enabled)` : ''
+                          }`
+                        : referralInfo.message}
+                    </p>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label required>Password</Label>
@@ -914,12 +1017,13 @@ export default function AuthScreen({
                   disabled={busy}
                   className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline disabled:opacity-50"
                 >
-                  <Sparkles size={14} /> Create + Load Sample Demo Data
+                  <Database size={14} /> Create + Load Sample Demo Data
                 </button>
               </div>
             </div>
           )}
         </Card>
+        <LegalFooter className="mt-4" />
       </div>
     </div>
   );

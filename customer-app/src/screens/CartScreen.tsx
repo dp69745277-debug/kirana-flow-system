@@ -171,7 +171,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
 
       {/* SMART "Add to Active Order" Card if customer already has an open order in placed or seen */}
       {activeOpenOrder && (
-        <div className="rounded-2xl border-2 border-emerald-500/80 bg-gradient-to-br from-emerald-50 via-teal-50/50 to-white p-4 shadow-sm animate-fade-in">
+        <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
               <Layers size={18} />

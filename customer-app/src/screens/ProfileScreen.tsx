@@ -19,6 +19,7 @@ import { t as legacyT } from '@/lib/i18n';
 import { Button, Card, Badge } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
+import { LegalFooter } from '@/components/LegalPages';
 
 export function ProfileScreen({
   onNavigateToTab,
@@ -209,6 +210,8 @@ export function ProfileScreen({
           <p className="mt-2 text-center text-[11px] text-slate-400">{brand.app_name}</p>
         </div>
       </Card>
+
+      <LegalFooter />
 
       <DigitalPedhiCardModal open={cardOpen} onClose={() => setCardOpen(false)} store={store} />
     </div>

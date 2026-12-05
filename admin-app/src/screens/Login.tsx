@@ -168,7 +168,7 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-[#FAF9F6] dark:bg-slate-950 text-slate-900 dark:text-slate-100 relative">
+    <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-[#F8FAFC] dark:bg-[#0F172A] text-slate-900 dark:text-slate-100 relative">
       <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
         <LanguageSwitcher compact />
         <ThemeWipeButton />
@@ -206,7 +206,7 @@ export const LoginScreen: React.FC = () => {
         </div>
 
         {/* Auth Card */}
-        <Card className="p-6 sm:p-8 backdrop-blur-xl bg-white/95 dark:bg-slate-900/90 shadow-xl border-slate-200/80 dark:border-slate-800">
+        <Card className="p-6 sm:p-8 bg-white dark:bg-slate-900 shadow-sm border border-slate-200 dark:border-slate-800">
           {!forgotMode ? (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="flex items-center justify-between pb-1">

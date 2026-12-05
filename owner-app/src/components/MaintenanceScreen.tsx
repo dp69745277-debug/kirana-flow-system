@@ -1,7 +1,7 @@
 import { Wrench, Clock, RefreshCw, MessageSquare, ShieldCheck, Store } from 'lucide-react';
 import { useState } from 'react';
 import { useBrand } from '@/context/BrandContext';
-import { Button, Card, DotGrid } from '@/components/ui';
+import { Button, Card } from '@/components/ui';
 
 export default function MaintenanceScreen() {
   const { brand, refreshBrand } = useBrand();
@@ -22,10 +22,8 @@ export default function MaintenanceScreen() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#FAF9F6] dark:bg-[#090d16] flex items-center justify-center p-4 overflow-hidden">
-      <DotGrid dotSize={1.5} gap={24} />
-
-      <Card className="relative z-10 w-full max-w-md p-6 sm:p-8 text-center space-y-5 bg-white/95 dark:bg-slate-900 shadow-2xl border-slate-200/80 dark:border-slate-800/80">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] flex items-center justify-center p-4">
+      <Card className="w-full max-w-md p-6 sm:p-8 text-center space-y-5 bg-white dark:bg-slate-900 shadow-sm border border-slate-200 dark:border-slate-800">
         <div className="flex flex-col items-center gap-3">
           {brand.logo_url ? (
             <img

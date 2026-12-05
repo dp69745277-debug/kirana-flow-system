@@ -13,6 +13,8 @@ const DEFAULT_BRAND: PlatformBranding = {
   accent_color: '#D97706',
   support_whatsapp: null,
   support_phone: null,
+  support_email: 'support@vyaparflow.in',
+  office_address: 'APMC Market Yard, Office No. 12, Maharashtra, India',
   maintenance_owner: false,
   maintenance_customer: false,
   maintenance_message:

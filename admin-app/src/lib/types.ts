@@ -70,11 +70,25 @@ export interface PlatformBranding {
   accent_color: string;
   support_whatsapp: string | null;
   support_phone?: string | null;
+  support_email?: string | null;
+  office_address?: string | null;
   maintenance_owner?: boolean;
   maintenance_customer?: boolean;
   maintenance_message?: string | null;
   maintenance_eta?: string | null;
   updated_at?: string;
+}
+
+export interface PromoCode {
+  id: string;
+  code: string;
+  discount_type: 'flat' | 'percent';
+  discount_value: number;
+  max_uses: number | null;
+  used_count: number;
+  expires_at: string | null;
+  is_active: boolean;
+  created_at: string;
 }
 
 export interface FeatureFlags {

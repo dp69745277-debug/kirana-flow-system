@@ -8,6 +8,7 @@ import type { PageKey } from '@/components/Shell';
 import AuthScreen from '@/screens/Auth';
 import SuspendedScreen from '@/screens/Suspended';
 import MaintenanceScreen from '@/components/MaintenanceScreen';
+import { LegalPageScreen, useLegalRoute } from '@/components/LegalPages';
 import Dashboard from '@/screens/Dashboard';
 import StaffDashboard from '@/screens/StaffDashboard';
 import Inventory from '@/screens/Inventory';
@@ -42,12 +43,24 @@ function clearLocalSessionStorage() {
 function Router() {
   const { loading, session, store, completingSignup, hasFeature, isOwner, isModuleEnabled, signOut } = useApp();
   const { brand } = useBrand();
+  const [legalRoute, navigateLegal] = useLegalRoute();
   const [page, setPage] = useState<PageKey>('dashboard');
   const [authStartMode, setAuthStartMode] = useState<'login' | 'register'>('login');
   const [signingOutOrphan, setSigningOutOrphan] = useState(false);
   const [cfReturnPending, setCfReturnPending] = useState<boolean>(() =>
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('cf_order_id')
   );
+
+  // Public no-login Legal & Policy routes (Privacy, Terms, Refund, Contact)
+  if (legalRoute) {
+    return (
+      <LegalPageScreen
+        route={legalRoute}
+        onNavigate={(r) => navigateLegal(r)}
+        onBack={() => navigateLegal(null)}
+      />
+    );
+  }
 
   if (loading) {
     return (

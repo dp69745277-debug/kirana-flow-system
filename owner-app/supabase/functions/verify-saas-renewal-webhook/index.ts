@@ -416,6 +416,8 @@ Deno.serve(async (req: Request) => {
           499
       ) || 499;
     const finalUtr = utr || `UTR${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    const appliedPromo = String(existingPayment?.applied_promo_code || meta?.promo_code || "").trim().toUpperCase() || null;
+    const discountAmt = Number(existingPayment?.discount_amount || meta?.discount_amount || 0) || 0;
     const nowIso = new Date().toISOString();
 
     if (existingPayment) {
@@ -440,10 +442,18 @@ Deno.serve(async (req: Request) => {
         status: "success",
         days_added: daysToAdd,
         payment_method: paymentMethod,
-        notes: `Verified via Cashfree webhook (${eventType || "PAYMENT_SUCCESS"})`,
+        applied_promo_code: appliedPromo,
+        discount_amount: discountAmt,
+        notes: appliedPromo
+          ? `Verified via Cashfree webhook (${eventType || "PAYMENT_SUCCESS"}, Promo: ${appliedPromo})`
+          : `Verified via Cashfree webhook (${eventType || "PAYMENT_SUCCESS"})`,
         verified_at: nowIso,
       });
       if (insErr) throw insErr;
+    }
+
+    if (appliedPromo) {
+      await admin.rpc("increment_promo_code_usage", { p_code: appliedPromo });
     }
 
     const now = new Date();

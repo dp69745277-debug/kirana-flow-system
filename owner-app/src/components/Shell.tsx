@@ -140,6 +140,25 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
     setTimeout(() => setCopied(false), 1500);
   }
 
+  const planBadge = (() => {
+    if (store.subscription_status === 'active') {
+      const cycle = (store.billing_cycle || 'monthly').toLowerCase();
+      return {
+        label: `Pro · ${cycle.charAt(0).toUpperCase() + cycle.slice(1)}`,
+        className: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
+      };
+    }
+    const trialMs = store.trial_ends_at ? new Date(store.trial_ends_at).getTime() : 0;
+    const daysLeft = trialMs ? Math.max(0, Math.ceil((trialMs - Date.now()) / 86400000)) : 0;
+    return {
+      label: daysLeft > 0 ? `Trial: ${daysLeft}d left · Upgrade` : 'Trial Ended · Upgrade',
+      className:
+        daysLeft <= 2
+          ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+          : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+    };
+  })();
+
   return (
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#090d16]">
       {/* Desktop sidebar */}
@@ -160,6 +179,23 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             </button>
           </div>
         </div>
+        {isOwner && (
+          <div className="px-4 pt-2.5 pb-1">
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setPage('profile');
+              }}
+              className={cn(
+                'w-full px-2.5 py-1.5 rounded-lg border text-[11px] font-bold text-left transition-colors hover:opacity-90 truncate',
+                planBadge.className
+              )}
+            >
+              {planBadge.label}
+            </button>
+          </div>
+        )}
         <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
           {visibleNav.map((n) => {
             const isActive = page === n.key;
@@ -281,6 +317,18 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{store.shop_name}</p>
                 <p className="text-xs text-slate-400 font-mono">{store.store_code}</p>
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPage('profile');
+                      setDrawer(false);
+                    }}
+                    className={cn('mt-1.5 px-2 py-0.5 rounded border text-[10px] font-bold inline-block', planBadge.className)}
+                  >
+                    {planBadge.label}
+                  </button>
+                )}
               </div>
               <button onClick={() => setDrawer(false)} className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                 <X size={18} />

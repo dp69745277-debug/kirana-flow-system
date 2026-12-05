@@ -49,6 +49,39 @@ function parseStoreIdFromSaasOrderId(orderId: string): string {
   return match ? match[1] : "";
 }
 
+function resolveCyclePrice(
+  cycle: string,
+  customMonthlyOverride: number,
+  planRow: Record<string, any> | null,
+  settings: Record<string, any>
+): { amount: number; days: number } {
+  const stdMonthly = Number(planRow?.monthly_price || settings?.default_monthly_price || 499);
+  const stdQuarterly = Number(planRow?.quarterly_price || stdMonthly * 3);
+  const stdYearly = Number(planRow?.yearly_price || settings?.default_yearly_price || stdMonthly * 10);
+  const stdCustomDays = Math.max(1, Number(planRow?.custom_days || 180));
+  const stdCustomPrice = Number(planRow?.custom_price || stdMonthly * 5);
+
+  const hasOverride = customMonthlyOverride > 0;
+  const effectiveMonthly = hasOverride ? customMonthlyOverride : stdMonthly;
+
+  if (cycle === "quarterly") {
+    const qRatio = stdMonthly > 0 ? stdQuarterly / stdMonthly : 2.85;
+    const amount = hasOverride ? Math.round(effectiveMonthly * qRatio) : stdQuarterly;
+    return { amount, days: 90 };
+  }
+  if (cycle === "yearly") {
+    const yRatio = stdMonthly > 0 ? stdYearly / stdMonthly : 10;
+    const amount = hasOverride ? Math.round(effectiveMonthly * yRatio) : stdYearly;
+    return { amount, days: 365 };
+  }
+  if (cycle === "custom") {
+    const cRatio = stdMonthly > 0 ? stdCustomPrice / stdMonthly : 5;
+    const amount = hasOverride ? Math.round(effectiveMonthly * cRatio) : stdCustomPrice;
+    return { amount, days: stdCustomDays };
+  }
+  return { amount: effectiveMonthly, days: 30 };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
@@ -239,6 +272,8 @@ Deno.serve(async (req: Request) => {
         Number(existingPay?.days_added || tags.days_to_add || daysForRequestedCycle(finalBillingCycle)) || 30;
       const finalAmount =
         Number(existingPay?.amount || cfOrder.order_amount || store.custom_plan_price || 499) || 499;
+      const appliedPromo = String(existingPay?.applied_promo_code || tags.promo_code || "").trim().toUpperCase() || null;
+      const discountAmt = Number(existingPay?.discount_amount || tags.discount_amount || 0) || 0;
       const finalUtr = utr || `CF_${Date.now()}`;
       const nowIso = new Date().toISOString();
 
@@ -264,10 +299,18 @@ Deno.serve(async (req: Request) => {
           status: "success",
           days_added: daysToAdd,
           payment_method: "cashfree",
-          notes: "Verified automatically on Cashfree return redirect",
+          applied_promo_code: appliedPromo,
+          discount_amount: discountAmt,
+          notes: appliedPromo
+            ? `Verified automatically on Cashfree redirect (Promo: ${appliedPromo})`
+            : "Verified automatically on Cashfree return redirect",
           verified_at: nowIso,
         });
         if (insErr) throw insErr;
+      }
+
+      if (appliedPromo) {
+        await admin.rpc("increment_promo_code_usage", { p_code: appliedPromo });
       }
 
       const now = new Date();
@@ -314,33 +357,52 @@ Deno.serve(async (req: Request) => {
 
     const requestedCycle = String(body.billing_cycle || store.billing_cycle || "monthly").toLowerCase().trim();
     const customOverride = Number(store.custom_plan_price || 0);
+    const { amount: baseAmount, days: daysToAdd } = resolveCyclePrice(
+      requestedCycle,
+      customOverride,
+      planRow as Record<string, any> | null,
+      settings
+    );
 
-    let calculatedAmount = 499;
-    let daysToAdd = 30;
-    let effectiveCycleTag = requestedCycle;
+    let finalAmount = Math.max(1, baseAmount);
+    let appliedPromoCode: string | null = null;
+    let discountAmount = 0;
 
-    if (customOverride > 0) {
-      calculatedAmount = customOverride;
-      daysToAdd = 30;
-      effectiveCycleTag = "monthly";
-    } else if (requestedCycle === "quarterly") {
-      calculatedAmount = Number(planRow?.quarterly_price || 1299);
-      daysToAdd = 90;
-    } else if (requestedCycle === "yearly") {
-      calculatedAmount = Number(planRow?.yearly_price || settings.default_yearly_price || 4999);
-      daysToAdd = 365;
-    } else if (requestedCycle === "custom") {
-      calculatedAmount = Number(planRow?.custom_price || 2499);
-      daysToAdd = Math.max(1, Number(planRow?.custom_days || 180));
-    } else {
-      calculatedAmount = Number(planRow?.monthly_price || settings.default_monthly_price || 499);
-      daysToAdd = 30;
-      effectiveCycleTag = "monthly";
+    const rawPromo = String(body.promo_code || "").trim().toUpperCase();
+    if (rawPromo) {
+      const { data: promoRow, error: promoErr } = await admin
+        .from("promo_codes")
+        .select("*")
+        .ilike("code", rawPromo)
+        .maybeSingle();
+
+      if (promoErr || !promoRow) {
+        return jsonResponse({ error: `Promo code "${rawPromo}" is invalid.` }, 400);
+      }
+      if (!promoRow.is_active) {
+        return jsonResponse({ error: `Promo code "${promoRow.code}" is currently inactive.` }, 400);
+      }
+      if (promoRow.expires_at && new Date(promoRow.expires_at).getTime() <= Date.now()) {
+        return jsonResponse({ error: `Promo code "${promoRow.code}" has expired.` }, 400);
+      }
+      if (promoRow.max_uses !== null && Number(promoRow.used_count) >= Number(promoRow.max_uses)) {
+        return jsonResponse({ error: `Promo code "${promoRow.code}" has reached its usage limit.` }, 400);
+      }
+
+      if (promoRow.discount_type === "percent") {
+        discountAmount = Math.round((baseAmount * Math.min(100, Number(promoRow.discount_value))) / 100 * 100) / 100;
+      } else {
+        discountAmount = Math.min(baseAmount, Number(promoRow.discount_value));
+      }
+
+      finalAmount = Math.max(1, Number((baseAmount - discountAmount).toFixed(2)));
+      discountAmount = Number((baseAmount - finalAmount).toFixed(2));
+      appliedPromoCode = promoRow.code;
     }
 
-    const orderAmount = Number(Math.max(1, calculatedAmount).toFixed(2));
+    const orderAmount = Number(Math.max(1, finalAmount).toFixed(2));
     const dbPlanName = sanitizeDbPlanName(store.plan_name);
-    const dbBillingCycle = sanitizeDbBillingCycle(effectiveCycleTag);
+    const dbBillingCycle = sanitizeDbBillingCycle(requestedCycle);
 
     const orderId = `SAAS_${store.id}_${Date.now().toString(36)}`;
     const originUrl = String(body.origin || req.headers.get("origin") || "http://localhost:5173").replace(/\/+$/, "");
@@ -369,9 +431,10 @@ Deno.serve(async (req: Request) => {
         },
         order_tags: {
           store_id: store.id,
-          billing_cycle: effectiveCycleTag,
+          billing_cycle: requestedCycle,
           plan_name: dbPlanName,
           days_to_add: String(daysToAdd),
+          ...(appliedPromoCode ? { promo_code: appliedPromoCode, discount_amount: String(discountAmount) } : {}),
         },
         order_meta: {
           return_url: `${originUrl}/?cf_order_id={order_id}`,
@@ -402,7 +465,11 @@ Deno.serve(async (req: Request) => {
         status: "pending",
         days_added: daysToAdd,
         payment_method: "cashfree",
-        notes: `Cashfree ${isLive ? "live" : "sandbox"} order initiated (${effectiveCycleTag})`,
+        applied_promo_code: appliedPromoCode,
+        discount_amount: discountAmount,
+        notes: appliedPromoCode
+          ? `Cashfree ${isLive ? "live" : "sandbox"} order (${requestedCycle}, Promo: ${appliedPromoCode}, Saved ₹${discountAmount})`
+          : `Cashfree ${isLive ? "live" : "sandbox"} order initiated (${requestedCycle})`,
       })
       .select("id")
       .single();
@@ -414,8 +481,11 @@ Deno.serve(async (req: Request) => {
         payment_session_id: cfData.payment_session_id,
         cf_order_id: cfData.cf_order_id,
         amount: orderAmount,
+        base_amount: baseAmount,
+        discount_amount: discountAmount,
+        promo_code: appliedPromoCode,
         currency: "INR",
-        billing_cycle: effectiveCycleTag,
+        billing_cycle: requestedCycle,
         days_to_add: daysToAdd,
         gateway_mode: isLive ? "production" : "sandbox",
         payment_id: paymentRow?.id || null,
