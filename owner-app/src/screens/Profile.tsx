@@ -10,7 +10,6 @@ import { Button, Input, Label, Card, Badge, Modal, useToast, Select } from '@/co
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ModuleSelectorGrid } from '@/components/SpringSwitch';
 import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
-import { SubscriptionUpgradeCard } from '@/components/SubscriptionUpgradeCard';
 import { LegalFooter } from '@/components/LegalPages';
 import type { EnabledModules, PaymentGatewayProvider, PaymentGatewayMode } from '@/lib/types';
 
@@ -231,16 +230,6 @@ export default function Profile() {
       </Card>
 
       <DigitalPedhiCardModal open={cardModalOpen} onClose={() => setCardModalOpen(false)} store={store} />
-
-      {isOwner && (
-        <Card className="p-4 sm:p-5 border border-slate-200 dark:border-slate-800">
-          <SubscriptionUpgradeCard
-            store={store}
-            title="Subscription / Upgrade Plan"
-            subtitle="Switch to Monthly, Quarterly, or Yearly anytime or apply a promo code."
-          />
-        </Card>
-      )}
 
       {isOwner ? (
         <Card className="p-4 space-y-4">

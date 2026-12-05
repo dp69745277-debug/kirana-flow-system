@@ -147,6 +147,15 @@ async function creditPartnerCommission(
         ? Number(Math.max(0, rawVal).toFixed(2))
         : Number(((orderAmount * Math.min(100, Math.max(0, rawVal))) / 100).toFixed(2));
 
+    const { data: priorComm } = await admin
+      .from("partner_commissions")
+      .select("id")
+      .eq("saas_payment_id", saasPaymentId)
+      .limit(1)
+      .maybeSingle();
+
+    if (priorComm) return;
+
     const { error: commErr } = await admin.from("partner_commissions").upsert(
       {
         partner_id: partnerRow.id,
@@ -161,7 +170,14 @@ async function creditPartnerCommission(
     );
 
     if (commErr) {
-      console.error("partner_commissions upsert failed:", commErr);
+      console.error("partner_commissions upsert failed:", JSON.stringify({
+        message: commErr.message,
+        code: commErr.code,
+        details: commErr.details,
+        partner_id: partnerRow.id,
+        store_id: store.id,
+        saas_payment_id: saasPaymentId,
+      }));
     }
   } catch (err) {
     console.error("creditPartnerCommission non-fatal error:", err);
