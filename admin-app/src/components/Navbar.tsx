@@ -4,6 +4,7 @@ import {
   Store,
   Tag,
   CreditCard,
+  Handshake,
   Settings,
   LogOut,
   Menu,
@@ -16,7 +17,7 @@ import { cn } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 
-export type NavTab = 'dashboard' | 'stores' | 'pricing' | 'payments' | 'settings';
+export type NavTab = 'dashboard' | 'stores' | 'pricing' | 'payments' | 'partners' | 'settings';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -52,6 +53,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
       label: 'Payments',
       hint: 'History & Gateway',
       icon: <CreditCard className="w-4 h-4" />,
+    },
+    {
+      id: 'partners',
+      label: 'Partners',
+      hint: 'Referrals & Payouts',
+      icon: <Handshake className="w-4 h-4" />,
     },
     {
       id: 'settings',

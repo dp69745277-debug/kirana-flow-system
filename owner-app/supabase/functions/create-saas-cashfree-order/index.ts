@@ -165,7 +165,7 @@ Deno.serve(async (req: Request) => {
     const { data: store, error: storeErr } = await admin
       .from("stores")
       .select(
-        "id, shop_name, owner_name, phone, store_type, custom_plan_price, plan_name, billing_cycle, subscription_ends_at, trial_ends_at"
+        "id, shop_name, owner_name, phone, store_type, custom_plan_price, plan_name, billing_cycle, subscription_ends_at, trial_ends_at, referred_by_partner_id"
       )
       .eq("id", storeIdInput)
       .maybeSingle();
@@ -280,6 +280,8 @@ Deno.serve(async (req: Request) => {
       const finalUtr = utr || `CF_${Date.now()}`;
       const nowIso = new Date().toISOString();
 
+      let paymentRecordId = existingPay?.id ? String(existingPay.id) : "";
+
       if (existingPay) {
         const { error: updErr } = await admin
           .from("saas_payments")
@@ -292,28 +294,69 @@ Deno.serve(async (req: Request) => {
           .eq("id", existingPay.id);
         if (updErr) throw updErr;
       } else {
-        const { error: insErr } = await admin.from("saas_payments").insert({
-          store_id: store.id,
-          amount: finalAmount,
-          plan_name: finalPlanName,
-          billing_cycle: finalBillingCycle,
-          gateway_order_id: orderIdInput,
-          utr_number: finalUtr,
-          status: "success",
-          days_added: daysToAdd,
-          payment_method: "cashfree",
-          applied_promo_code: appliedPromo,
-          discount_amount: discountAmt,
-          notes: appliedPromo
-            ? `Verified automatically on Cashfree redirect (Promo: ${appliedPromo})`
-            : "Verified automatically on Cashfree return redirect",
-          verified_at: nowIso,
-        });
+        const { data: insertedPay, error: insErr } = await admin
+          .from("saas_payments")
+          .insert({
+            store_id: store.id,
+            amount: finalAmount,
+            plan_name: finalPlanName,
+            billing_cycle: finalBillingCycle,
+            gateway_order_id: orderIdInput,
+            utr_number: finalUtr,
+            status: "success",
+            days_added: daysToAdd,
+            payment_method: "cashfree",
+            applied_promo_code: appliedPromo,
+            discount_amount: discountAmt,
+            notes: appliedPromo
+              ? `Verified automatically on Cashfree redirect (Promo: ${appliedPromo})`
+              : "Verified automatically on Cashfree return redirect",
+            verified_at: nowIso,
+          })
+          .select("id")
+          .single();
         if (insErr) throw insErr;
+        paymentRecordId = insertedPay?.id ? String(insertedPay.id) : orderIdInput;
       }
 
       if (appliedPromo) {
         await admin.rpc("increment_promo_code_usage", { p_code: appliedPromo });
+      }
+
+      // Auto-credit affiliate partner commission idempotently if store was referred
+      if (store.referred_by_partner_id) {
+        const { data: partnerRow } = await admin
+          .from("partners")
+          .select("id, is_active, commission_type, commission_value")
+          .eq("id", store.referred_by_partner_id)
+          .maybeSingle();
+
+        if (partnerRow && partnerRow.is_active !== false) {
+          const commType = String(
+            partnerRow.commission_type || settings.default_partner_commission_type || "percent"
+          ).toLowerCase();
+          const rawVal =
+            partnerRow.commission_value !== null && partnerRow.commission_value !== undefined
+              ? Number(partnerRow.commission_value)
+              : Number(settings.default_partner_commission_value ?? 20);
+          const commissionAmt =
+            commType === "flat"
+              ? Number(Math.max(0, rawVal).toFixed(2))
+              : Number(((finalAmount * Math.min(100, Math.max(0, rawVal))) / 100).toFixed(2));
+
+          await admin.from("partner_commissions").upsert(
+            {
+              partner_id: partnerRow.id,
+              store_id: store.id,
+              store_name_snapshot: store.shop_name || null,
+              saas_payment_id: paymentRecordId || orderIdInput,
+              order_amount: finalAmount,
+              commission_amount: commissionAmt,
+              status: "approved",
+            },
+            { onConflict: "saas_payment_id", ignoreDuplicates: true }
+          );
+        }
       }
 
       const now = new Date();
@@ -404,6 +447,18 @@ Deno.serve(async (req: Request) => {
       finalAmount = Math.max(1, Number((baseAmount - discountAmount).toFixed(2)));
       discountAmount = Number((baseAmount - finalAmount).toFixed(2));
       appliedPromoCode = promoRow.code;
+    } else if (store.referred_by_partner_id && Number(settings.referral_buyer_discount_pct || 0) > 0) {
+      const { count: priorPaidCount } = await admin
+        .from("saas_payments")
+        .select("id", { count: "exact", head: true })
+        .eq("store_id", store.id)
+        .eq("status", "success");
+      if ((priorPaidCount || 0) === 0) {
+        const refPct = Math.min(100, Number(settings.referral_buyer_discount_pct || 0));
+        discountAmount = Math.round(((baseAmount * refPct) / 100) * 100) / 100;
+        finalAmount = Math.max(1, Number((baseAmount - discountAmount).toFixed(2)));
+        discountAmount = Number((baseAmount - finalAmount).toFixed(2));
+      }
     }
 
     const orderAmount = Number(Math.max(1, finalAmount).toFixed(2));

@@ -186,6 +186,9 @@ export interface PlatformSettings {
   gateway_api_secret: string | null;
   gateway_webhook_secret: string | null;
   admin_upi_id: string;
+  default_partner_commission_type?: 'percent' | 'flat';
+  default_partner_commission_value?: number;
+  referral_buyer_discount_pct?: number;
   maintenance_owner?: boolean;
   maintenance_customer?: boolean;
   maintenance_message?: string | null;
@@ -233,4 +236,51 @@ export interface StoreAccessStatus {
   admin_upi_id: string;
   gateway_enabled: boolean;
   gateway_provider: GatewayProvider;
+}
+
+export type PartnerCommissionType = 'percent' | 'flat';
+export type PartnerCommissionStatus = 'pending' | 'approved' | 'paid';
+export type PartnerPayoutStatus = 'requested' | 'paid' | 'rejected';
+
+export interface Partner {
+  id: string;
+  auth_user_id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  upi_id: string | null;
+  referral_code: string;
+  commission_type: PartnerCommissionType | null;
+  commission_value: number | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface PartnerCommission {
+  id: string;
+  partner_id: string;
+  store_id: string | null;
+  store_name_snapshot: string | null;
+  saas_payment_id: string;
+  order_amount: number;
+  commission_amount: number;
+  status: PartnerCommissionStatus;
+  created_at: string;
+}
+
+export interface PartnerPayout {
+  id: string;
+  partner_id: string;
+  amount: number;
+  upi_id: string;
+  transaction_ref: string | null;
+  status: PartnerPayoutStatus;
+  requested_at: string;
+  paid_at: string | null;
+  partner?: {
+    name: string;
+    phone: string;
+    referral_code: string;
+    upi_id: string | null;
+  };
 }

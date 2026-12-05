@@ -80,7 +80,7 @@ function parseStoreIdFromOrderId(orderId: string): string {
 }
 
 const STORE_SELECT =
-  "id, shop_name, phone, store_code, custom_plan_price, plan_name, billing_cycle, subscription_ends_at, trial_ends_at";
+  "id, shop_name, phone, store_code, custom_plan_price, plan_name, billing_cycle, subscription_ends_at, trial_ends_at, referred_by_partner_id";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -420,6 +420,8 @@ Deno.serve(async (req: Request) => {
     const discountAmt = Number(existingPayment?.discount_amount || meta?.discount_amount || 0) || 0;
     const nowIso = new Date().toISOString();
 
+    let paymentRecordId = existingPayment?.id ? String(existingPayment.id) : "";
+
     if (existingPayment) {
       const { error: updErr } = await admin
         .from("saas_payments")
@@ -432,28 +434,69 @@ Deno.serve(async (req: Request) => {
         .eq("id", existingPayment.id);
       if (updErr) throw updErr;
     } else {
-      const { error: insErr } = await admin.from("saas_payments").insert({
-        store_id: storeId,
-        amount: finalAmount,
-        plan_name: finalPlanName,
-        billing_cycle: finalBillingCycle,
-        gateway_order_id: gatewayOrderId || finalUtr,
-        utr_number: finalUtr,
-        status: "success",
-        days_added: daysToAdd,
-        payment_method: paymentMethod,
-        applied_promo_code: appliedPromo,
-        discount_amount: discountAmt,
-        notes: appliedPromo
-          ? `Verified via Cashfree webhook (${eventType || "PAYMENT_SUCCESS"}, Promo: ${appliedPromo})`
-          : `Verified via Cashfree webhook (${eventType || "PAYMENT_SUCCESS"})`,
-        verified_at: nowIso,
-      });
+      const { data: insertedPay, error: insErr } = await admin
+        .from("saas_payments")
+        .insert({
+          store_id: storeId,
+          amount: finalAmount,
+          plan_name: finalPlanName,
+          billing_cycle: finalBillingCycle,
+          gateway_order_id: gatewayOrderId || finalUtr,
+          utr_number: finalUtr,
+          status: "success",
+          days_added: daysToAdd,
+          payment_method: paymentMethod,
+          applied_promo_code: appliedPromo,
+          discount_amount: discountAmt,
+          notes: appliedPromo
+            ? `Verified via Cashfree webhook (${eventType || "PAYMENT_SUCCESS"}, Promo: ${appliedPromo})`
+            : `Verified via Cashfree webhook (${eventType || "PAYMENT_SUCCESS"})`,
+          verified_at: nowIso,
+        })
+        .select("id")
+        .single();
       if (insErr) throw insErr;
+      paymentRecordId = insertedPay?.id ? String(insertedPay.id) : gatewayOrderId || finalUtr;
     }
 
     if (appliedPromo) {
       await admin.rpc("increment_promo_code_usage", { p_code: appliedPromo });
+    }
+
+    // Auto-credit partner commission idempotently if store joined via referral
+    if (matchedStore?.referred_by_partner_id) {
+      const { data: partnerRow } = await admin
+        .from("partners")
+        .select("id, is_active, commission_type, commission_value")
+        .eq("id", matchedStore.referred_by_partner_id)
+        .maybeSingle();
+
+      if (partnerRow && partnerRow.is_active !== false) {
+        const commType = String(
+          partnerRow.commission_type || settings?.default_partner_commission_type || "percent"
+        ).toLowerCase();
+        const rawVal =
+          partnerRow.commission_value !== null && partnerRow.commission_value !== undefined
+            ? Number(partnerRow.commission_value)
+            : Number(settings?.default_partner_commission_value ?? 20);
+        const commissionAmt =
+          commType === "flat"
+            ? Number(Math.max(0, rawVal).toFixed(2))
+            : Number(((finalAmount * Math.min(100, Math.max(0, rawVal))) / 100).toFixed(2));
+
+        await admin.from("partner_commissions").upsert(
+          {
+            partner_id: partnerRow.id,
+            store_id: storeId,
+            store_name_snapshot: matchedStore.shop_name || null,
+            saas_payment_id: paymentRecordId,
+            order_amount: finalAmount,
+            commission_amount: commissionAmt,
+            status: "approved",
+          },
+          { onConflict: "saas_payment_id", ignoreDuplicates: true }
+        );
+      }
     }
 
     const now = new Date();

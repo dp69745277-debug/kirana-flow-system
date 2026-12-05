@@ -1,0 +1,152 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import type { PlatformBranding } from '@/lib/types';
+
+const DEFAULT_BRAND: PlatformBranding = {
+  id: null,
+  app_name: 'VyaparFlow',
+  tagline: 'Smart Mandi & Wholesale Trade Platform',
+  logo_url: null,
+  primary_color: '#0F766E',
+  accent_color: '#D97706',
+  support_whatsapp: null,
+  support_phone: null,
+  support_email: 'support@vyaparflow.in',
+  office_address: 'APMC Market Yard, Office No. 12, Maharashtra, India',
+  maintenance_owner: false,
+  maintenance_customer: false,
+  maintenance_message: null,
+  maintenance_eta: null,
+};
+
+const STORAGE_KEY = 'vf_partner_platform_branding';
+
+function hexToRgbTriplet(hex: string, fallback = '15 118 110'): string {
+  const clean = hex.replace('#', '').trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return fallback;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `${r} ${g} ${b}`;
+}
+
+function applyBrandCssVars(brand: PlatformBranding, titleSuffix?: string) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.style.setProperty('--brand-primary', brand.primary_color || '#0F766E');
+  root.style.setProperty('--brand-accent', brand.accent_color || '#D97706');
+  root.style.setProperty('--brand-primary-rgb', hexToRgbTriplet(brand.primary_color || '#0F766E'));
+  root.style.setProperty('--brand-accent-rgb', hexToRgbTriplet(brand.accent_color || '#D97706', '217 119 6'));
+  document.title = titleSuffix ? `${brand.app_name} — ${titleSuffix}` : `${brand.app_name} Partner Portal`;
+}
+
+interface BrandContextValue {
+  brand: PlatformBranding;
+  loading: boolean;
+  refreshBrand: () => Promise<void>;
+}
+
+const BrandContext = createContext<BrandContextValue>({
+  brand: DEFAULT_BRAND,
+  loading: false,
+  refreshBrand: async () => {},
+});
+
+export function BrandProvider({
+  children,
+  titleSuffix = 'Partner Portal',
+}: {
+  children: React.ReactNode;
+  titleSuffix?: string;
+}) {
+  const [brand, setBrand] = useState<PlatformBranding>(() => {
+    try {
+      const cached = localStorage.getItem(STORAGE_KEY);
+      if (cached) {
+        return { ...DEFAULT_BRAND, ...(JSON.parse(cached) as Partial<PlatformBranding>) };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_BRAND;
+  });
+  const [loading, setLoading] = useState(true);
+
+  const commitBrand = useCallback(
+    (partial: Partial<PlatformBranding>) => {
+      setBrand((prev) => {
+        const next: PlatformBranding = {
+          ...prev,
+          ...partial,
+          app_name: partial.app_name || prev.app_name || 'VyaparFlow',
+          tagline: partial.tagline || prev.tagline || 'Smart Mandi & Wholesale Trade Platform',
+          primary_color: partial.primary_color || prev.primary_color || '#0F766E',
+          accent_color: partial.accent_color || prev.accent_color || '#D97706',
+        };
+        applyBrandCssVars(next, titleSuffix);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+        return next;
+      });
+    },
+    [titleSuffix]
+  );
+
+  const refreshBrand = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.rpc('get_platform_branding');
+      if (!error && data && typeof data === 'object') {
+        commitBrand(data as Partial<PlatformBranding>);
+      }
+    } catch {
+      // silently keep fallback
+    } finally {
+      setLoading(false);
+    }
+  }, [commitBrand]);
+
+  useEffect(() => {
+    applyBrandCssVars(brand, titleSuffix);
+  }, [brand, titleSuffix]);
+
+  useEffect(() => {
+    void refreshBrand();
+    const onFocus = () => {
+      void refreshBrand();
+    };
+    window.addEventListener('focus', onFocus);
+
+    const channel = supabase
+      .channel('partner_platform_runtime_sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'platform_runtime_status' },
+        (payload) => {
+          if (payload.new && typeof payload.new === 'object') {
+            commitBrand(payload.new as Partial<PlatformBranding>);
+          } else {
+            void refreshBrand();
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      void supabase.removeChannel(channel);
+    };
+  }, [refreshBrand, commitBrand]);
+
+  return (
+    <BrandContext.Provider value={{ brand, loading, refreshBrand }}>
+      {children}
+    </BrandContext.Provider>
+  );
+}
+
+export function useBrand() {
+  return useContext(BrandContext);
+}

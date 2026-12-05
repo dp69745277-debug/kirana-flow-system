@@ -9,6 +9,7 @@ import { DashboardScreen } from '@/screens/Dashboard';
 import { StoresScreen } from '@/screens/Stores';
 import { PricingPlansScreen } from '@/screens/PricingPlans';
 import { PaymentsScreen } from '@/screens/Payments';
+import { PartnersScreen } from '@/screens/Partners';
 import { SettingsScreen } from '@/screens/Settings';
 import type { Store as StoreModel } from '@/lib/types';
 import { Loader2, Store } from 'lucide-react';
@@ -82,6 +83,8 @@ function AppContent() {
         {activeTab === 'pricing' && <PricingPlansScreen />}
 
         {activeTab === 'payments' && <PaymentsScreen />}
+
+        {activeTab === 'partners' && <PartnersScreen />}
 
         {activeTab === 'settings' && <SettingsScreen />}
       </main>
