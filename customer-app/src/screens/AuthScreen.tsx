@@ -241,11 +241,11 @@ export function AuthScreen() {
           </div>
 
           <div className="hidden lg:block mb-6">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Buyer / Retailer Login</h2>
-            <p className="text-sm text-slate-500 mt-1">Sign in with the mobile number registered by your supplier</p>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Buyer / Retailer Login</h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Sign in with the mobile number registered by your supplier</p>
           </div>
 
-          <div className="border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="border border-slate-200 dark:border-[#262b36] bg-white dark:bg-[#161920] p-5 sm:p-6">
           {!forgotMode ? (
             <>
               <div className="mb-4">
@@ -511,6 +511,7 @@ export function AuthScreen() {
               )}
             </div>
           )}
+          </div>
         </div>
 
         {/* Security / Wholesale Notice Footer */}
