@@ -171,9 +171,9 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
 
       {/* SMART "Add to Active Order" Card if customer already has an open order in placed or seen */}
       {activeOpenOrder && (
-        <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4">
+        <div className="border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-9 h-9 bg-emerald-600 text-white flex items-center justify-center shrink-0">
               <Layers size={18} />
             </div>
             <div className="flex-1 min-w-0">
@@ -256,11 +256,11 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
           return (
             <Card key={item.id} className="p-3.5 flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-slate-500 uppercase">{item.brand || 'General'}</p>
-                <h4 className="text-sm font-bold text-slate-900 truncate">{item.name}</h4>
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{item.brand || 'General'}</p>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{item.name}</h4>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Pack: {item.unit_type} ({item.unit_value} {item.metric}) •{' '}
-                  <span className="font-bold text-slate-700">{formatINR(item.wholesale_price)}</span>
+                  <span className="font-bold text-slate-700 dark:text-slate-300 tabular-nums">{formatINR(item.wholesale_price)}</span>
                 </p>
               </div>
 
@@ -283,7 +283,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
                 </div>
 
                 <div className="text-right min-w-[70px]">
-                  <p className="text-sm font-extrabold text-slate-900">{formatINR(lineTotal)}</p>
+                  <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(lineTotal)}</p>
                   <button
                     onClick={() => removeFromCart(item.id)}
                     className="text-[11px] text-red-500 hover:text-red-700 font-semibold cursor-pointer"
@@ -413,9 +413,9 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
             <span>{t('totalUnits', lang)}</span>
             <span className="font-semibold text-slate-800">{totalUnitsCount} units</span>
           </div>
-          <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline">
-            <span className="font-bold text-slate-900">{t('estimatedTotal', lang)}</span>
-            <span className="text-xl font-extrabold text-emerald-700">{formatINR(estimatedTotal)}</span>
+          <div className="pt-2 border-t border-slate-200 dark:border-[#262b36] flex justify-between items-baseline">
+            <span className="font-bold text-slate-900 dark:text-slate-100">{t('estimatedTotal', lang)}</span>
+            <span className="text-xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">{formatINR(estimatedTotal)}</span>
           </div>
         </div>
 

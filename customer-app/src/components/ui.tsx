@@ -102,17 +102,18 @@ export function Card({
 
 type BadgeTone = 'green' | 'amber' | 'red' | 'blue' | 'slate' | 'teal';
 
+const BADGE_TONES: Record<BadgeTone, string> = {
+  green: 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+  amber: 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
+  red: 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800',
+  blue: 'bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800',
+  slate: 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700',
+  teal: 'bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800',
+};
+
 export function Badge({ tone = 'slate', children, className }: { tone?: BadgeTone; children: ReactNode; className?: string }) {
-  const tones: Record<BadgeTone, string> = {
-    green: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
-    amber: 'bg-amber-50 text-amber-800 border border-amber-200',
-    red: 'bg-red-50 text-red-700 border border-red-200',
-    blue: 'bg-blue-50 text-blue-800 border border-blue-200',
-    slate: 'bg-slate-100 text-slate-700 border border-slate-200',
-    teal: 'bg-teal-50 text-teal-800 border border-teal-200',
-  };
   return (
-    <span className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap border', tones[tone], className)}>
+    <span className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap border', BADGE_TONES[tone], className)}>
       {children}
     </span>
   );
@@ -240,6 +241,176 @@ export function EmptyState({
       {message && <p className="text-sm text-slate-500 max-w-sm">{message}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
+  );
+}
+
+export function MetricTile({
+  label,
+  value,
+  sub,
+  icon,
+  accentHex,
+  className,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: string;
+  icon?: ReactNode;
+  accentHex?: string;
+  className?: string;
+}) {
+  return (
+    <div className={cn('relative bg-white dark:bg-[#161920] border border-slate-200 dark:border-[#262b36] px-3.5 py-3', className)}>
+      {accentHex && <span className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ backgroundColor: accentHex }} />}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</span>
+        {icon && <span className="text-slate-400 shrink-0">{icon}</span>}
+      </div>
+      <p className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums leading-tight truncate">{value}</p>
+      {sub && <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{sub}</p>}
+    </div>
+  );
+}
+
+export function MetricStrip({ children, cols = 2, mdCols = 4 }: { children: ReactNode; cols?: 2 | 3; mdCols?: 3 | 4 | 5 }) {
+  const mdMap: Record<number, string> = { 3: 'md:grid-cols-3', 4: 'md:grid-cols-4', 5: 'md:grid-cols-5' };
+  return (
+    <div
+      className={cn(
+        'grid border border-slate-200 dark:border-[#262b36] divide-x divide-y divide-slate-200 dark:divide-[#262b36] bg-white dark:bg-[#161920]',
+        cols === 2 ? 'grid-cols-2' : 'grid-cols-3',
+        mdMap[mdCols]
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function StatusPill({
+  tone = 'slate',
+  children,
+  dot = true,
+  className,
+}: {
+  tone?: BadgeTone;
+  children: ReactNode;
+  dot?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap border',
+        BADGE_TONES[tone],
+        className
+      )}
+    >
+      {dot && <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />}
+      {children}
+    </span>
+  );
+}
+
+export function Panel({
+  title,
+  actions,
+  children,
+  className,
+}: {
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn('bg-white dark:bg-[#161920] border border-slate-200 dark:border-[#262b36]', className)}>
+      <div className="flex items-center justify-between gap-3 h-11 px-4 border-b border-slate-200 dark:border-[#262b36]">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">{title}</h3>
+        {actions}
+      </div>
+      <div className="p-4">{children}</div>
+    </section>
+  );
+}
+
+export function DataTable({
+  head,
+  children,
+  className,
+}: {
+  head: string[];
+  children: ReactNode;
+  className?: string;
+}) {
+  const rightAligned = (h: string) =>
+    /amount|balance|total|value|qty|stock|₹|debit|credit|units/i.test(h);
+  return (
+    <div className={cn('overflow-x-auto -mx-4 -mb-4', className)}>
+      <table className="w-full text-sm min-w-[560px]">
+        <thead>
+          <tr className="border-b border-slate-200 dark:border-[#262b36]">
+            {head.map((h) => (
+              <th
+                key={h}
+                className={cn(
+                  'px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap first:pl-4 last:pr-4',
+                  rightAligned(h) ? 'text-right' : 'text-left'
+                )}
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-[#1d2129]">{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Tr({
+  children,
+  onClick,
+  className,
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+  className?: string;
+}) {
+  return (
+    <tr
+      onClick={onClick}
+      className={cn(
+        'transition-colors',
+        onClick && 'cursor-pointer hover:bg-slate-50 dark:hover:bg-[#1d2129]',
+        className
+      )}
+    >
+      {children}
+    </tr>
+  );
+}
+
+export function Td({
+  children,
+  num,
+  className,
+}: {
+  children: ReactNode;
+  num?: boolean;
+  className?: string;
+}) {
+  return (
+    <td
+      className={cn(
+        'px-3 py-2.5 first:pl-4 last:pr-4 text-slate-700 dark:text-slate-200 whitespace-nowrap',
+        num && 'text-right tabular-nums font-semibold',
+        className
+      )}
+    >
+      {children}
+    </td>
   );
 }
 

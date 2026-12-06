@@ -29,8 +29,8 @@ export function Navbar({
   const balance = customer?.current_khata_balance ?? 0;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-xs safe-top">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+    <header className="sticky top-0 z-40 bg-white dark:bg-[#0F1115] border-b border-slate-200 dark:border-[#262b36] safe-top">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-3">
         {/* Left: Dynamic Brand + Connected Store Info (tap to open Profile) */}
         <button
           type="button"
@@ -38,9 +38,9 @@ export function Navbar({
           className="flex items-center gap-2 sm:gap-3 min-w-0 text-left cursor-pointer"
         >
           {brand.logo_url ? (
-            <img src={brand.logo_url} alt={brand.app_name} className="w-9 h-9 rounded-xl object-cover shrink-0 border border-slate-200 bg-white" />
+            <img src={brand.logo_url} alt={brand.app_name} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-slate-200 bg-white" />
           ) : (
-            <div className="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-9 h-9 rounded-lg bg-brand text-white flex items-center justify-center shrink-0">
               <StoreIcon size={18} />
             </div>
           )}
@@ -66,7 +66,7 @@ export function Navbar({
               type="button"
               onClick={() => setPedhiModalOpen(true)}
               title={isMandi ? t('pedhi.cardTitle') : 'Digital Shop Card'}
-              className="min-h-[40px] px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold inline-flex items-center gap-1 tactile-btn"
+              className="min-h-[40px] px-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold inline-flex items-center gap-1 tabular-nums"
             >
               <QrCode size={15} />
               <span className="hidden sm:inline">Card</span>

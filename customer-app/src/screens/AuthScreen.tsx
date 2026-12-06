@@ -4,7 +4,7 @@ import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useBrand } from '@/context/BrandContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
-import { Button, Input, Label, Card, useToast, Spinner, BlurText } from '@/components/ui';
+import { Button, Input, Label, useToast, Spinner } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { LegalFooter } from '@/components/LegalPages';
@@ -511,14 +511,14 @@ export function AuthScreen() {
               )}
             </div>
           )}
-        </Card>
+        </div>
 
         {/* Security / Wholesale Notice Footer */}
-        <p className="mt-5 text-center text-xs text-slate-400 leading-relaxed px-4">
+        <p className="mt-5 text-center text-xs text-slate-500 leading-relaxed px-4 max-w-md">
           Accounts are created directly by your Mandi Pedhi or Wholesaler. Need help? Contact your supplier.
         </p>
         <LegalFooter className="mt-2" />
-      </div>
+      </main>
     </div>
   );
 }

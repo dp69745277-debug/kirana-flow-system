@@ -853,7 +853,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
       {/* 4. Large Total Pending Balance Card with 1-Click Pay via UPI */}
       <div
         className={cn(
-          'rounded-2xl p-5 text-white border transition-colors',
+          'p-5 text-white border transition-colors',
           isSettled
             ? 'bg-teal-900 border-teal-800'
             : 'bg-slate-900 border-slate-800'
@@ -864,12 +864,12 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             <span className="font-medium tracking-wide uppercase">
               {t('pendingBalance', lang)}
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 backdrop-blur-xs truncate max-w-[150px]">
+            <span className="px-2 py-0.5 text-[10px] font-bold bg-white/15 truncate max-w-[150px]">
               {customer?.shop_name}
             </span>
           </div>
 
-          <p className="text-3xl sm:text-4xl font-black mt-2 tracking-tight">
+          <p className="text-3xl sm:text-4xl font-black mt-2 tracking-tight tabular-nums">
             <CountUp
               to={balance}
               prefix="₹"
@@ -894,7 +894,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
           <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/10 text-xs">
             <div>
               <span className="text-slate-400 block text-[11px]">{t('billedThisMonth', lang)}</span>
-              <span className="font-extrabold text-white text-sm">
+              <span className="font-extrabold text-white text-sm tabular-nums">
                 <CountUp
                   to={monthlyStats.billed}
                   prefix="₹"
@@ -907,7 +907,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             </div>
             <div>
               <span className="text-slate-400 block text-[11px]">{t('paidThisMonth', lang)}</span>
-              <span className="font-extrabold text-emerald-300 text-sm">
+              <span className="font-extrabold text-emerald-300 text-sm tabular-nums">
                 <CountUp
                   to={monthlyStats.paid}
                   prefix="₹"
@@ -930,7 +930,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                       setPayAmount(balance);
                       setAmountModalOpen(true);
                     }}
-                    className="w-full min-h-[48px] flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-colors cursor-pointer"
+                    className="w-full min-h-[48px] flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-colors cursor-pointer"
                   >
                     <Zap size={18} className="fill-slate-950" />
                     <span>{t('payKhataNow', lang)}</span>
@@ -961,7 +961,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                   <div className="flex flex-wrap gap-2">
                     <a
                       href={upiPayLink(store.upi_id, store.shop_name, balance)}
-                      className="flex-1 min-w-[140px] min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs shadow-md transition-colors"
+                      className="flex-1 min-w-[140px] min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs transition-colors"
                     >
                       <QrCode size={16} />
                       <span>{t('payViaUPI', lang)}</span>
@@ -969,7 +969,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
 
                     <button
                       onClick={handleCopyUpi}
-                      className="min-h-[48px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs backdrop-blur-xs transition-colors cursor-pointer"
+                      className="min-h-[48px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-white/15 hover:bg-white/25 text-white font-semibold text-xs transition-colors cursor-pointer"
                     >
                       {copiedUpi ? <Check size={14} className="text-emerald-300" /> : <Copy size={14} />}
                       <span>{copiedUpi ? t('copied', lang) : t('copyUpiId', lang)}</span>
@@ -992,7 +992,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                 }
                 setHandoverModalOpen(true);
               }}
-              className="mt-2.5 w-full min-h-[48px] rounded-xl bg-amber-500/95 hover:bg-amber-400 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-sm tactile-btn"
+              className="mt-2.5 w-full min-h-[48px] bg-amber-500/95 hover:bg-amber-400 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 tactile-btn"
             >
               <KeyRound size={16} />
               <span>{tr('otp.giveCash')} (4-Digit OTP)</span>
@@ -1291,13 +1291,13 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                 <div className="text-right shrink-0">
                   <p
                     className={cn(
-                      'text-sm font-extrabold',
-                      isCredit ? 'text-emerald-700' : 'text-red-600'
+                      'text-sm font-extrabold tabular-nums',
+                      isCredit ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'
                     )}
                   >
                     {isCredit ? `- ${formatINR(tx.amount)}` : `+ ${formatINR(tx.amount)}`}
                   </p>
-                  <p className="text-[10px] text-slate-400 font-medium">
+                  <p className="text-[10px] text-slate-400 font-medium tabular-nums">
                     Bal: {formatINR(tx.balance_after)}
                   </p>
                 </div>

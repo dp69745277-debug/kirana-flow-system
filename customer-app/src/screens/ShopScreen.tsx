@@ -180,10 +180,10 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
   return (
     <div className="space-y-4 pb-28 md:pb-8 w-full overflow-x-hidden">
       {/* 1. Store & Khata Summary Card (Top Banner) */}
-      <div className="bg-brand text-white rounded-2xl p-4 sm:p-5 border border-teal-800/30 shadow-xs">
+      <div className="bg-brand text-white p-4 sm:p-5 border border-black/10">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="min-w-0">
-            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/30 text-emerald-100 border border-emerald-400/30 mb-1.5">
+            <span className="inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-white/15 text-emerald-100 border border-white/20 mb-1.5">
               {store?.store_type?.toLowerCase() === 'mandi'
                 ? 'Connected Mandi Pedhi'
                 : store?.store_type?.toLowerCase() === 'retail'
@@ -221,13 +221,13 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
           {/* Right: Customer's Khata Balance & Credit Limit */}
           <div
             onClick={() => onNavigateToTab('khata')}
-            className="w-full sm:w-auto bg-black/20 backdrop-blur-md rounded-xl p-3 border border-white/10 cursor-pointer hover:bg-black/30 transition-colors"
+            className="w-full sm:w-auto bg-black/20 rounded-lg p-3 border border-white/15 cursor-pointer hover:bg-black/30 transition-colors"
           >
             <div className="flex items-center justify-between gap-3 text-xs text-emerald-100">
               <span className="font-medium">{customer?.shop_name}</span>
               <span className="text-[10px] uppercase font-bold text-emerald-300">Khata Balance</span>
             </div>
-            <p className="text-xl font-extrabold text-white mt-0.5">{formatINR(khataBalance)}</p>
+            <p className="text-xl font-extrabold text-white mt-0.5 tabular-nums">{formatINR(khataBalance)}</p>
 
             {creditLimit > 0 && (
               <div className="mt-2 text-[11px]">
@@ -254,7 +254,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
       {activeOrder && (
         <div
           onClick={() => onOpenOrderTracker(activeOrder.id)}
-          className="bg-amber-50 border border-amber-300 rounded-xl p-3 flex items-center justify-between gap-3 shadow-xs cursor-pointer hover:bg-amber-100/70 transition-colors animate-fade-in"
+          className="bg-amber-50 border border-amber-300 p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-amber-100/70 transition-colors animate-fade-in"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0">
@@ -292,7 +292,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
             placeholder={t('searchPlaceholder', lang)}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full min-h-[48px] pl-10 pr-12 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-xs"
+            className="w-full min-h-[48px] pl-10 pr-12 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
           />
           {searchQuery && (
             <button
@@ -355,10 +355,10 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
 
       {/* 5. 1-Click "Buy Again / Frequent Items" Shelf */}
       {frequentItems.length > 0 && !searchQuery && selectedCategory === 'all' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-xs">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 mb-2.5">
+        <div className="bg-white dark:bg-[#161920] border border-slate-200 dark:border-[#262b36] p-3.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100 mb-2.5">
             <RotateCcw size={14} className="text-emerald-600" />
-            <span>{t('buyAgain', lang)}</span>
+            <span className="uppercase tracking-wider">{t('buyAgain', lang)}</span>
           </div>
           <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
             {frequentItems.map((item) => {
@@ -366,14 +366,14 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
               return (
                 <div
                   key={`freq-${item.id}`}
-                  className="min-w-[150px] max-w-[150px] p-2.5 rounded-xl border border-slate-100 bg-slate-50/60 flex flex-col justify-between shrink-0"
+                  className="min-w-[150px] max-w-[150px] p-2.5 border border-slate-200 dark:border-[#262b36] bg-slate-50/60 dark:bg-[#1d2129] flex flex-col justify-between shrink-0"
                 >
                   <div>
-                    <p className="text-xs font-bold text-slate-900 line-clamp-1">{item.name}</p>
+                    <p className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-1">{item.name}</p>
                     <p className="text-[11px] text-slate-500">
                       {item.unit_type} ({item.unit_value} {item.metric})
                     </p>
-                    <p className="text-xs font-extrabold text-emerald-700 mt-1">
+                    <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
                       {formatINR(item.wholesale_price)}
                     </p>
                   </div>
@@ -429,8 +429,8 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
               <div
                 key={item.id}
                 className={cn(
-                  'bg-white rounded-2xl border p-4 shadow-xs flex flex-col justify-between transition-all',
-                  qty > 0 ? 'border-emerald-500 ring-1 ring-emerald-500/20' : 'border-slate-200'
+                  'bg-white dark:bg-[#161920] border p-4 flex flex-col justify-between transition-all',
+                  qty > 0 ? 'border-emerald-500' : 'border-slate-200 dark:border-[#262b36]'
                 )}
               >
                 <div>
@@ -451,7 +451,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
                   </div>
 
                   {/* Item Name & Pack / Unit Info */}
-                  <h3 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug line-clamp-2">
                     {item.name}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -461,7 +461,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
 
                   {/* Wholesale Price */}
                   <div className="mt-2.5 flex items-baseline gap-1.5">
-                    <span className="text-lg font-extrabold text-slate-900">
+                    <span className="text-lg font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                       {formatINR(item.wholesale_price)}
                     </span>
                     <span className="text-xs text-slate-400">/ {item.unit_type}</span>
