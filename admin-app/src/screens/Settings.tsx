@@ -14,6 +14,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { useBrand } from '@/context/BrandContext';
+import { DefaultModulesCard } from '@/components/DefaultModulesCard';
 import { AdminsScreen } from '@/screens/Admins';
 import {
   Card,
@@ -274,6 +275,7 @@ export const SettingsScreen: React.FC = () => {
       {subTab === 'admins' ? (
         <AdminsScreen />
       ) : (
+        <div className="space-y-6">
         <form onSubmit={handleSave} className="space-y-6">
           {/* 1. Live Web Maintenance Mode */}
           <Card className="p-5 sm:p-6 space-y-4 border-amber-200/80 dark:border-amber-900/50">
@@ -595,6 +597,15 @@ export const SettingsScreen: React.FC = () => {
             </div>
           </Card>
         </form>
+
+        {/* 3. Default Modules by Type */}
+        <DefaultModulesCard
+          settingsId={id}
+          isSuperAdmin={isSuperAdmin}
+          onSettingsId={(nextId) => setId(nextId)}
+          onSaved={refreshBrand}
+        />
+        </div>
       )}
     </div>
   );

@@ -79,6 +79,14 @@ export interface PlatformBranding {
   maintenance_customer?: boolean;
   maintenance_message?: string | null;
   maintenance_eta?: string | null;
+  default_modules?: {
+    retail?: Partial<EnabledModules>;
+    wholesale?: Partial<EnabledModules>;
+    hybrid?: Partial<EnabledModules>;
+    mandi?: Partial<EnabledModules>;
+    customer_app?: Partial<EnabledModules>;
+    [key: string]: Partial<EnabledModules> | undefined;
+  };
   updated_at?: string;
 }
 

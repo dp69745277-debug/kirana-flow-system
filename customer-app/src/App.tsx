@@ -71,6 +71,15 @@ function MainApp() {
     };
   }, [customer?.id]);
 
+  useEffect(() => {
+    const custDefaults = brand.default_modules?.customer_app;
+    if (custDefaults?.customer_catalog === false && (activeTab === 'shop' || activeTab === 'cart')) {
+      setActiveTab('orders');
+    } else if (custDefaults?.khata === false && activeTab === 'khata') {
+      setActiveTab('orders');
+    }
+  }, [brand.default_modules?.customer_app, activeTab]);
+
   // Public no-login Legal & Policy routes (Privacy, Terms, Refund, Contact)
   if (legalRoute) {
     return (

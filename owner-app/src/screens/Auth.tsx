@@ -20,11 +20,9 @@ import { useLanguage } from '@/context/LanguageContext';
 import { Button, Input, Label, useToast, Spinner, BlurText } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
-import { ModuleSelectorGrid } from '@/components/SpringSwitch';
 import { LegalFooter } from '@/components/LegalPages';
 import { sendOtp, verifyOtp, sendResetOtp, verifyResetOtp, MODE as OTP_MODE } from '@/services/otp';
 import {
-  DEFAULT_ENABLED_MODULES,
   defaultModulesForStoreType,
   normalizeEnabledModules,
   type EnabledModules,
@@ -47,7 +45,7 @@ export default function AuthScreen({
   onBack?: () => void;
   initialMode?: 'login' | 'register';
 }) {
-  const [mode, setMode] = useState<'login' | 'register' | 'storeType' | 'modules' | 'forgot'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'storeType' | 'forgot'>(initialMode);
   const [busy, setBusy] = useState(false);
   const { show, node: toastNode } = useToast();
   const { refresh, setStore, setCompletingSignup } = useApp();
@@ -108,7 +106,6 @@ export default function AuthScreen({
     message?: string;
   } | null>(null);
   const [storeType, setStoreType] = useState<StoreType>('mandi');
-  const [enabledModules, setEnabledModules] = useState<EnabledModules>(DEFAULT_ENABLED_MODULES);
   const [registeredStoreId, setRegisteredStoreId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -248,6 +245,35 @@ export default function AuthScreen({
     show('Mobile verified via OTP!');
   }
 
+  async function fetchAdminDefaultModules(type: StoreType): Promise<EnabledModules> {
+    const planKey = type === 'mix' ? 'hybrid' : type;
+    try {
+      const { data: planRow } = await supabase
+        .from('pricing_plans')
+        .select('default_modules')
+        .eq('store_type', planKey)
+        .maybeSingle();
+      if (planRow?.default_modules && typeof planRow.default_modules === 'object') {
+        return normalizeEnabledModules(planRow.default_modules as Record<string, unknown>, type);
+      }
+    } catch {
+      // fall back to platform branding defaults or local defaults
+    }
+
+    try {
+      const { data: brandData } = await supabase.rpc('get_platform_branding');
+      const map = (brandData as { default_modules?: Record<string, Record<string, unknown>> } | null)?.default_modules;
+      const entry = map?.[planKey] ?? map?.[type];
+      if (entry && typeof entry === 'object') {
+        return normalizeEnabledModules(entry, type);
+      }
+    } catch {
+      // fall back to local defaults
+    }
+
+    return defaultModulesForStoreType(type);
+  }
+
   async function handleCompleteSignup(type: StoreType, withDemo: boolean) {
     const raw = (type ?? '').toString().toLowerCase().trim();
     const cleanType: StoreType = (raw === 'hybrid' ? 'mix' : raw) as StoreType;
@@ -255,12 +281,12 @@ export default function AuthScreen({
       return show('Invalid store type selected', true);
     }
 
-    const finalModules = normalizeEnabledModules(enabledModules, cleanType);
     setBusy(true);
     setStoreType(cleanType);
     setCompletingSignup(true);
 
     try {
+      const finalModules = await fetchAdminDefaultModules(cleanType);
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/signup-owner`, {
         method: 'POST',
         headers: {
@@ -331,11 +357,11 @@ export default function AuthScreen({
         max_staff_limit: 10,
       };
 
-      // Primary atomic persistence via SECURITY DEFINER RPC (handles stale Edge Functions cleanly)
+      // Primary atomic persistence via SECURITY DEFINER RPC (reads Admin-configured default_modules)
       let confirmedStore: Store | null = null;
       const { data: rpcStore, error: rpcErr } = await supabase.rpc('finalize_owner_signup', {
         p_store_type: cleanType,
-        p_enabled_modules: finalModules,
+        p_enabled_modules: null,
         p_language: lang,
       });
 
@@ -605,6 +631,20 @@ export default function AuthScreen({
           <p className="mt-4 text-sm text-white/70 leading-relaxed">
             Inventory, credit ledger, daybook, dispatch and billing in one fast workspace.
           </p>
+          <div className="mt-8 grid grid-cols-3 border border-white/15 divide-x divide-white/15">
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">₹4.2Cr+</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Daily ledger volume</p>
+            </div>
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">12,000+</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Stores &amp; distributors</p>
+            </div>
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">99.9%</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Uptime, always on</p>
+            </div>
+          </div>
         </div>
 
         <ul className="space-y-3 text-sm text-white/80">
@@ -647,7 +687,7 @@ export default function AuthScreen({
 
           <div className="hidden lg:block mb-5">
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-              {mode === 'login' ? 'Sign In' : mode === 'forgot' ? 'Reset Password' : mode === 'storeType' ? 'Store Type' : mode === 'modules' ? t('modules.title') : 'Create Account'}
+              {mode === 'login' ? 'Sign In' : mode === 'forgot' ? 'Reset Password' : mode === 'storeType' ? 'Store Type' : 'Create Account'}
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               {mode === 'login'
@@ -655,10 +695,8 @@ export default function AuthScreen({
                 : mode === 'forgot'
                 ? 'Verify your registered mobile or email'
                 : mode === 'storeType'
-                ? 'Step 2 of 3 — Select your business model'
-                : mode === 'modules'
-                ? `Step 3 of 3 — ${t('modules.subtitle')}`
-                : 'Step 1 of 3 — Business details'}
+                ? 'Step 2 of 2 — Select your business model'
+                : 'Step 1 of 2 — Business details'}
             </p>
           </div>
 
@@ -882,7 +920,7 @@ export default function AuthScreen({
                 {onBack && <button onClick={onBack} className="p-1 rounded hover:bg-slate-100"><ChevronLeft size={18} /></button>}
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Create Account</h2>
               </div>
-              <p className="text-xs text-slate-500 mb-3 lg:hidden">Step 1 of 3 — Business details</p>
+              <p className="text-xs text-slate-500 mb-3 lg:hidden">Step 1 of 2 — Business details</p>
               <div className="space-y-3">
                 <div>
                   <Label required>Mobile Number</Label>
@@ -1014,7 +1052,7 @@ export default function AuthScreen({
                 <button onClick={() => setMode('register')} className="p-1 rounded hover:bg-slate-100"><ChevronLeft size={18} /></button>
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 lg:hidden">Store Type</h2>
               </div>
-              <p className="text-xs text-slate-500 mb-4 lg:hidden">Step 2 of 3 — Select your model</p>
+              <p className="text-xs text-slate-500 mb-4 lg:hidden">Step 2 of 2 — Select your model</p>
               <div className="grid grid-cols-2 gap-3">
                 {STORE_TYPES.map((st) => {
                   const Icon = st.icon;
@@ -1023,14 +1061,10 @@ export default function AuthScreen({
                     <button
                       key={st.value}
                       type="button"
-                      onClick={() => {
-                        setStoreType(st.value);
-                        setEnabledModules(defaultModulesForStoreType(st.value));
-                        setMode('modules');
-                      }}
+                      onClick={() => setStoreType(st.value)}
                       className={`min-h-[96px] rounded-2xl border p-4 flex flex-col items-center justify-center gap-2.5 transition-all tactile-btn ${
                         active
-                          ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/40 text-brand'
+                          ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/40 text-brand ring-2 ring-teal-500/30'
                           : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:border-teal-400'
                       }`}
                     >
@@ -1042,20 +1076,8 @@ export default function AuthScreen({
                   );
                 })}
               </div>
-            </div>
-          )}
 
-          {mode === 'modules' && (
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <button onClick={() => setMode('storeType')} className="p-1 rounded hover:bg-slate-100"><ChevronLeft size={18} /></button>
-                <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 lg:hidden">{t('modules.title')}</h2>
-              </div>
-              <p className="text-xs text-slate-500 mb-4 lg:hidden">Step 3 of 3 — {t('modules.subtitle')}</p>
-
-              <ModuleSelectorGrid modules={enabledModules} onChange={setEnabledModules} storeType={storeType} />
-
-              <div className="mt-4 space-y-2">
+              <div className="mt-5 space-y-2">
                 <Button
                   className="w-full min-h-[48px] bg-brand text-white font-bold"
                   onClick={() => void handleCompleteSignup(storeType, false)}

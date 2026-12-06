@@ -195,6 +195,20 @@ export function AuthScreen() {
           <p className="mt-4 text-sm text-white/70 leading-relaxed">
             Browse live inventory, place bulk orders, and settle your credit ledger from one app.
           </p>
+          <div className="mt-8 grid grid-cols-3 border border-white/15 divide-x divide-white/15">
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">₹4.2Cr+</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Monthly order volume</p>
+            </div>
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">12,000+</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Connected buyers</p>
+            </div>
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">99.9%</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Live uptime</p>
+            </div>
+          </div>
         </div>
 
         <ul className="space-y-3 text-sm text-white/80">

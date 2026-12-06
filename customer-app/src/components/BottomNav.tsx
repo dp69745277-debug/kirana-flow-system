@@ -1,6 +1,7 @@
 import { Store, ShoppingCart, Package, BookOpen, User } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useCart } from '@/context/CartContext';
+import { useBrand } from '@/context/BrandContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { cn } from './ui';
 
@@ -12,12 +13,17 @@ interface BottomNavProps {
 
 export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNavProps) {
   const { t } = useLanguage();
+  const { brand } = useBrand();
   const { totalItemsCount } = useCart();
 
-  // Always show all 5 core Customer App navigation items (Shop, Cart, Orders, Ledger, Profile)
+  const custDefaults = brand.default_modules?.customer_app;
   const navItems = [
-    { id: 'shop', label: t('nav.catalog'), icon: Store, badge: 0 },
-    { id: 'cart', label: t('nav.cart'), icon: ShoppingCart, badge: totalItemsCount, badgeColor: 'bg-red-600 text-white' },
+    ...(custDefaults?.customer_catalog === false
+      ? []
+      : [
+          { id: 'shop', label: t('nav.catalog'), icon: Store, badge: 0 },
+          { id: 'cart', label: t('nav.cart'), icon: ShoppingCart, badge: totalItemsCount, badgeColor: 'bg-red-600 text-white' },
+        ]),
     {
       id: 'orders',
       label: t('nav.orders'),
@@ -25,7 +31,7 @@ export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNa
       badge: activeOrderCount,
       badgeColor: 'bg-brand text-white',
     },
-    { id: 'khata', label: t('nav.khata'), icon: BookOpen, badge: 0 },
+    ...(custDefaults?.khata === false ? [] : [{ id: 'khata', label: t('nav.khata'), icon: BookOpen, badge: 0 }]),
     { id: 'profile', label: t('nav.accountProfile'), icon: User, badge: 0 },
   ];
 

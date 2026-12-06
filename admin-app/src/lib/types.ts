@@ -7,6 +7,7 @@ export type AdminRole = 'super_admin' | 'admin' | 'support';
 export type GatewayProvider = 'manual_upi' | 'custom_upi' | 'razorpay' | 'cashfree';
 export type GatewayMode = 'test' | 'live';
 export type PricingPlanStoreType = 'retail' | 'wholesale' | 'hybrid' | 'mandi';
+export type DefaultModulesTarget = PricingPlanStoreType | 'customer_app';
 
 export interface PricingPlan {
   store_type: PricingPlanStoreType;
@@ -17,10 +18,19 @@ export interface PricingPlan {
   custom_price: number;
   trial_days: number;
   plan_tagline: string;
+  default_modules?: EnabledModules;
   is_active: boolean;
   updated_at?: string;
 }
 export type Lang = 'en' | 'mr' | 'hi' | 'hinglish';
+
+export type ModuleKey =
+  | 'billing'
+  | 'khata'
+  | 'godown'
+  | 'truck_dispatch'
+  | 'customer_catalog'
+  | 'voice_order';
 
 export interface EnabledModules {
   billing: boolean;
@@ -31,6 +41,8 @@ export interface EnabledModules {
   voice_order: boolean;
 }
 
+export type DefaultModulesMap = Record<DefaultModulesTarget, EnabledModules>;
+
 export const DEFAULT_ENABLED_MODULES: EnabledModules = {
   billing: true,
   khata: true,
@@ -38,6 +50,49 @@ export const DEFAULT_ENABLED_MODULES: EnabledModules = {
   truck_dispatch: false,
   customer_catalog: true,
   voice_order: true,
+};
+
+export const DEFAULT_MODULES_BY_TYPE: DefaultModulesMap = {
+  retail: {
+    billing: true,
+    khata: true,
+    godown: true,
+    truck_dispatch: false,
+    customer_catalog: false,
+    voice_order: true,
+  },
+  wholesale: {
+    billing: true,
+    khata: true,
+    godown: true,
+    truck_dispatch: false,
+    customer_catalog: true,
+    voice_order: true,
+  },
+  hybrid: {
+    billing: true,
+    khata: true,
+    godown: true,
+    truck_dispatch: false,
+    customer_catalog: true,
+    voice_order: true,
+  },
+  mandi: {
+    billing: true,
+    khata: true,
+    godown: true,
+    truck_dispatch: true,
+    customer_catalog: true,
+    voice_order: true,
+  },
+  customer_app: {
+    billing: true,
+    khata: true,
+    godown: true,
+    truck_dispatch: true,
+    customer_catalog: true,
+    voice_order: true,
+  },
 };
 
 export function normalizeEnabledModules(
@@ -76,6 +131,7 @@ export interface PlatformBranding {
   maintenance_customer?: boolean;
   maintenance_message?: string | null;
   maintenance_eta?: string | null;
+  default_modules?: Partial<DefaultModulesMap>;
   updated_at?: string;
 }
 
@@ -193,6 +249,7 @@ export interface PlatformSettings {
   maintenance_customer?: boolean;
   maintenance_message?: string | null;
   maintenance_eta?: string | null;
+  default_modules?: Partial<DefaultModulesMap>;
   updated_at: string;
 }
 

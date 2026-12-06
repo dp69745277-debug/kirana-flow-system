@@ -35,7 +35,11 @@ Deno.serve(async (req: Request) => {
       });
     }
     const storeType = rawType === "hybrid" ? "mix" : rawType;
-    const enabledModules = normalizeModules(body.enabledModules ?? body.enabled_modules, storeType);
+    const rawModulesInput = body.enabledModules ?? body.enabled_modules;
+    const enabledModules =
+      rawModulesInput && typeof rawModulesInput === "object"
+        ? normalizeModules(rawModulesInput, storeType)
+        : null;
     const language = ["en", "mr", "hi", "hinglish"].includes(String(body.language ?? "")) ? String(body.language) : "en";
     const marketYard = (body.marketYard ?? "").toString().trim() || null;
     const galaNumber = (body.galaNumber ?? "").toString().trim() || null;
@@ -221,7 +225,7 @@ async function continueSignup(
     address: string | null;
     storeType: string;
     password: string;
-    enabledModules: Record<string, boolean>;
+    enabledModules: Record<string, boolean> | null;
     language: string;
     marketYard: string | null;
     galaNumber: string | null;
@@ -234,7 +238,37 @@ async function continueSignup(
 ): Promise<Response> {
   try {
     const storeType = opts.storeType;
+    const planType = storeType === "mix" ? "hybrid" : storeType;
     const featureFlags = buildFeatureFlags(storeType);
+
+    let adminTemplateModules = defaultModulesForStoreType(storeType);
+    try {
+      const { data: planRow } = await admin
+        .from("pricing_plans")
+        .select("default_modules")
+        .eq("store_type", planType)
+        .maybeSingle();
+      if (planRow?.default_modules && typeof planRow.default_modules === "object") {
+        adminTemplateModules = normalizeModules(planRow.default_modules, storeType);
+      } else {
+        const { data: settingsRow } = await admin
+          .from("platform_settings")
+          .select("default_modules")
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const map = settingsRow?.default_modules as Record<string, unknown> | undefined;
+        if (map?.[planType]) {
+          adminTemplateModules = normalizeModules(map[planType], storeType);
+        }
+      }
+    } catch {
+      // fall back cleanly to built-in storeType defaults
+    }
+
+    const resolvedModules = opts.enabledModules
+      ? normalizeModules({ ...adminTemplateModules, ...opts.enabledModules }, storeType)
+      : adminTemplateModules;
 
     const { data: store, error: storeError } = await admin
       .from("stores")
@@ -245,7 +279,7 @@ async function continueSignup(
         address: opts.address,
         store_type: storeType,
         feature_flags: featureFlags,
-        enabled_modules: opts.enabledModules ?? defaultModulesForStoreType(storeType),
+        enabled_modules: resolvedModules,
         language: opts.language ?? "en",
         market_yard: opts.marketYard,
         gala_number: opts.galaNumber,

@@ -14,7 +14,7 @@ import {
   Percent,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import type { PricingPlan, PricingPlanStoreType, PromoCode } from '@/lib/types';
+import { DEFAULT_MODULES_BY_TYPE, type PricingPlan, type PricingPlanStoreType, type PromoCode } from '@/lib/types';
 import { Card, Button, Input, Label, Badge, Select, ClickSpark, useToast } from '@/components/ui';
 import { formatCurrency } from '@/lib/format';
 
@@ -265,6 +265,7 @@ export const PricingPlansScreen: React.FC = () => {
         custom_price: Math.max(0, Number(p.custom_price) || 0),
         trial_days: Math.max(0, Number(p.trial_days) || 0),
         plan_tagline: (p.plan_tagline || '').trim() || DEFAULT_PLANS[storeType].plan_tagline,
+        default_modules: p.default_modules ?? DEFAULT_MODULES_BY_TYPE[storeType],
         is_active: p.is_active !== false,
         updated_at: new Date().toISOString(),
       };
@@ -296,6 +297,7 @@ export const PricingPlansScreen: React.FC = () => {
           custom_price: Math.max(0, Number(p.custom_price) || 0),
           trial_days: Math.max(0, Number(p.trial_days) || 0),
           plan_tagline: (p.plan_tagline || '').trim() || DEFAULT_PLANS[st].plan_tagline,
+          default_modules: p.default_modules ?? DEFAULT_MODULES_BY_TYPE[st],
           is_active: p.is_active !== false,
           updated_at: new Date().toISOString(),
         };

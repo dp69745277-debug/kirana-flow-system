@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useBrand } from '@/context/BrandContext';
 import { useLanguage } from '@/context/LanguageContext';
 import {
   DEFAULT_ENABLED_MODULES,
@@ -36,6 +37,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [customer, setCustomer] = useState<WholesaleCustomer | null>(null);
   const [store, setStore] = useState<Store | null>(null);
+  const { brand } = useBrand();
   const { lang, setLang: setGlobalLang } = useLanguage();
 
   const setLang = useCallback(
@@ -223,12 +225,24 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const isCustomerInactive = !!customer && customer.is_active === false;
   const rawType = store?.store_type?.toString().trim().toLowerCase() ?? '';
   const isStoreTypeMismatch = !!store && !['retail', 'wholesale', 'mix', 'hybrid', 'mandi'].includes(rawType);
-  const modules = useMemo(
-    () => (store ? normalizeEnabledModules(store.enabled_modules) : DEFAULT_ENABLED_MODULES),
-    [store]
+  const customerDefaults = useMemo(
+    () => normalizeEnabledModules(brand.default_modules?.customer_app),
+    [brand.default_modules?.customer_app]
   );
+  const modules = useMemo(() => {
+    const storeMods = store ? normalizeEnabledModules(store.enabled_modules) : DEFAULT_ENABLED_MODULES;
+    return {
+      billing: customerDefaults.billing && storeMods.billing,
+      khata: customerDefaults.khata && storeMods.khata,
+      godown: customerDefaults.godown && storeMods.godown,
+      truck_dispatch: customerDefaults.truck_dispatch && storeMods.truck_dispatch,
+      customer_catalog: customerDefaults.customer_catalog && storeMods.customer_catalog,
+      voice_order: customerDefaults.voice_order && storeMods.voice_order,
+    };
+  }, [store, customerDefaults]);
   const isModuleEnabled = useCallback(
     (key: ModuleKey) => {
+      if (customerDefaults[key] === false) return false;
       if (key === 'customer_catalog') {
         const raw = store?.enabled_modules as Record<string, unknown> | undefined | null;
         return raw?.customer_catalog === undefined || raw?.customer_catalog === null
@@ -237,7 +251,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       }
       return modules[key] !== false;
     },
-    [modules, store?.enabled_modules]
+    [modules, customerDefaults, store?.enabled_modules]
   );
 
   return (

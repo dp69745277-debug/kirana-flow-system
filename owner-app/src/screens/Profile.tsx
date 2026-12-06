@@ -8,10 +8,9 @@ import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
 import { Button, Input, Label, Card, Badge, MetricTile, MetricStrip, StatusPill, Modal, useToast, Select } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
-import { ModuleSelectorGrid } from '@/components/SpringSwitch';
 import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
 import { LegalFooter } from '@/components/LegalPages';
-import type { EnabledModules, PaymentGatewayProvider, PaymentGatewayMode } from '@/lib/types';
+import type { PaymentGatewayProvider, PaymentGatewayMode } from '@/lib/types';
 import { getStorePersonality } from '@/lib/storeTheme';
 
 const TYPE_LABEL: Record<string, string> = {
@@ -23,7 +22,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export default function Profile() {
-  const { store, user, isOwner, refresh, signOut, modules, updateModules } = useApp();
+  const { store, user, isOwner, refresh, signOut } = useApp();
   const { t } = useLanguage();
   const { show, node: toastNode } = useToast();
   const [copied, setCopied] = useState(false);
@@ -155,12 +154,6 @@ export default function Profile() {
     if (error) return show(error.message, true);
     show('Store profile updated!');
     await refresh();
-  }
-
-  async function handleModulesChange(next: EnabledModules) {
-    const res = await updateModules(next);
-    if (res.error) show(res.error, true);
-    else show('Modules updated live!');
   }
 
   async function saveGateway() {
@@ -311,16 +304,6 @@ export default function Profile() {
         </Card>
       ) : (
         <Card className="p-4 text-sm text-slate-500">Only the owner can edit shop details.</Card>
-      )}
-
-      {isOwner && (
-        <Card className="p-4 space-y-3">
-          <div>
-            <h3 className="font-bold text-slate-900 dark:text-slate-100">{t('modules.title')}</h3>
-            <p className="text-xs text-slate-500 mt-0.5">{t('modules.subtitle')}</p>
-          </div>
-          <ModuleSelectorGrid modules={modules} onChange={(next) => void handleModulesChange(next)} storeType={store.store_type} />
-        </Card>
       )}
 
       {isOwner && (
