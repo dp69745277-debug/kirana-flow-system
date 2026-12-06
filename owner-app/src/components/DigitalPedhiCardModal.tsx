@@ -31,7 +31,7 @@ export function DigitalPedhiCardModal({
     ? buildUpiPaymentUri({
         upiId: cleanUpi,
         payeeName: store.shop_name,
-        note: `${isMandi ? 'Pedhi' : 'Shop'} ${store.store_code}`,
+        note: `${isMandi ? 'Distributor' : 'Store'} ${store.store_code}`,
       })
     : '';
 
@@ -44,7 +44,7 @@ export function DigitalPedhiCardModal({
   }, [open, hasValidUpi, upiPayload]);
 
   const locationLine = [
-    isMandi && store.gala_number ? `Gala ${store.gala_number}` : '',
+    isMandi && store.gala_number ? `Unit ${store.gala_number}` : '',
     isMandi ? store.market_yard || '' : '',
     store.city || '',
     store.state || '',

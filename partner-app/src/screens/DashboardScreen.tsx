@@ -64,7 +64,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
       defaults.referral_buyer_discount_pct > 0
         ? ` Use my referral code *${partner.referral_code}* during signup for *${defaults.referral_buyer_discount_pct}% OFF* on your first plan!`
         : ` Use my referral code *${partner.referral_code}* during signup.`;
-    const msg = `Namaste! Start managing your Kirana, Wholesale, or Mandi business digitally with ${brand.app_name} — Billing, Khata Ledger, Inventory & B2B Orders.${discountLine}\n\nJoin with my link: ${referralLink}`;
+    const msg = `Hello! Manage your retail, wholesale, or distributor business digitally with ${brand.app_name} — Billing, Credit Ledger, Inventory & B2B Orders.${discountLine}\n\nJoin with my link: ${referralLink}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
@@ -74,11 +74,8 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Partner Overview
+            Overview
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Share your link with store owners and earn automatic commissions when they upgrade.
-          </p>
         </div>
 
         <Button
@@ -253,11 +250,8 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
         <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Recent Commission Credits
+              Recent Commissions
             </h2>
-            <p className="text-[11px] text-slate-400">
-              Automatically credited whenever a referred store pays for a subscription.
-            </p>
           </div>
           <Button variant="ghost" size="sm" onClick={() => onNavigate('referrals')}>
             View All Stores
@@ -266,7 +260,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
 
         {commissions.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-            No commissions credited yet. Share your link above with Kirana, Wholesale, or Mandi owners to get started!
+            No commissions credited yet. Share your referral link with store owners to get started.
           </div>
         ) : (
           <div className="overflow-x-auto">

@@ -132,7 +132,7 @@ export default function AgenciesScreen() {
       }
       await supabase.from('audit_logs').insert({
         store_id: store!.id, actor_user_id: user!.id,
-        action: `Pending hisaab approved: ${formatINR(reviewModal.amount)} (${reviewModal.entry_type.replace(/_/g, ' ')})`, entity_type: 'pending_hisaab', entity_id: reviewModal.id,
+        action: `Pending approval reviewed: ${formatINR(reviewModal.amount)} (${reviewModal.entry_type.replace(/_/g, ' ')})`, entity_type: 'pending_hisaab', entity_id: reviewModal.id,
       });
     }
     setBusy(false);
@@ -154,7 +154,7 @@ export default function AgenciesScreen() {
         </button>
         {isOwner && (
           <button onClick={() => setTab('pending')} className={cn('flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-medium', tab === 'pending' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600')}>
-            <ClipboardCheck size={15} className="inline mr-1.5 -mt-0.5" /> Pending Hisaab
+            <ClipboardCheck size={15} className="inline mr-1.5 -mt-0.5" /> Pending Approvals
             {pendingQueue.length > 0 && <span className="ml-1.5 bg-amber-400 text-white rounded-full px-1.5 text-[11px]">{pendingQueue.length}</span>}
           </button>
         )}
@@ -232,7 +232,7 @@ export default function AgenciesScreen() {
                       <p className="text-xs text-slate-500">
                         {p.entry_type === 'agency_payment'
                           ? `Agency payment — ${agencies.find((a) => a.id === p.reference_id)?.name ?? 'agency'}`
-                          : 'Customer khata collection'} · {formatDateTime(p.created_at)}
+                          : 'Customer ledger collection'} · {formatDateTime(p.created_at)}
                       </p>
                     </div>
                     <div className="flex gap-1.5">
@@ -284,7 +284,7 @@ export default function AgenciesScreen() {
             </Select>
           </div>
           <div><Label>Notes</Label><Input value={payNotes} onChange={(e) => setPayNotes(e.target.value)} /></div>
-          {!isOwner && <p className="text-xs text-amber-600">Staff payments go to the owner's Pending Hisaab for approval.</p>}
+          {!isOwner && <p className="text-xs text-amber-600">Staff payments go to the owner&apos;s Pending Approvals queue.</p>}
           <ClickSpark className="w-full" disabled={busy} sparkColor={['#10b981', '#34d399']}>
             <Button className="w-full" onClick={submitPayment} disabled={busy}>{busy ? 'Submitting…' : isOwner ? 'Record Payment' : 'Submit for Approval'}</Button>
           </ClickSpark>

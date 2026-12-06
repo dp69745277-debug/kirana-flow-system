@@ -608,7 +608,7 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
 
                           <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-100">
                             <span className="text-amber-700 block text-[10px] font-semibold uppercase">
-                              Added to Khata
+                              Added to Ledger
                             </span>
                             <span className="font-bold text-amber-950">
                               {formatINR(order.khata_amount)}

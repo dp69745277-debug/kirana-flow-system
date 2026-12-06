@@ -133,9 +133,8 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
           <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${personality.dotClass}`} />
           <div className="min-w-0">
             <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: personality.hex }}>
-              {personality.badgeText}
+              {personality.label} Workspace
             </span>
-            <p className="text-xs text-slate-600 dark:text-slate-300 truncate">{personality.focusText}</p>
           </div>
         </div>
         {isOwner && (
@@ -195,7 +194,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
       {showGodown && (
         <MetricStrip>
           <MetricTile className="stagger-item stagger-1" label="Inventory Items" value={String(items.length)} icon={<Package size={14} />} tone="teal" accentHex={personality.hex} />
-          <MetricTile className="stagger-item stagger-2" label="Godown Value" value={formatINR(godownValue)} icon={<Wallet size={14} />} tone="green" accentHex={personality.hex} />
+          <MetricTile className="stagger-item stagger-2" label="Inventory Value" value={formatINR(godownValue)} icon={<Wallet size={14} />} tone="green" accentHex={personality.hex} />
           <MetricTile className="stagger-item stagger-3" label="Stock In Today" value={`+${todayIn.reduce((s, t) => s + t.quantity, 0).toLocaleString('en-IN')}`} sub={`${todayIn.length} entries`} icon={<ArrowDownToLine size={14} />} tone="blue" accentHex={personality.hex} />
           <MetricTile className="stagger-item stagger-4" label="Stock Out Today" value={`-${todayOut.reduce((s, t) => s + t.quantity, 0).toLocaleString('en-IN')}`} sub={`${todayOut.length} entries`} icon={<ArrowUpFromLine size={14} />} tone="amber" accentHex={personality.hex} />
         </MetricStrip>
@@ -207,7 +206,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
           <MetricTile className="stagger-item stagger-3" label="Pending Orders" value={String(pendingOrders)} icon={<ShoppingCart size={14} />} tone="amber" accentHex={personality.hex} />
         )}
         {wholesale && showKhata && (
-          <MetricTile className="stagger-item stagger-4" label="Total Khata" value={formatINR(totalKhata)} sub={`${overdueCustomers} overdue`} icon={<BookOpen size={14} />} tone="red" accentHex={personality.hex} />
+          <MetricTile className="stagger-item stagger-4" label="Total Ledger" value={formatINR(totalKhata)} sub={`${overdueCustomers} overdue`} icon={<BookOpen size={14} />} tone="red" accentHex={personality.hex} />
         )}
         {!wholesale && showGodown && (
           <MetricTile className="stagger-item stagger-3" label="Low Stock Items" value={String(lowStock.length)} icon={<Package size={14} />} tone="amber" accentHex={personality.hex} />
@@ -252,15 +251,15 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar isAnimationActive animationDuration={600} animationEasing="ease-out" dataKey="cash" name="Cash" stackId="s" fill="#10b981" radius={[0, 0, 0, 0]} />
                 <Bar isAnimationActive animationDuration={600} animationEasing="ease-out" dataKey="upi" name="UPI" stackId="s" fill="#0ea5e9" />
-                <Bar isAnimationActive animationDuration={600} animationEasing="ease-out" dataKey="credit" name="Khata (Udhaar)" stackId="s" fill="#f59e0b" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive animationDuration={600} animationEasing="ease-out" dataKey="credit" name="Credit Ledger" stackId="s" fill="#f59e0b" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
             <EmptyState
               icon={<TrendingUp size={28} />}
               title="Retail counter sales"
-              message="Record daily counter cash and UPI sales in Daily Hisaab to build your trend."
-              action={<button className="mt-2 text-sm font-medium text-emerald-700 hover:underline" onClick={() => setPage('hisaab')}>Open Daily Hisaab</button>}
+              message="Record daily cash and UPI sales in Daily Summary to build your trend."
+              action={<button className="mt-2 text-sm font-medium text-emerald-700 hover:underline" onClick={() => setPage('hisaab')}>Open Daily Summary</button>}
             />
           )}
           </Panel>
@@ -345,7 +344,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
               )}
             </Panel>
             <Panel title="Longest Overdue" bodyClassName="p-0">
-              {overdueList.length === 0 ? <p className="text-sm text-slate-400 py-6 text-center">No outstanding khata</p> : (
+              {overdueList.length === 0 ? <p className="text-sm text-slate-400 py-6 text-center">No outstanding ledger</p> : (
                 <ul className="divide-y divide-slate-100 dark:divide-[#22262f]">
                   {overdueList.map(({ c, days }) => (
                     <li key={c.id} className="flex items-center justify-between px-4 py-2 text-sm">

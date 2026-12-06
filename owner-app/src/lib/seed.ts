@@ -87,8 +87,8 @@ export async function seedDemoData(store: Store): Promise<{ ok: boolean; error?:
     const customers = custData as WholesaleCustomer[];
 
     await supabase.from('khata_transactions').insert([
-      { store_id: storeId, customer_id: customers[0].id, type: 'debit_manual', amount: 12500, payment_mode: null, balance_after: 12500, notes: 'Opening khata balance (demo)' },
-      { store_id: storeId, customer_id: customers[1].id, type: 'debit_manual', amount: 4300, payment_mode: null, balance_after: 4300, notes: 'Opening khata balance (demo)' },
+      { store_id: storeId, customer_id: customers[0].id, type: 'debit_manual', amount: 12500, payment_mode: null, balance_after: 12500, notes: 'Opening ledger balance (demo)' },
+      { store_id: storeId, customer_id: customers[1].id, type: 'debit_manual', amount: 4300, payment_mode: null, balance_after: 4300, notes: 'Opening ledger balance (demo)' },
     ]);
 
     return { ok: true };

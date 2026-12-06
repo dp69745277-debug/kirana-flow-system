@@ -294,16 +294,13 @@ export const PartnersScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex flex-wrap items-center gap-2">
-            <span>Partners, Referrals &amp; Payouts</span>
+            <span>Partners &amp; Payouts</span>
             {pendingPayouts.length > 0 && (
               <Badge variant="amber" size="sm">
                 {pendingPayouts.length} Payouts Pending
               </Badge>
             )}
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Configure affiliate commissions, review referred store conversions, and settle partner UPI payouts.
-          </p>
         </div>
 
         <Button
@@ -324,11 +321,8 @@ export const PartnersScreen: React.FC = () => {
             <IndianRupee className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Global Commission &amp; Referral Defaults
+                Commission Defaults
               </h2>
-              <p className="text-[11px] text-slate-400">
-                Applied automatically whenever a partner does not have a custom commission override.
-              </p>
             </div>
           </div>
 
@@ -394,11 +388,8 @@ export const PartnersScreen: React.FC = () => {
             <Wallet className="w-4 h-4 text-emerald-600" />
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Partner Payout Requests ({payouts.length})
+                Payout Requests ({payouts.length})
               </h2>
-              <p className="text-[11px] text-slate-400">
-                Verify UPI ID, transfer funds, and mark Paid with your UTR reference.
-              </p>
             </div>
           </div>
         </div>
@@ -497,11 +488,8 @@ export const PartnersScreen: React.FC = () => {
             <Users className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Registered Affiliate Partners ({partners.length})
+                Partners ({partners.length})
               </h2>
-              <p className="text-[11px] text-slate-400">
-                Manage partner accounts, custom commission overrides, and referral performance.
-              </p>
             </div>
           </div>
         </div>

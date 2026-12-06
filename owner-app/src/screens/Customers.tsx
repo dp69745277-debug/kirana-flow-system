@@ -59,7 +59,7 @@ export default function Customers() {
 
   const reminderTemplates = {
     en: (c: WholesaleCustomer, lastOrder: string) =>
-      `Dear ${c.name}, gentle reminder from ${store?.shop_name}: your pending khata balance is ${formatINR(c.current_khata_balance)}.${lastOrder ? ` Last order: ${lastOrder}.` : ''}${store?.upi_id ? ` Pay via UPI: ${store.upi_id}` : ''} Thank you!`,
+      `Hello ${c.name}, reminder from ${store?.shop_name}: your pending ledger balance is ${formatINR(c.current_khata_balance)}.${lastOrder ? ` Last order: ${lastOrder}.` : ''}${store?.upi_id ? ` Pay via UPI: ${store.upi_id}` : ''} Thank you!`,
     hinglish: (c: WholesaleCustomer, lastOrder: string) =>
       `Namaste ${c.name} ji, ${store?.shop_name} se yaad dilana tha — aapka khata balance ${formatINR(c.current_khata_balance)} pending hai.${lastOrder ? ` Last order: ${lastOrder}.` : ''}${store?.upi_id ? ` UPI pe bhejein: ${store.upi_id}` : ''} Dhanyawad!`,
     hi: (c: WholesaleCustomer, lastOrder: string) =>
@@ -133,7 +133,7 @@ export default function Customers() {
       }
       await supabase.from('audit_logs').insert({
         store_id: store.id, actor_user_id: user.id, actor_id: user.auth_user_id,
-        action: `Khata ${khataType === 'debit_manual' ? 'udhaar' : 'payment'} ${formatINR(amt)} — ${selected.shop_name}`,
+        action: `Ledger ${khataType === 'debit_manual' ? 'debit' : 'payment'} ${formatINR(amt)} — ${selected.shop_name}`,
         entity_type: 'khata_transaction',
         old_value: { khata_balance: selected.current_khata_balance },
         new_value: { khata_balance: newBal, amount: amt, type: khataType },
@@ -142,7 +142,7 @@ export default function Customers() {
     setBusy(false);
     if (error) return show(error.message, true);
     setKhataModal(false); setKhataAmount(''); setKhataNotes('');
-    show('Khata entry recorded');
+    show('Ledger entry recorded');
     void load();
   }
 
@@ -198,7 +198,7 @@ export default function Customers() {
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon={<Users size={32} />} title="No wholesale customers" message="Add customers to start taking orders and maintaining khata." />
+        <EmptyState icon={<Users size={32} />} title="No wholesale customers" message="Add customers to manage orders and credit ledgers." />
       ) : (
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {filtered.map((c, idx) => {
@@ -218,10 +218,10 @@ export default function Customers() {
                     </Badge>
                   </div>
                   <p className="mt-3 text-2xl font-semibold text-slate-900">{formatINR(c.current_khata_balance)}</p>
-                  <p className="text-xs text-slate-400">Khata balance · limit {formatINR(c.credit_limit)}</p>
+                  <p className="text-xs text-slate-400">Ledger balance · limit {formatINR(c.credit_limit)}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <Button variant="secondary" className="!py-2 text-xs flex-1" onClick={() => { setSelected(c); void load(); }}>
-                      Khata
+                      Ledger
                     </Button>
                     <a href={waLink(c.phone, buildReminder(c, lastOrder ? formatDateTime(lastOrder.created_at) : ''))} target="_blank" rel="noreferrer">
                       <Button variant="secondary" className="!py-2 text-xs text-emerald-700"><MessageCircle size={14} /></Button>
@@ -237,7 +237,7 @@ export default function Customers() {
       )}
 
       {/* Customer ledger */}
-      <Modal open={!!selected} onClose={() => setSelected(null)} title={`Khata — ${selected?.shop_name ?? ''}`} wide>
+      <Modal open={!!selected} onClose={() => setSelected(null)} title={`Ledger — ${selected?.shop_name ?? ''}`} wide>
         {selected && (() => {
           const entries = khata.filter((k) => k.customer_id === selected.id).sort((a, b) => b.created_at.localeCompare(a.created_at));
           return (
@@ -248,14 +248,14 @@ export default function Customers() {
                   <p className="text-xs text-slate-400">Current balance · Credit limit {formatINR(selected.credit_limit)}</p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  <Button className="!py-2 text-xs" onClick={() => { setKhataType('debit_manual'); setKhataModal(true); }}>+ Udhaar</Button>
+                  <Button className="!py-2 text-xs" onClick={() => { setKhataType('debit_manual'); setKhataModal(true); }}>+ Debit</Button>
                   <Button variant="secondary" className="!py-2 text-xs" onClick={() => { setKhataType('credit_payment'); setKhataModal(true); }}>+ Payment</Button>
                   <Button variant="secondary" className="!py-2 text-xs" onClick={() => downloadStatement('all')}><FileText size={13} /> PDF</Button>
                   <Button variant="secondary" className="!py-2 text-xs" onClick={() => downloadStatement('month')}>This Month</Button>
                 </div>
               </div>
               {entries.length === 0 ? (
-                <p className="text-sm text-slate-400 py-4 text-center">No khata entries yet</p>
+                <p className="text-sm text-slate-400 py-4 text-center">No ledger entries yet</p>
               ) : (
                 <ul className="space-y-2 max-h-80 overflow-y-auto">
                   {entries.map((k) => {
@@ -265,7 +265,7 @@ export default function Customers() {
                       <li key={k.id} className={cn('flex items-start justify-between gap-3 rounded-lg border px-3 py-2', isCredit ? 'border-emerald-100 bg-emerald-50/50' : 'border-amber-100 bg-amber-50/40')}>
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-slate-700">
-                            {order ? order.order_number : isCredit ? 'Payment Received' : 'Udhaar / Manual'}
+                            {order ? order.order_number : isCredit ? 'Payment Received' : 'Debit / Manual'}
                             {k.payment_mode ? ` · ${k.payment_mode}` : ''}
                           </p>
                           <p className="text-xs text-slate-400">
@@ -298,7 +298,7 @@ export default function Customers() {
           <div><Label required>Password (Customer App login)</Label><Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></div>
           <div className="col-span-1 sm:col-span-2"><Label>Shop Address</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
           <div><Label>Credit Limit (₹, optional)</Label><Input type="number" value={form.credit_limit} onChange={(e) => setForm({ ...form, credit_limit: e.target.value })} /></div>
-          <div><Label>Opening Khata Balance (₹)</Label><Input type="number" value={form.opening_balance} onChange={(e) => setForm({ ...form, opening_balance: e.target.value })} /></div>
+          <div><Label>Opening Ledger Balance (₹)</Label><Input type="number" value={form.opening_balance} onChange={(e) => setForm({ ...form, opening_balance: e.target.value })} /></div>
         </div>
         <p className="mt-2 text-[11px] text-slate-400">The customer can log in to the Wholesale Customer App with this mobile number and password.</p>
         <div className="mt-4 flex justify-end gap-2">
@@ -310,7 +310,7 @@ export default function Customers() {
       </Modal>
 
       {/* Khata entry */}
-      <Modal open={khataModal} onClose={() => setKhataModal(false)} title={khataType === 'debit_manual' ? 'Add Udhaar (Debit)' : 'Payment Received (Credit)'}>
+      <Modal open={khataModal} onClose={() => setKhataModal(false)} title={khataType === 'debit_manual' ? 'Add Debit (Credit Due)' : 'Payment Received (Credit)'}>
         <div className="space-y-3">
           <div>
             <Label required>Amount (₹)</Label>
@@ -326,7 +326,7 @@ export default function Customers() {
           )}
           <div>
             <Label>Notes / itemized details</Label>
-            <Input value={khataNotes} onChange={(e) => setKhataNotes(e.target.value)} placeholder="e.g. 2 pota chawal, 1 box oil" />
+            <Input value={khataNotes} onChange={(e) => setKhataNotes(e.target.value)} placeholder="e.g. 2 bags rice, 1 box oil" />
           </div>
           <ClickSpark className="w-full" disabled={busy} sparkColor={['#10b981', '#34d399']}>
             <Button className="w-full" onClick={() => submitKhataEntry()} disabled={busy}>{busy ? 'Saving…' : 'Save Entry'}</Button>
@@ -336,7 +336,7 @@ export default function Customers() {
 
       <ConfirmDialog
         open={!!deleteCustomer} title="Delete Customer"
-        message={`Delete ${deleteCustomer?.shop_name}? Their khata history will be removed. This cannot be undone.`}
+        message={`Delete ${deleteCustomer?.shop_name}? Their ledger history will be removed. This cannot be undone.`}
         onConfirm={async () => {
           if (!deleteCustomer) return;
           await supabase.from('wholesale_customers').delete().eq('id', deleteCustomer.id);

@@ -35,10 +35,10 @@ export function SpringSwitch({
 }
 
 const ADMIN_MODULE_LABELS: { key: ModuleKey; label: string; desc: string; icon: typeof Receipt }[] = [
-  { key: 'billing', label: 'Billing & Invoices', desc: 'Thermal slips, GST PDF & Kacha estimates', icon: Receipt },
-  { key: 'khata', label: 'Customer Khata Ledger', desc: 'Credit limits, ledger PDF & reminders', icon: BookOpen },
-  { key: 'godown', label: 'Godown & Stock', desc: 'Inventory, units & dead stock tracking', icon: Warehouse },
-  { key: 'truck_dispatch', label: 'Truck / Gadi Dispatch & OTP', desc: 'Bora, Bhada, driver link & cash OTP', icon: Truck },
+  { key: 'billing', label: 'Billing & Invoices', desc: 'Thermal receipts, GST PDF & quick estimates', icon: Receipt },
+  { key: 'khata', label: 'Credit Ledger', desc: 'Credit limits, ledger PDF & reminders', icon: BookOpen },
+  { key: 'godown', label: 'Warehouse & Stock', desc: 'Inventory, units & dead stock tracking', icon: Warehouse },
+  { key: 'truck_dispatch', label: 'Dispatch & Delivery OTP', desc: 'Bags/units, freight, driver link & cash OTP', icon: Truck },
   { key: 'customer_catalog', label: 'Wholesale Buyer Catalog', desc: 'Buyer ordering & pricing portal', icon: StoreIcon },
   { key: 'voice_order', label: 'Voice-Note Ordering', desc: 'Marathi, Hindi & English speech input', icon: Mic },
 ];

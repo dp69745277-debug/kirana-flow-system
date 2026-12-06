@@ -102,7 +102,7 @@ export function LegalPageScreen({
   const rawWa = (brand.support_whatsapp || brand.support_phone || '').replace(/\D/g, '');
   const waPhone = rawWa ? (rawWa.startsWith('91') ? rawWa : `91${rawWa}`) : '';
   const officeAddress =
-    brand.office_address || 'APMC Market Yard, Office No. 12, Maharashtra, India';
+    brand.office_address || 'Wholesale Market Hub, Office No. 12, Maharashtra, India';
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] text-slate-900 dark:text-slate-100">
@@ -189,7 +189,7 @@ export function LegalPageScreen({
             <section className="space-y-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               <h2 className="font-bold text-slate-900 dark:text-white">3. India DPDP Act Compliance</h2>
               <p>
-                In accordance with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023, referral tracking shares only aggregated store conversion status and commission amounts with the referring partner — referred merchants&apos; private bills, customer Khata, and inventory stay strictly private.
+                In accordance with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023, referral tracking shares only aggregated store conversion status and commission amounts with the referring partner — referred merchants&apos; private bills, customer Credit Ledger, and inventory stay strictly private.
               </p>
             </section>
           </Card>

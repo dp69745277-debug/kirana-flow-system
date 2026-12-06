@@ -126,14 +126,11 @@ export const AdminsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <span>Platform Administrators</span>
+            <span>Administrators</span>
             <Badge variant="emerald" size="sm">
               {admins.length} Admins
             </Badge>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Strict admin-only access control. Only accounts listed in this table can log into this control panel.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">

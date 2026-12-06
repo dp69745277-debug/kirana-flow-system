@@ -18,7 +18,7 @@ export function DispatchTrackerCard({ dispatch }: { dispatch: TruckDispatch }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-            {dispatch.order_number ? `Order #${dispatch.order_number}` : 'Mandi Truck Dispatch'}
+            {dispatch.order_number ? `Order #${dispatch.order_number}` : 'Dispatch & Delivery'}
           </div>
           <div className="text-sm font-extrabold text-slate-900 dark:text-slate-100 mt-0.5">
             {t('dispatch.driver')}: {dispatch.driver_name || 'Assigned'}

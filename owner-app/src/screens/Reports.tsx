@@ -123,14 +123,14 @@ export default function Reports() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard label="Live Godown Value" value={formatINR(godownValue)} tone="green" />
+        <StatCard label="Inventory Value" value={formatINR(godownValue)} tone="green" />
         <StatCard label="Total Dispatched Value" value={formatINR(dispatchedValue)} tone="amber" />
         <StatCard label="Total Collections" value={formatINR(collections)} tone="teal" />
-        <StatCard label="Net Khata Change" value={formatINR(khataChange)} tone={khataChange > 0 ? 'red' : 'green'} />
+        <StatCard label="Net Ledger Change" value={formatINR(khataChange)} tone={khataChange > 0 ? 'red' : 'green'} />
       </div>
 
       <Card className="p-4">
-        <h3 className="font-semibold text-slate-800 mb-3">Per-Item Consumption (Khapat) Ranking</h3>
+        <h3 className="font-semibold text-slate-800 mb-3">Per-Item Consumption Ranking</h3>
         <Input placeholder="Search items…" value={search} onChange={(e) => setSearch(e.target.value)} className="mb-3" />
         {consumption.length === 0 ? (
           <EmptyState icon={<BarChart3 size={28} />} title="No dispatches in this range" />
@@ -166,8 +166,8 @@ export default function Reports() {
             )}
           </Card>
           <Card className="p-4">
-            <h3 className="font-semibold text-slate-800 mb-3">Overdue Khata Aging Report</h3>
-            {aging.length === 0 ? <p className="text-sm text-slate-400">No outstanding khata</p> : (
+            <h3 className="font-semibold text-slate-800 mb-3">Overdue Ledger Aging</h3>
+            {aging.length === 0 ? <p className="text-sm text-slate-400">No outstanding ledger</p> : (
               <ul className="space-y-1.5">
                 {aging.map(({ c, days }) => (
                   <li key={c.id} className="flex items-center justify-between text-sm">

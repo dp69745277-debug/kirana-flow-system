@@ -55,7 +55,7 @@ export function ThemeWipeButton({ className = '' }: { className?: string }) {
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? 'Switch to Daylight Mandi Mode' : 'Switch to Dark Mode'}
+      aria-label={dark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
       title={dark ? 'Daylight Theme' : 'Dark Mode'}
       className={`min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 tactile-btn ${className}`}
     >

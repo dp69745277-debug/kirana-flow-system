@@ -395,7 +395,7 @@ export default function Orders() {
       `Customer: ${customer?.shop_name ?? ''}`,
       '', itemLines, '',
       `Total: *${formatINR(o.final_total)}*`,
-      `Payment: ${o.payment_mode?.toUpperCase()}${o.khata_amount ? ` (Khata: ${formatINR(o.khata_amount)})` : ' — PAID'}`,
+      `Payment: ${o.payment_mode?.toUpperCase()}${o.khata_amount ? ` (Ledger: ${formatINR(o.khata_amount)})` : ' — PAID'}`,
       `Delivered by: ${users.find((u) => u.id === o.delivered_by_user_id)?.name ?? 'Staff'}`,
       formatDateTime(o.updated_at),
       store!.upi_id ? `Pay via UPI: ${store!.upi_id}` : '',
@@ -612,7 +612,7 @@ export default function Orders() {
                       {o.payment_mode && (
                         <p className="mt-2 text-xs text-slate-500">
                           Settled via {(o.payment_mode ?? '').toUpperCase()}
-                          {o.khata_amount ? ` · Khata ${formatINR(o.khata_amount)}` : ' · Fully paid'}
+                          {o.khata_amount ? ` · Ledger ${formatINR(o.khata_amount)}` : ' · Fully paid'}
                           {o.delivered_by_user_id && ` · by ${users.find((u) => u.id === o.delivered_by_user_id)?.name}`}
                         </p>
                       )}
@@ -709,7 +709,7 @@ export default function Orders() {
                   <Select value={payMode} onChange={(e) => setPayMode(e.target.value as 'cash' | 'upi' | 'khata' | 'split')}>
                     <option value="cash">Cash</option>
                     <option value="upi">UPI</option>
-                    <option value="khata">Khata (Credit)</option>
+                    <option value="khata">Credit Ledger</option>
                     <option value="split">Split Payment</option>
                   </Select>
                 </div>
@@ -730,7 +730,7 @@ export default function Orders() {
                 <div className="flex justify-between text-slate-500"><span>Discount</span><span>- {formatINR(discount)}</span></div>
                 <div className="flex justify-between font-semibold text-slate-900"><span>Total</span><span>{formatINR(total)}</span></div>
                 <div className="flex justify-between text-slate-500"><span>Paid now</span><span>{formatINR(paid)}</span></div>
-                {khata > 0 && <div className="flex justify-between text-amber-700 font-medium"><span>To Khata</span><span>{formatINR(khata)}</span></div>}
+                {khata > 0 && <div className="flex justify-between text-amber-700 font-medium"><span>To Ledger</span><span>{formatINR(khata)}</span></div>}
               </div>
 
               {(payMode === 'upi' || (payMode === 'split' && Number(splitPaid) > 0)) && gatewayMode?.is_enabled && gatewayMode?.provider !== 'manual_upi' && (
@@ -751,7 +751,7 @@ export default function Orders() {
                 </div>
               )}
 
-              <p className="text-[11px] text-slate-400">Stock auto-deducts and credit posts to Khata on completion. Price changes are audit-logged.</p>
+              <p className="text-[11px] text-slate-400">Stock deducts and balance updates automatically on completion.</p>
               <ClickSpark className="w-full" disabled={busy} sparkColor={['#10b981', '#34d399']}>
                 <Button className="w-full" onClick={() => applySettlement()} disabled={busy}>{busy ? 'Completing…' : 'Complete Order'}</Button>
               </ClickSpark>

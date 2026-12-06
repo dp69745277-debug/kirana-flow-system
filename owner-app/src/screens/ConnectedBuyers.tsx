@@ -188,7 +188,7 @@ export default function ConnectedBuyers() {
       {/* Top Store ID Share + Primary CTA */}
       <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Your Mandi Store ID</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Your Store ID</p>
           <div className="flex items-center gap-2 mt-0.5">
             <span className="text-xl font-extrabold font-mono text-slate-900 dark:text-slate-100 tracking-wide">
               {store.store_code}
@@ -203,7 +203,7 @@ export default function ConnectedBuyers() {
             </button>
           </div>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            Share this ID with Wholesalers / Hybrid shops so they can connect and place stock orders.
+            Share this ID with buyers to connect and place orders.
           </p>
         </div>
         <Button
@@ -503,7 +503,7 @@ export default function ConnectedBuyers() {
           if (disconnectTarget) void handleRespond(disconnectTarget.id, 'rejected');
         }}
         title="Disconnect Buyer?"
-        message={`Remove B2B link with ${disconnectTarget?.buyer_store?.shop_name ?? 'this buyer'}? Past orders & Khata balances remain untouched.`}
+        message={`Remove B2B link with ${disconnectTarget?.buyer_store?.shop_name ?? 'this buyer'}? Past orders & Ledger balances remain untouched.`}
         confirmLabel="Disconnect"
       />
     </div>

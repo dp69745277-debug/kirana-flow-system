@@ -42,21 +42,21 @@ export const SettingsScreen: React.FC = () => {
   // White-label Branding state
   const [id, setId] = useState<string>('');
   const [appName, setAppName] = useState('VyaparFlow');
-  const [tagline, setTagline] = useState('Smart Mandi & Wholesale Trade Platform');
+  const [tagline, setTagline] = useState('Smart B2B & Wholesale Trade Platform');
   const [logoUrl, setLogoUrl] = useState('');
   const [primaryColor, setPrimaryColor] = useState('#0F766E');
   const [accentColor, setAccentColor] = useState('#D97706');
   const [supportPhone, setSupportPhone] = useState('9876543210');
   const [supportWhatsapp, setSupportWhatsapp] = useState('9876543210');
   const [supportEmail, setSupportEmail] = useState('support@vyaparflow.in');
-  const [officeAddress, setOfficeAddress] = useState('APMC Market Yard, Office No. 12, Maharashtra, India');
+  const [officeAddress, setOfficeAddress] = useState('Wholesale Market Hub, Office No. 12, Maharashtra, India');
   const [defaultTrialDays, setDefaultTrialDays] = useState(7);
 
   // Web Maintenance Mode state
   const [maintenanceOwner, setMaintenanceOwner] = useState(false);
   const [maintenanceCustomer, setMaintenanceCustomer] = useState(false);
   const [maintenanceMessage, setMaintenanceMessage] = useState(
-    'We are upgrading our servers to make your billing & mandi experience even faster. All your data is 100% safe!'
+    'We are upgrading our servers to make your billing & wholesale experience even faster. All your data is 100% safe!'
   );
   const [maintenanceEta, setMaintenanceEta] = useState('30 mins');
 
@@ -75,21 +75,21 @@ export const SettingsScreen: React.FC = () => {
       if (data) {
         setId(data.id);
         setAppName(data.app_name || data.brand_name || 'VyaparFlow');
-        setTagline(data.tagline || 'Smart Mandi & Wholesale Trade Platform');
+        setTagline(data.tagline || 'Smart B2B & Wholesale Trade Platform');
         setLogoUrl(data.logo_url || '');
         setPrimaryColor(data.primary_color || '#0F766E');
         setAccentColor(data.accent_color || '#D97706');
         setSupportPhone(data.support_phone || '9876543210');
         setSupportWhatsapp(data.support_whatsapp || '9876543210');
         setSupportEmail(data.support_email || 'support@vyaparflow.in');
-        setOfficeAddress(data.office_address || 'APMC Market Yard, Office No. 12, Maharashtra, India');
+        setOfficeAddress(data.office_address || 'Wholesale Market Hub, Office No. 12, Maharashtra, India');
         setDefaultTrialDays(Number(data.default_trial_days) || 7);
 
         setMaintenanceOwner(Boolean(data.maintenance_owner));
         setMaintenanceCustomer(Boolean(data.maintenance_customer));
         setMaintenanceMessage(
           data.maintenance_message ||
-            'We are upgrading our servers to make your billing & mandi experience even faster. All your data is 100% safe!'
+            'We are upgrading our servers to make your billing & wholesale experience even faster. All your data is 100% safe!'
         );
         setMaintenanceEta(data.maintenance_eta || '30 mins');
       }
@@ -144,7 +144,7 @@ export const SettingsScreen: React.FC = () => {
         maintenance_customer: nextCustomer,
         maintenance_message:
           maintenanceMessage.trim() ||
-          'We are upgrading our servers to make your billing & mandi experience even faster. All your data is 100% safe!',
+          'We are upgrading our servers to make your billing & wholesale experience even faster. All your data is 100% safe!',
         maintenance_eta: maintenanceEta.trim() || null,
         updated_at: new Date().toISOString(),
       };
@@ -183,20 +183,20 @@ export const SettingsScreen: React.FC = () => {
       const payload = {
         app_name: cleanAppName,
         brand_name: cleanAppName,
-        tagline: tagline.trim() || 'Smart Mandi & Wholesale Trade Platform',
+        tagline: tagline.trim() || 'Smart B2B & Wholesale Trade Platform',
         logo_url: logoUrl.trim() || null,
         primary_color: primaryColor || '#0F766E',
         accent_color: accentColor || '#D97706',
         support_phone: supportPhone.trim(),
         support_whatsapp: supportWhatsapp.trim(),
         support_email: supportEmail.trim() || 'support@vyaparflow.in',
-        office_address: officeAddress.trim() || 'APMC Market Yard, Office No. 12, Maharashtra, India',
+        office_address: officeAddress.trim() || 'Wholesale Market Hub, Office No. 12, Maharashtra, India',
         default_trial_days: Math.max(1, Number(defaultTrialDays) || 7),
         maintenance_owner: maintenanceOwner,
         maintenance_customer: maintenanceCustomer,
         maintenance_message:
           maintenanceMessage.trim() ||
-          'We are upgrading our servers to make your billing & mandi experience even faster. All your data is 100% safe!',
+          'We are upgrading our servers to make your billing & wholesale experience even faster. All your data is 100% safe!',
         maintenance_eta: maintenanceEta.trim() || null,
         updated_at: new Date().toISOString(),
       };
@@ -223,14 +223,11 @@ export const SettingsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <span>System & Brand Control</span>
+            <span>Settings</span>
             <Badge variant={maintenanceOwner || maintenanceCustomer ? 'amber' : 'emerald'} size="sm">
               {maintenanceOwner || maintenanceCustomer ? 'Maintenance ON' : 'All Apps Online'}
             </Badge>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Live White-Label Branding, Owner/Customer Web Maintenance Mode, and Platform Admins.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -287,11 +284,8 @@ export const SettingsScreen: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Live Web Maintenance Mode (Realtime Sync)
+                    Maintenance Mode
                   </h2>
-                  <p className="text-[11px] text-slate-400">
-                    Instantly lock Owner/Staff App and/or Customer App during upgrades without touching Super Admin.
-                  </p>
                 </div>
               </div>
 
@@ -391,7 +385,7 @@ export const SettingsScreen: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-2">
-                <Label>Custom Maintenance Message (Shown to Shopkeepers / Customers)</Label>
+                <Label>Maintenance Message</Label>
                 <Textarea
                   rows={2}
                   value={maintenanceMessage}
@@ -429,11 +423,8 @@ export const SettingsScreen: React.FC = () => {
                 <Palette className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Platform White-Label Branding (Realtime Synced)
+                    Platform Branding
                   </h2>
-                  <p className="text-[11px] text-slate-400">
-                    Updates App Name, Tagline, Colors, Logo, Login screens, Invoices &amp; Support across all 3 apps.
-                  </p>
                 </div>
               </div>
               <Badge variant={isSuperAdmin ? 'emerald' : 'amber'} size="xs">
@@ -486,7 +477,7 @@ export const SettingsScreen: React.FC = () => {
                 <Input
                   value={tagline}
                   onChange={(e) => setTagline(e.target.value)}
-                  placeholder="Smart Mandi & Wholesale Trade Platform"
+                  placeholder="Smart B2B & Wholesale Trade Platform"
                 />
               </div>
             </div>
@@ -573,7 +564,7 @@ export const SettingsScreen: React.FC = () => {
                 <Input
                   value={officeAddress}
                   onChange={(e) => setOfficeAddress(e.target.value)}
-                  placeholder="Office No., Market Yard, City, State, PIN"
+                  placeholder="Office No., Market / Warehouse, City, State, PIN"
                 />
               </div>
               <div>

@@ -41,7 +41,7 @@ export default function DeadStock() {
         ))}
       </div>
 
-      <p className="text-sm text-slate-500">Items with <b>zero stock movement in the last {days} days</b> — stock sitting dead in the godown.</p>
+      <p className="text-sm text-slate-500">Items with <b>zero stock movement in the last {days} days</b>.</p>
 
       {dead.length === 0 ? (
         <EmptyState icon={<Skull size={32} />} title="No dead stock" message={`Everything moved in the last ${days} days. Good going!`} />

@@ -143,7 +143,7 @@ export default function DispatchesScreen() {
           customer_id: customerId || null,
           customer_name: customerName.trim(),
           customer_phone: customerPhone.trim() || null,
-          driver_name: driverName.trim() || 'Gadi Driver',
+          driver_name: driverName.trim() || 'Delivery Driver',
           driver_phone: driverPhone.trim() || null,
           vehicle_number: vehicleNumber.trim() || null,
           bora_count: Math.max(0, Number(boraCount) || 0),
@@ -167,7 +167,7 @@ export default function DispatchesScreen() {
         new_value: created,
       });
 
-      toast('Truck Dispatch created with zero-login Driver link!');
+      toast('Dispatch created with zero-login Driver link!');
       setCreateOpen(false);
       setDriverName('');
       setDriverPhone('');
@@ -206,7 +206,7 @@ export default function DispatchesScreen() {
         return;
       }
       playNotificationChime('success');
-      setCelebrationMsg(`₹${handover.amount} verified from ${handover.driver_name} & credited to Khata!`);
+      setCelebrationMsg(`₹${handover.amount} verified from ${handover.driver_name} & credited to Ledger!`);
       setTimeout(() => setCelebrationMsg(''), 5000);
       await loadData();
     } catch (err: unknown) {
@@ -220,7 +220,7 @@ export default function DispatchesScreen() {
     try {
       const { error } = await supabase.rpc('dispute_cash_handover', {
         p_handover_id: handover.id,
-        p_reason: 'Cash mismatch reported by Mandi Owner',
+        p_reason: 'Cash mismatch reported by Store Owner',
       });
       if (error) throw error;
       toast('Cash handover marked Disputed');
@@ -245,28 +245,17 @@ export default function DispatchesScreen() {
 
   return (
     <div className="space-y-6 pb-8">
-      {/* Header + 1 Clear Primary CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">
-            {t('nav.dispatches')} & {t('otp.title')}
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Zero-login Driver Lite link • 4-Stage Tracker • Cash-in-Transit 4-digit OTP
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" onClick={() => void loadData()} className="min-h-[48px]">
-            <RefreshCw size={16} />
-          </Button>
-          <Button
-            onClick={() => setCreateOpen(true)}
-            className="min-h-[48px] px-4 bg-brand text-white font-bold shadow-md tactile-btn"
-          >
-            <Plus size={18} /> {t('cta.createDispatch')}
-          </Button>
-        </div>
+      {/* Primary Actions */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button variant="secondary" onClick={() => void loadData()} className="min-h-[44px]">
+          <RefreshCw size={16} />
+        </Button>
+        <Button
+          onClick={() => setCreateOpen(true)}
+          className="min-h-[44px] px-4 bg-brand text-white font-bold shadow-md tactile-btn"
+        >
+          <Plus size={18} /> {t('cta.createDispatch')}
+        </Button>
       </div>
 
       <CelebrationCheck show={Boolean(celebrationMsg)} title={t('otp.verifiedToast')} subtitle={celebrationMsg} />
@@ -360,8 +349,8 @@ export default function DispatchesScreen() {
       ) : dispatches.length === 0 ? (
         <EmptyState
           icon={<Truck size={28} />}
-          title="No Gadi / Truck Dispatches Yet"
-          subtitle="Create a dispatch to track Bora, Bhada, Load Photo, and send a Zero-Login link to the driver."
+          title="No Dispatches Yet"
+          message="Create a dispatch to track bags/units, freight, load photo, and share a driver link."
         />
       ) : (
         <div className="space-y-3">
@@ -435,7 +424,7 @@ export default function DispatchesScreen() {
             <div>
               <Label>Link to Order (Optional)</Label>
               <Select value={orderId} onChange={(e) => handleOrderSelect(e.target.value)}>
-                <option value="">-- Direct Mandi Dispatch (No Order) --</option>
+                <option value="">-- Direct Dispatch (No Order) --</option>
                 {orders.map((o) => (
                   <option key={o.id} value={o.id}>
                     #{o.order_number} • {o.customer?.shop_name || o.customer?.name} (₹{o.final_total})
@@ -480,7 +469,7 @@ export default function DispatchesScreen() {
               <Input value={driverPhone} onChange={(e) => setDriverPhone(e.target.value)} placeholder="98XXXXXXXX" />
             </div>
             <div>
-              <Label>Gadi Number</Label>
+              <Label>Vehicle Number</Label>
               <Input value={vehicleNumber} onChange={(e) => setVehicleNumber(e.target.value)} placeholder="MH-12-AB-1234" />
             </div>
           </div>

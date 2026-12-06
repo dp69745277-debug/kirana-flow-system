@@ -11,14 +11,14 @@ interface ChatMessage {
 
 const STARTER_CHIPS = [
   'How do I track a truck?',
-  'How does Khata work?',
+  'How does the Credit Ledger work?',
   'How do I give Cash OTP to driver?',
 ];
 
 function buildPlaceholderReply(query: string, appName: string): string {
   const q = query.toLowerCase();
   if (q.includes('truck') || q.includes('track')) {
-    return `${appName} AI Guide — Ready to connect: Open "Orders" to view the live 4-stage Truck Tracker with Bora count, load photo, and live map link.`;
+    return `${appName} AI Guide — Ready to connect: Open "Orders" to view live 4-stage Dispatch tracking, load photo, and live map link.`;
   }
   if (q.includes('khata') || q.includes('otp') || q.includes('cash')) {
     return `${appName} AI Guide — Ready to connect: Open "Ledger" to check your balance or tap "Hand Cash to Driver" to generate a secure 4-digit OTP.`;

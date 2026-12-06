@@ -5,18 +5,18 @@ import type { PlatformBranding } from '@/lib/types';
 const DEFAULT_BRAND: PlatformBranding = {
   id: null,
   app_name: 'VyaparFlow',
-  tagline: 'Smart Mandi & Wholesale Trade Platform',
+  tagline: 'Smart B2B & Wholesale Trade Platform',
   logo_url: null,
   primary_color: '#0F766E',
   accent_color: '#D97706',
   support_whatsapp: null,
   support_phone: null,
   support_email: 'support@vyaparflow.in',
-  office_address: 'APMC Market Yard, Office No. 12, Maharashtra, India',
+  office_address: 'Wholesale Market Hub, Office No. 12, Maharashtra, India',
   maintenance_owner: false,
   maintenance_customer: false,
   maintenance_message:
-    'We are upgrading our servers to serve you faster. Your orders and Khata ledger remain 100% safe!',
+    'We are upgrading our servers to serve you faster. Your orders and Credit Ledger remain 100% safe!',
   maintenance_eta: '30 mins',
 };
 
@@ -78,7 +78,7 @@ export function BrandProvider({
           ...prev,
           ...partial,
           app_name: partial.app_name || prev.app_name || 'VyaparFlow',
-          tagline: partial.tagline || prev.tagline || 'Smart Mandi & Wholesale Trade Platform',
+          tagline: partial.tagline || prev.tagline || 'Smart B2B & Wholesale Trade Platform',
           primary_color: partial.primary_color || prev.primary_color || '#0F766E',
           accent_color: partial.accent_color || prev.accent_color || '#D97706',
         };

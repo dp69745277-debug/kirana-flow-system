@@ -12,7 +12,7 @@ const PERM_DEFS: Array<{ key: keyof StaffPermissions; label: string }> = [
   { key: 'can_update_stock', label: 'Can Update Stock (Stock-In / Stock-Out)' },
   { key: 'can_manage_orders', label: 'Can Manage & Deliver Wholesale Orders' },
   { key: 'can_adjust_price', label: 'Can Adjust Price / Give Discount on Delivery' },
-  { key: 'can_view_khata', label: 'Can View & Record Khata Entries' },
+  { key: 'can_view_khata', label: 'Can View & Record Ledger Entries' },
   { key: 'can_view_agencies', label: 'Can View Agency Balances & Submit Payments' },
   { key: 'can_view_reports', label: 'Can View Reports & Dead Stock' },
 ];
@@ -254,7 +254,7 @@ export default function Staff() {
             </div>
 
             <div>
-              <Label>Restricted Mode — Hide Khata & Account Details (fulfillment only)</Label>
+              <Label>Restricted Mode — Hide Ledger & Account Details (fulfillment only)</Label>
               <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
                 {customers.map((c) => (
                   <label key={c.id} className="flex items-center gap-2 text-sm text-slate-600">
@@ -265,7 +265,7 @@ export default function Staff() {
                 ))}
                 {customers.length === 0 && <p className="text-xs text-slate-400">No customers yet</p>}
               </div>
-              <p className="mt-1 text-[11px] text-slate-400">These customers' khata balances, ledger and phone analytics stay hidden from this staff member — they can still pack and deliver their orders.</p>
+              <p className="mt-1 text-[11px] text-slate-400">Balances, ledger history, and phone analytics remain hidden while staff can still pack and deliver orders.</p>
             </div>
 
             <Button className="w-full" onClick={savePerms} disabled={busy}>{busy ? 'Saving…' : 'Save Permissions'}</Button>

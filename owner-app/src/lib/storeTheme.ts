@@ -64,9 +64,9 @@ const PERSONALITIES: Record<NormalizedStoreKind, StorePersonality> = {
   },
   mandi: {
     key: 'mandi',
-    label: 'Mandi',
-    badgeText: 'Mandi · Pedhi & Dispatch',
-    focusText: 'Pedhi Operations, Connected Buyers & Truck Dispatch',
+    label: 'Distributor',
+    badgeText: 'Distributor · B2B & Dispatch',
+    focusText: 'Distributor Operations, Connected Buyers & Dispatch',
     hex: '#B45309',
     badgeClass:
       'bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',

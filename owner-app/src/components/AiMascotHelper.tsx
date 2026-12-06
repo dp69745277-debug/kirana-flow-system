@@ -11,7 +11,7 @@ interface ChatMessage {
 
 const STARTER_CHIPS = [
   'How do I track a truck?',
-  'How does Khata work?',
+  'How does the Credit Ledger work?',
   'How do I share my Digital Card?',
 ];
 
@@ -21,7 +21,7 @@ function buildPlaceholderReply(query: string, appName: string): string {
     return `${appName} AI Guide — Ready to connect: Open "Dispatch" to generate a zero-login Driver Link with 4-stage tracking (Packed → Loaded → On The Way → Delivered), load photos, and live GPS location.`;
   }
   if (q.includes('khata') || q.includes('ledger') || q.includes('otp')) {
-    return `${appName} AI Guide — Ready to connect: Open "Ledger" to record credits/udhaar, export PDF statements, or verify 4-digit Cash-in-Transit OTPs under Dispatch to credit Khata automatically.`;
+    return `${appName} AI Guide — Ready to connect: Open "Ledger" to record credits/debits, export PDF statements, or verify 4-digit Cash-in-Transit OTPs under Dispatch to credit the Ledger automatically.`;
   }
   if (q.includes('card') || q.includes('qr')) {
     return `${appName} AI Guide — Ready to connect: Tap "Card" in the top bar or inside "Settings" to view and share your Digital Business Card + UPI QR directly via WhatsApp.`;

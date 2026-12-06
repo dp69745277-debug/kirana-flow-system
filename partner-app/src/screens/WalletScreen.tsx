@@ -106,11 +106,8 @@ export const WalletScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Wallet &amp; UPI Payouts
+            Wallet &amp; Payouts
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage your UPI ID, withdraw available commissions, and track Admin UTR settlements.
-          </p>
         </div>
 
         <Button
@@ -171,11 +168,8 @@ export const WalletScreen: React.FC = () => {
               <Wallet className="w-4 h-4 text-teal-700 dark:text-teal-400" />
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Payout UPI Details
+                  Payout UPI ID
                 </h2>
-                <p className="text-[11px] text-slate-400">
-                  Admin settles requested withdrawals directly to this UPI ID.
-                </p>
               </div>
             </div>
 
@@ -273,11 +267,8 @@ export const WalletScreen: React.FC = () => {
       <Card className="overflow-hidden">
         <div className="p-5 border-b border-slate-100 dark:border-slate-800">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-            Payout Settlement History ({payouts.length})
+            Payout History ({payouts.length})
           </h2>
-          <p className="text-[11px] text-slate-400">
-            Track requested withdrawals and verified UPI / UTR payment references from Admin.
-          </p>
         </div>
 
         {payouts.length === 0 ? (

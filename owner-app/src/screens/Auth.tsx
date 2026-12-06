@@ -600,31 +600,17 @@ export default function AuthScreen({
 
         <div className="max-w-md">
           <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-[1.2]">
-            The complete ledger for Indian trade.
+            The complete ledger for B2B trade.
           </h1>
           <p className="mt-4 text-sm text-white/70 leading-relaxed">
-            Godown stock, party khata, daily hisaab, mandi dispatch and wholesale billing — one sharp, fast workspace for every counter.
+            Inventory, credit ledger, daybook, dispatch and billing in one fast workspace.
           </p>
-          <div className="mt-8 grid grid-cols-3 border border-white/15 divide-x divide-white/15">
-            <div className="p-4">
-              <p className="text-xl font-bold tabular-nums">₹4.2Cr+</p>
-              <p className="text-[11px] text-white/60 mt-0.5">Daily ledger volume</p>
-            </div>
-            <div className="p-4">
-              <p className="text-xl font-bold tabular-nums">12,000+</p>
-              <p className="text-[11px] text-white/60 mt-0.5">Shops &amp; pedhis</p>
-            </div>
-            <div className="p-4">
-              <p className="text-xl font-bold tabular-nums">99.9%</p>
-              <p className="text-[11px] text-white/60 mt-0.5">Uptime, always on</p>
-            </div>
-          </div>
         </div>
 
         <ul className="space-y-3 text-sm text-white/80">
-          <li className="flex items-center gap-3"><ShieldCheck size={16} className="text-emerald-400 shrink-0" /> OTP-verified logins with bank-grade security</li>
-          <li className="flex items-center gap-3"><IndianRupee size={16} className="text-emerald-400 shrink-0" /> Built for ₹ accounting — khata, udhaar &amp; hisaab</li>
-          <li className="flex items-center gap-3"><Warehouse size={16} className="text-emerald-400 shrink-0" /> Retail, Wholesale, Hybrid &amp; Mandi ready</li>
+          <li className="flex items-center gap-3"><ShieldCheck size={16} className="text-emerald-400 shrink-0" /> Fast Order &amp; Dispatch</li>
+          <li className="flex items-center gap-3"><IndianRupee size={16} className="text-emerald-400 shrink-0" /> Live Credit Ledger</li>
+          <li className="flex items-center gap-3"><Warehouse size={16} className="text-emerald-400 shrink-0" /> Instant UPI &amp; Invoices</li>
         </ul>
       </aside>
 
@@ -659,18 +645,30 @@ export default function AuthScreen({
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{brand.tagline}</p>
           </div>
 
-          <div className="hidden lg:block mb-6">
+          <div className="hidden lg:block mb-5">
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-              {mode === 'login' ? 'Sign in to your workspace' : mode === 'forgot' ? 'Reset your password' : 'Create your account'}
+              {mode === 'login' ? 'Sign In' : mode === 'forgot' ? 'Reset Password' : mode === 'storeType' ? 'Store Type' : mode === 'modules' ? t('modules.title') : 'Create Account'}
             </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Owner &amp; staff login with 10-digit mobile number</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              {mode === 'login'
+                ? 'Owner & staff login with 10-digit mobile number'
+                : mode === 'forgot'
+                ? 'Verify your registered mobile or email'
+                : mode === 'storeType'
+                ? 'Step 2 of 3 — Select your business model'
+                : mode === 'modules'
+                ? `Step 3 of 3 — ${t('modules.subtitle')}`
+                : 'Step 1 of 3 — Business details'}
+            </p>
           </div>
 
           <div className="border border-slate-200 dark:border-[#262b36] bg-white dark:bg-[#161920] p-5 sm:p-6">
           {mode === 'login' && (
             <div>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Login</h2>
-              <p className="text-xs text-slate-500 mb-4">Owner &amp; staff mobile login</p>
+              <div className="lg:hidden mb-4">
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Sign In</h2>
+                <p className="text-xs text-slate-500">Owner &amp; staff mobile login</p>
+              </div>
               {loginSuccess && (
                 <div className="mb-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-start gap-2">
                   <CheckCircle2 size={15} className="shrink-0 mt-0.5" />
@@ -880,11 +878,11 @@ export default function AuthScreen({
 
           {mode === 'register' && (
             <div>
-              <div className="flex items-center gap-2 mb-3">
+              <div className="flex items-center gap-2 mb-3 lg:hidden">
                 {onBack && <button onClick={onBack} className="p-1 rounded hover:bg-slate-100"><ChevronLeft size={18} /></button>}
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Create Account</h2>
               </div>
-              <p className="text-xs text-slate-500 mb-3">Step 1 of 3 — Business details</p>
+              <p className="text-xs text-slate-500 mb-3 lg:hidden">Step 1 of 3 — Business details</p>
               <div className="space-y-3">
                 <div>
                   <Label required>Mobile Number</Label>
@@ -1014,9 +1012,9 @@ export default function AuthScreen({
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <button onClick={() => setMode('register')} className="p-1 rounded hover:bg-slate-100"><ChevronLeft size={18} /></button>
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Store Type</h2>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 lg:hidden">Store Type</h2>
               </div>
-              <p className="text-xs text-slate-500 mb-4">Step 2 of 3 — Select your model</p>
+              <p className="text-xs text-slate-500 mb-4 lg:hidden">Step 2 of 3 — Select your model</p>
               <div className="grid grid-cols-2 gap-3">
                 {STORE_TYPES.map((st) => {
                   const Icon = st.icon;
@@ -1051,9 +1049,9 @@ export default function AuthScreen({
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <button onClick={() => setMode('storeType')} className="p-1 rounded hover:bg-slate-100"><ChevronLeft size={18} /></button>
-                <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">{t('modules.title')}</h2>
+                <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 lg:hidden">{t('modules.title')}</h2>
               </div>
-              <p className="text-xs text-slate-500 mb-4">Step 3 of 3 — {t('modules.subtitle')}</p>
+              <p className="text-xs text-slate-500 mb-4 lg:hidden">Step 3 of 3 — {t('modules.subtitle')}</p>
 
               <ModuleSelectorGrid modules={enabledModules} onChange={setEnabledModules} storeType={storeType} />
 

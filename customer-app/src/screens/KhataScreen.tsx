@@ -197,7 +197,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
         p_customer_id: customer.id,
         p_phone: customer.phone,
         p_dispatch_id: handoverDispatchId || null,
-        p_driver_name: handoverDriver.trim() || 'Gadi Driver',
+        p_driver_name: handoverDriver.trim() || 'Delivery Driver',
         p_amount: amt,
         p_notes: handoverNotes.trim() || null,
       });
@@ -390,7 +390,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             amount: Math.round(payAmount * 100),
             currency: 'INR',
             name: store?.shop_name || 'Wholesale Store',
-            description: `Khata Payment - ${customer.shop_name}`,
+            description: `Ledger Payment - ${customer.shop_name}`,
             order_id: data.gatewayOrderId,
             prefill: {
               name: customer.name || customer.shop_name,
@@ -488,7 +488,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
 
       return {
         date: formatDateTime(k.created_at),
-        ref: ord?.order_number || (k.type === 'credit_payment' ? 'Payment' : 'Walk-in Udhaar'),
+        ref: ord?.order_number || (k.type === 'credit_payment' ? 'Payment' : 'Manual Debit'),
         detail: k.notes || (k.payment_mode ? `Mode: ${k.payment_mode}` : '—'),
         debit: isDebit ? Number(k.amount) : 0,
         credit: !isDebit ? Number(k.amount) : 0,
@@ -523,7 +523,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
     gatewayMode?.is_enabled && gatewayMode.provider !== 'manual_upi';
 
   if (loading) {
-    return <Spinner label="Loading Khata Passbook..." />;
+    return <Spinner label="Loading Ledger..." />;
   }
 
   return (
@@ -547,7 +547,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                   {formatINR(balance)}
                 </span>
               </div>
-              <Badge tone="green">Verified Khata</Badge>
+              <Badge tone="green">Verified Ledger</Badge>
             </div>
 
             <div>
@@ -679,7 +679,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             </div>
 
             <p className="text-xs text-slate-500 leading-relaxed px-2">
-              Scan with <strong>Google Pay, PhonePe, Paytm, BHIM</strong> or any UPI app. Your Khata balance will update instantly upon payment.
+              Scan with <strong>Google Pay, PhonePe, Paytm, BHIM</strong> or any UPI app. Your Ledger balance updates immediately on payment.
             </p>
 
             {/* Action Buttons */}
@@ -698,7 +698,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                   href={`https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=6&data=${encodeURIComponent(
                     activeTx.qrPayload || activeTx.paymentUrl || ''
                   )}`}
-                  download="Khata_Payment_QR.png"
+                  download="Ledger_Payment_QR.png"
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-xs transition-colors"
@@ -759,7 +759,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             <div>
               <h3 className="text-xl font-extrabold text-slate-900">Payment Successful!</h3>
               <p className="text-xs text-slate-500 mt-1">
-                Your payment has been received and credited to your Khata passbook.
+                Your payment has been received and credited to your ledger.
               </p>
             </div>
 
@@ -886,7 +886,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             </p>
           ) : (
             <p className="text-xs text-amber-300/90 font-medium mt-1">
-              Khata balance is due to {store?.shop_name}.
+              Balance due to {store?.shop_name}.
             </p>
           )}
 
@@ -1083,14 +1083,14 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               }
               className="w-full min-h-[48px] rounded-xl bg-brand text-white font-bold text-sm inline-flex items-center justify-center gap-2 tactile-btn"
             >
-              <MessageCircle size={18} /> Send OTP Alert to Mandi Owner on WhatsApp
+              <MessageCircle size={18} /> Send OTP Alert to Supplier on WhatsApp
             </button>
           </div>
         ) : (
           <form onSubmit={(e) => void handleCreateCashHandover(e)} className="space-y-3">
             {dispatches.length > 0 && (
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Select Dispatch / Gadi (Optional)</label>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Select Dispatch (Optional)</label>
                 <select
                   value={handoverDispatchId}
                   onChange={(e) => {
@@ -1103,7 +1103,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                   <option value="">-- Direct Driver Cash Handover --</option>
                   {dispatches.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.driver_name} ({d.bora_count} Bora • {d.status})
+                      {d.driver_name} ({d.bora_count} Units • {d.status})
                     </option>
                   ))}
                 </select>
@@ -1157,7 +1157,6 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
       <div className="flex items-center justify-between pt-1">
         <div>
           <h3 className="text-base font-bold text-slate-900">{t('passbook', lang)}</h3>
-          <p className="text-xs text-slate-500">Every udhaar, payment & order tracked transparently</p>
         </div>
 
         <button
@@ -1238,7 +1237,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
         <EmptyState
           icon={<Clock size={36} />}
           title="No transactions found"
-          message="Khata entries and payments recorded by your wholesaler will appear here."
+          message="Ledger entries and payments recorded by your supplier will appear here."
         />
       ) : (
         <div className="space-y-2.5">
@@ -1271,7 +1270,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-slate-900 truncate">
-                        {ord ? `Order #${ord.order_number}` : isCredit ? 'Payment Received' : 'Walk-in Udhaar'}
+                        {ord ? `Order #${ord.order_number}` : isCredit ? 'Payment Received' : 'Manual Debit'}
                       </span>
                       {ord && (
                         <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-1 rounded shrink-0">
@@ -1388,7 +1387,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               onClick={() => setPedhiCardOpen(true)}
               className="w-full min-h-[48px] rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-extrabold flex items-center justify-center gap-2 tactile-btn"
             >
-              <QrIcon size={16} /> View Supplier Digital Pedhi Card
+              <QrIcon size={16} /> View Supplier Business Card
             </button>
           )}
 

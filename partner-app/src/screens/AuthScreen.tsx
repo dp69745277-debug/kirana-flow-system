@@ -299,7 +299,7 @@ export const AuthScreen: React.FC = () => {
               {brand.app_name} Partner Portal
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Refer Kirana shops, Wholesalers &amp; Mandis — earn transparent UPI payouts
+              Refer retail stores, wholesalers, and distributors to earn UPI commissions.
             </p>
           </div>
           <div className="flex justify-center pt-1">

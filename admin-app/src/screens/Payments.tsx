@@ -116,7 +116,7 @@ export const PaymentsScreen: React.FC = () => {
     const vpa = adminUpiId.includes('@') ? adminUpiId : `${adminUpiId}@upi`;
     const upiUri = `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(
       brandName
-    )}&am=${previewAmount}&cu=INR&tn=${encodeURIComponent('Kirana SaaS Subscription')}`;
+    )}&am=${previewAmount}&cu=INR&tn=${encodeURIComponent('SaaS Subscription')}`;
 
     QRCode.toDataURL(upiUri, { width: 180, margin: 1 })
       .then((url) => setQrDataUrl(url))
@@ -211,14 +211,11 @@ export const PaymentsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex flex-wrap items-center gap-2">
-            <span>SaaS Subscription Payments & Gateway</span>
+            <span>Payments &amp; Gateway</span>
             <Badge variant="emerald" size="sm">
-              Filtered Total: {formatCurrency(totalCollected)}
+              Total: {formatCurrency(totalCollected)}
             </Badge>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Track SaaS renewals by store type & month, record manual UPI/cash payments, and configure master gateway.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -260,7 +257,7 @@ export const PaymentsScreen: React.FC = () => {
             <option value="retail">Retail</option>
             <option value="wholesale">Wholesale</option>
             <option value="hybrid">Hybrid</option>
-            <option value="mandi">Mandi</option>
+            <option value="mandi">Distributor</option>
           </Select>
 
           <Select value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)}>
@@ -335,7 +332,7 @@ export const PaymentsScreen: React.FC = () => {
                             }
                             size="xs"
                           >
-                            {st === 'mix' ? 'hybrid' : st}
+                            {st === 'mix' ? 'hybrid' : st === 'mandi' ? 'distributor' : st}
                           </Badge>
                         ) : (
                           <span className="text-slate-400">-</span>
@@ -398,11 +395,8 @@ export const PaymentsScreen: React.FC = () => {
                 <CreditCard className="w-4 h-4 text-emerald-600" />
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Platform Gateway Configuration (UPI / Razorpay / Cashfree)
+                    Gateway Configuration
                   </h2>
-                  <p className="text-[11px] text-slate-400">
-                    Master payment collector used when Store Owners pay on expired SaaS paywalls.
-                  </p>
                 </div>
               </div>
 

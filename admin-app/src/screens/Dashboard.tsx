@@ -169,7 +169,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
     const cleanPhone = store.phone.replace(/\D/g, '');
     const phoneWithCountry = cleanPhone.startsWith('91') ? cleanPhone : `91${cleanPhone}`;
 
-    const text = `Namaste ${store.owner_name} ji! 🙏\n\nYour Kirana SaaS demo for *${store.shop_name}* (${store.store_code}) is ${countdown.label}.\n\nTo keep your billing, inventory, and customer apps running uninterrupted, renew your monthly plan for *₹${amount}/mo*.\n\n💳 Pay directly via UPI: *${adminUpi}*\n\nReply here if you need any assistance or customized setup!`;
+    const text = `Hello ${store.owner_name},\n\nYour trial for *${store.shop_name}* (${store.store_code}) is ${countdown.label}.\n\nRenew your monthly plan for *₹${amount}/mo* to continue.\n\nPay via UPI: *${adminUpi}*`;
 
     const url = `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');
@@ -209,7 +209,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
     { name: 'Retail', count: retailCount, color: '#10b981' },
     { name: 'Wholesale', count: wholesaleCount, color: '#3b82f6' },
     { name: 'Hybrid', count: hybridCount, color: '#8b5cf6' },
-    { name: 'Mandi', count: mandiCount, color: '#f59e0b' },
+    { name: 'Distributor', count: mandiCount, color: '#f59e0b' },
   ];
 
   const isRealtimeHealthy = realtimeStatus === 'connected' || channelLive;
@@ -220,7 +220,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex flex-wrap items-center gap-2">
-            <span>SaaS Platform Overview</span>
+            <span>Overview</span>
             <span
               className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${
                 isRealtimeHealthy
@@ -232,14 +232,11 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
               <Radio className="w-3.5 h-3.5" />
               <span>
                 {isRealtimeHealthy
-                  ? 'Live Sync: Owner • Customer • Admin Connected'
-                  : 'Supabase Realtime Reconnecting...'}
+                  ? 'Live Sync: Owner • Buyer • Admin'
+                  : 'Reconnecting...'}
               </span>
             </span>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Real-time subscriber metrics, trial expirations, pricing tiers, and platform revenue.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -319,7 +316,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
               Hybrid: {hybridCount}
             </Badge>
             <Badge variant="amber" size="xs">
-              Mandi: {mandiCount}
+              Distributor: {mandiCount}
             </Badge>
           </div>
         </SpotlightCard>
@@ -437,9 +434,6 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                     Trials Expiring Soon ({expiringTrialsSoon.length})
                   </h2>
-                  <p className="text-[11px] text-slate-400">
-                    Stores ending in &lt; 48 hours. Extend demo or reach out on WhatsApp to close renewal.
-                  </p>
                 </div>
               </div>
               <Button
@@ -527,11 +521,8 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Recent SaaS Subscription Payments
+                    Recent Payments
                   </h2>
-                  <p className="text-[11px] text-slate-400">
-                    Live payments collected from expired paywalls or recorded by admin.
-                  </p>
                 </div>
               </div>
               <Button variant="ghost" size="xs" onClick={onNavigateToPayments}>
@@ -619,7 +610,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
                       }
                       size="xs"
                     >
-                      {(store.store_type as string) === 'mix' ? 'hybrid' : store.store_type}
+                      {(store.store_type as string) === 'mix' ? 'hybrid' : store.store_type === 'mandi' ? 'distributor' : store.store_type}
                     </Badge>
                     <p className="text-[10px] text-slate-400">{formatDate(store.created_at)}</p>
                   </div>
@@ -669,7 +660,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
                 <p className="font-bold text-purple-600 dark:text-purple-400">{hybridCount}</p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-400">Mandi</p>
+                <p className="text-[11px] text-slate-400">Distributor</p>
                 <p className="font-bold text-amber-600 dark:text-amber-400">{mandiCount}</p>
               </div>
             </div>

@@ -139,18 +139,8 @@ export default function MyPlanScreen() {
 
   return (
     <div className="space-y-5 max-w-4xl">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Crown size={20} style={{ color: personality.hex }} />
-            <span>My Plan &amp; Subscription</span>
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            View your active plan coverage, extend or switch billing cycles, and check payment receipts.
-          </p>
-        </div>
-
+      {/* Sync Control */}
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <Button
           type="button"
           variant="secondary"
@@ -250,12 +240,7 @@ export default function MyPlanScreen() {
       <Card className="p-4 sm:p-6">
         <SubscriptionUpgradeCard
           store={store}
-          title={planSummary.isActivePaid ? 'Extend or Switch Your Plan' : 'Upgrade to Paid Plan'}
-          subtitle={
-            planSummary.isActivePaid
-              ? 'New days stack automatically onto your existing expiry date — zero days lost.'
-              : 'Upgrading during your free trial preserves all remaining trial days automatically.'
-          }
+          title={planSummary.isActivePaid ? 'Extend or Switch Plan' : 'Upgrade Plan'}
           onInlinePaid={() => {
             void handleManualRefresh();
           }}

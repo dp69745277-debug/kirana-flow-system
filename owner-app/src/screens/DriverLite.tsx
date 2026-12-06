@@ -128,7 +128,7 @@ export default function DriverLiteScreen({ driverToken }: { driverToken: string 
         .upload(path, compressed, { contentType: 'image/jpeg', upsert: true });
       if (upErr) throw upErr;
       const { data: pub } = supabase.storage.from('dispatch-photos').getPublicUrl(path);
-      await runUpdate('loaded', pub.publicUrl, null, 'Load photo uploaded & Gadi marked Loaded!');
+      await runUpdate('loaded', pub.publicUrl, null, 'Load photo uploaded & marked Loaded!');
     } catch (err: unknown) {
       setError((err as Error).message || 'Photo upload failed');
     } finally {
@@ -191,8 +191,8 @@ export default function DriverLiteScreen({ driverToken }: { driverToken: string 
             </div>
           )}
           <div className="min-w-0">
-            <div className="text-sm font-extrabold truncate">{brand.app_name} Driver Lite</div>
-            <div className="text-[11px] text-slate-500 truncate">No Login Needed • Live Gadi Link</div>
+            <div className="text-sm font-extrabold truncate">{brand.app_name} Driver</div>
+            <div className="text-[11px] text-slate-500 truncate">Live Delivery Link</div>
           </div>
         </div>
         <LanguageSwitcher compact />
@@ -202,7 +202,7 @@ export default function DriverLiteScreen({ driverToken }: { driverToken: string 
         {loading && (
           <div className="py-20 text-center text-slate-500 flex flex-col items-center gap-2">
             <Loader2 className="animate-spin text-teal-700" size={28} />
-            <span className="text-sm font-semibold">Loading Gadi slip...</span>
+            <span className="text-sm font-semibold">Loading dispatch slip...</span>
           </div>
         )}
 
@@ -215,7 +215,7 @@ export default function DriverLiteScreen({ driverToken }: { driverToken: string 
 
         {dispatch && (
           <>
-            <CelebrationCheck show={Boolean(banner) || dispatch.status === 'delivered'} title={banner || t('dispatch.delivered')} subtitle={`Bora: ${dispatch.bora_count} • Weight: ${dispatch.weight_kg} kg`} />
+            <CelebrationCheck show={Boolean(banner) || dispatch.status === 'delivered'} title={banner || t('dispatch.delivered')} subtitle={`Bags/Units: ${dispatch.bora_count} • Weight: ${dispatch.weight_kg} kg`} />
 
             {/* Pedhi & Buyer Details */}
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3 shadow-xs">
@@ -225,11 +225,11 @@ export default function DriverLiteScreen({ driverToken }: { driverToken: string 
                     <StoreIcon size={18} />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-teal-700 uppercase">From Mandi Pedhi</div>
+                    <div className="text-xs font-bold text-teal-700 uppercase">From Distributor</div>
                     <div className="text-sm font-extrabold truncate">{dispatch.store?.shop_name}</div>
                     {(dispatch.store?.gala_number || dispatch.store?.market_yard) && (
                       <div className="text-xs text-slate-500 truncate">
-                        {[dispatch.store?.gala_number ? `Gala ${dispatch.store.gala_number}` : '', dispatch.store?.market_yard, dispatch.store?.city]
+                        {[dispatch.store?.gala_number ? `Unit ${dispatch.store.gala_number}` : '', dispatch.store?.market_yard, dispatch.store?.city]
                           .filter(Boolean)
                           .join(', ')}
                       </div>

@@ -18,7 +18,7 @@ export const DICTIONARY: Record<Lang, Record<string, string>> = {
     'brand.supportWa': 'Support WhatsApp',
     'brand.save': 'Publish White-Label Branding',
     'modules.title': 'Modular Feature Overrides',
-    'storeType.mandi': 'Mandi / Pedhi Owner',
+    'storeType.mandi': 'Distributor',
   },
   mr: {
     'brand.settingsTitle': 'ब्रँड आणि अ‍ॅप नाव सेटिंग्ज',

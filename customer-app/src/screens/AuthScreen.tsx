@@ -190,31 +190,17 @@ export function AuthScreen() {
 
         <div className="max-w-md">
           <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-[1.2]">
-            Order from your wholesaler in seconds.
+            Order from your supplier in seconds.
           </h1>
           <p className="mt-4 text-sm text-white/70 leading-relaxed">
-            Browse live catalog, place bora/katta orders, track your truck dispatch and settle khata — all from one app connected directly to your supplier.
+            Browse live inventory, place bulk orders, and settle your credit ledger from one app.
           </p>
-          <div className="mt-8 grid grid-cols-3 border border-white/15 divide-x divide-white/15">
-            <div className="p-4">
-              <p className="text-xl font-bold tabular-nums">₹4.2Cr+</p>
-              <p className="text-[11px] text-white/60 mt-0.5">Monthly order volume</p>
-            </div>
-            <div className="p-4">
-              <p className="text-xl font-bold tabular-nums">12,000+</p>
-              <p className="text-[11px] text-white/60 mt-0.5">Connected buyers</p>
-            </div>
-            <div className="p-4">
-              <p className="text-xl font-bold tabular-nums">99.9%</p>
-              <p className="text-[11px] text-white/60 mt-0.5">Live uptime</p>
-            </div>
-          </div>
         </div>
 
         <ul className="space-y-3 text-sm text-white/80">
-          <li className="flex items-center gap-3"><ShieldCheck size={16} className="text-emerald-400 shrink-0" /> OTP-verified logins with bank-grade security</li>
-          <li className="flex items-center gap-3"><Phone size={16} className="text-emerald-400 shrink-0" /> Instant khata statement & 1-tap UPI settlement</li>
-          <li className="flex items-center gap-3"><CheckCircle2 size={16} className="text-emerald-400 shrink-0" /> Live order tracking from Placed to Delivered</li>
+          <li className="flex items-center gap-3"><ShieldCheck size={16} className="text-emerald-400 shrink-0" /> Fast Order &amp; Dispatch</li>
+          <li className="flex items-center gap-3"><Phone size={16} className="text-emerald-400 shrink-0" /> Live Credit Ledger</li>
+          <li className="flex items-center gap-3"><CheckCircle2 size={16} className="text-emerald-400 shrink-0" /> Instant UPI &amp; Invoices</li>
         </ul>
       </aside>
 
@@ -240,18 +226,24 @@ export function AuthScreen() {
             <p className="text-sm text-slate-500 mt-1 font-medium">{brand.tagline}</p>
           </div>
 
-          <div className="hidden lg:block mb-6">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Buyer / Retailer Login</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Sign in with the mobile number registered by your supplier</p>
+          <div className="hidden lg:block mb-5">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              {forgotMode ? 'Reset Password' : 'Buyer Sign In'}
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              {forgotMode
+                ? 'Verify your registered mobile number via OTP'
+                : 'Sign in with the mobile number registered by your supplier'}
+            </p>
           </div>
 
           <div className="border border-slate-200 dark:border-[#262b36] bg-white dark:bg-[#161920] p-5 sm:p-6">
           {!forgotMode ? (
             <>
-              <div className="mb-4">
-                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Buyer / Retailer Login</h2>
+              <div className="mb-4 lg:hidden">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Buyer Sign In</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Enter your registered mobile number and password provided by your Mandi Pedhi or Wholesaler.
+                  Sign in with the mobile number registered by your supplier.
                 </p>
               </div>
 
@@ -516,7 +508,7 @@ export function AuthScreen() {
 
         {/* Security / Wholesale Notice Footer */}
         <p className="mt-5 text-center text-xs text-slate-500 leading-relaxed px-4 max-w-md">
-          Accounts are created directly by your Mandi Pedhi or Wholesaler. Need help? Contact your supplier.
+          Accounts are created by your Distributor or Wholesaler. Need help? Contact your supplier.
         </p>
         <LegalFooter className="mt-2" />
       </main>

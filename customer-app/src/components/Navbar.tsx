@@ -65,7 +65,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => setPedhiModalOpen(true)}
-              title={isMandi ? t('pedhi.cardTitle') : 'Digital Shop Card'}
+              title={isMandi ? t('pedhi.cardTitle') : 'Business Card'}
               className="min-h-[40px] px-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold inline-flex items-center gap-1 tabular-nums"
             >
               <QrCode size={15} />
@@ -81,7 +81,7 @@ export function Navbar({
                 ? 'bg-amber-50 text-amber-900 border-amber-300'
                 : 'bg-emerald-50 text-emerald-800 border-emerald-200'
             )}
-            title="View Khata Statement & Pay"
+            title="View Ledger Statement & Pay"
           >
             <CreditCard size={12} className={balance > 0 ? 'text-amber-600' : 'text-emerald-600'} />
             <span className="truncate">

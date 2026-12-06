@@ -185,7 +185,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
           <div className="min-w-0">
             <span className="inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-white/15 text-emerald-100 border border-white/20 mb-1.5">
               {store?.store_type?.toLowerCase() === 'mandi'
-                ? 'Connected Mandi Pedhi'
+                ? 'Connected Distributor'
                 : store?.store_type?.toLowerCase() === 'retail'
                 ? 'Connected Store'
                 : 'Connected Wholesaler'}
@@ -225,7 +225,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
           >
             <div className="flex items-center justify-between gap-3 text-xs text-emerald-100">
               <span className="font-medium">{customer?.shop_name}</span>
-              <span className="text-[10px] uppercase font-bold text-emerald-300">Khata Balance</span>
+              <span className="text-[10px] uppercase font-bold text-emerald-300">Ledger Balance</span>
             </div>
             <p className="text-xl font-extrabold text-white mt-0.5 tabular-nums">{formatINR(khataBalance)}</p>
 

@@ -185,9 +185,8 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
                   #{activeOpenOrder.order_number} ({activeOpenOrder.status})
                 </span>
               </div>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                You already have an active order that hasn't been packed yet. You can merge these items directly
-                into it without repeated phone calls!
+              <p className="text-xs text-slate-600 mt-1">
+                Merge these items into your active order or place a separate one.
               </p>
 
               {/* Radio Toggle between Merge vs Separate */}

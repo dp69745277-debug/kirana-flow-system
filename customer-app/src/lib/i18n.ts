@@ -8,7 +8,7 @@ const DICT: Dict = {
   shop: ['Shop', 'Shop', 'दुकान'],
   cart: ['Cart', 'Cart', 'कार्ट'],
   orders: ['Orders', 'Orders', 'ऑर्डर'],
-  khata: ['Khata', 'Khata', 'खाता'],
+  khata: ['Ledger', 'Khata', 'खाता'],
   profile: ['Profile', 'Profile', 'प्रोफ़ाइल'],
   logout: ['Logout', 'Logout', 'लॉगआउट'],
   
@@ -80,24 +80,24 @@ const DICT: Dict = {
   paymentBreakdown: ['Payment Settlement Breakdown', 'Payment Kaha Gaya', 'भुगतान का विवरण'],
   paidCash: ['Paid via Cash', 'Cash Diya', 'नकद भुगतान'],
   paidUPI: ['Paid via UPI', 'UPI se Diya', 'UPI भुगतान'],
-  addedToKhata: ['Added to Khata (Udhaar)', 'Khate Mein Likha (Udhaar)', 'खाते में दर्ज (उधार)'],
+  addedToKhata: ['Added to Ledger', 'Khate Mein Likha (Udhaar)', 'खाते में दर्ज (उधार)'],
   proofPhoto: ['Delivery Proof Photo', 'Delivery Ka Photo', 'डिलीवरी का फोटो प्रमाण'],
 
   // Khata Screen
-  pendingBalance: ['Pending Khata Balance', 'Aapka Baki Hisaab', 'बाकी खाता बैलेंस'],
+  pendingBalance: ['Pending Ledger Balance', 'Aapka Baki Hisaab', 'बाकी खाता बैलेंस'],
   settledClear: ['All Clear! No Pending Dues', 'Khata Bilkul Nil Hai', 'कोई बकाया नहीं है!'],
   creditLimit: ['Credit Limit', 'Credit Limit', 'उधार सीमा'],
   billedThisMonth: ['Billed This Month', 'Is Mahine Ka Maal', 'इस महीने का कुल सामान'],
   paidThisMonth: ['Paid This Month', 'Is Mahine Diya', 'इस महीने दिया'],
   payViaUPI: ['Pay via UPI', 'UPI se Payment Karein', 'UPI से भुगतान करें'],
-  payKhataNow: ['Pay Khata Now (Instant Auto-Update)', 'Khata Pay Karein (Turant Auto-Update)', 'खाता भुगतान करें (तुरंत ऑटो-अपडेट)'],
+  payKhataNow: ['Pay Ledger Now (Instant Auto-Update)', 'Khata Pay Karein (Turant Auto-Update)', 'खाता भुगतान करें (तुरंत ऑटो-अपडेट)'],
   customAmount: ['Custom Amount', 'Apni Marzi Ka Amount', 'मनचाही राशि'],
   fullDue: ['Full Due', 'Poora Baki', 'पूरा बकाया'],
   copyUpiId: ['Copy UPI ID', 'UPI ID Copy Karein', 'UPI ID कॉपी करें'],
   copied: ['Copied!', 'Copy Ho Gaya!', 'कॉपी हो गया!'],
-  passbook: ['Khata Passbook', 'Khata Passbook', 'खाता पासबुक'],
+  passbook: ['Credit Ledger', 'Khata Passbook', 'खाता पासबुक'],
   filterAll: ['All', 'Sabhi', 'सभी'],
-  filterDebit: ['Udhaar (Debit)', 'Udhaar', 'उधार'],
+  filterDebit: ['Dues (Debit)', 'Udhaar', 'उधार'],
   filterCredit: ['Payments (Credit)', 'Jama / Payment', 'जमा / भुगतान'],
   filterMonth: ['This Month', 'Is Mahine', 'इस महीने'],
   filterThreeMonths: ['Last 3 Months', 'Pichhle 3 Mahine', 'पिछले 3 महीने'],
@@ -126,7 +126,7 @@ const DICT: Dict = {
   accountInactiveTitle: ['Your Account is Inactive', 'Aapka Account Band Hai', 'आपका खाता निष्क्रिय है'],
   accountInactiveDesc: ['Your account has been deactivated by the wholesaler. Please contact your wholesaler to re-activate it.', 'Aapke wholesaler ne account band kiya hai. Re-activate karne ke liye unhe call karein.', 'थोक व्यापारी द्वारा आपका खाता निष्क्रिय कर दिया गया है। कृपया पुनः सक्रिय करने के लिए उनसे संपर्क करें।'],
   storeTypeMismatchTitle: ['Wholesale Access Only', 'Sirf Wholesale Dukan Ke Liye', 'केवल थोक दुकान हेतु'],
-  storeTypeMismatchDesc: ['This portal is reserved for wholesale customers of registered wholesale/mix Kirana stores.', 'Yeh portal sirf wholesale dukanon ke retail gahak ke liye hai.', 'यह पोर्टल पंजीकृत थोक/मिक्स किराना दुकानों के ग्राहकों के लिए है।'],
+  storeTypeMismatchDesc: ['This portal is reserved for wholesale customers of registered wholesale or distributor stores.', 'Yeh portal sirf wholesale dukanon ke retail gahak ke liye hai.', 'यह पोर्टल पंजीकृत थोक/मिक्स किराना दुकानों के ग्राहकों के लिए है।'],
 };
 
 export function t(key: string, lang: Lang): string {

@@ -92,7 +92,7 @@ export function generateInvoicePDF(opts: {
   rows.push(['Payment Mode', opts.paymentMode || 'N/A']);
   rows.push(['Paid', formatPDFCurrency(opts.paidAmount)]);
   if (opts.khataAmount > 0) {
-    rows.push(['Added to Khata', formatPDFCurrency(opts.khataAmount)]);
+    rows.push(['Added to Ledger', formatPDFCurrency(opts.khataAmount)]);
   }
 
   autoTable(doc, {
@@ -141,7 +141,7 @@ export function generateKhataStatementPDF(opts: {
   if (s.upi_id) doc.text(`UPI: ${s.upi_id}`, 14, s.address ? 34 : 29);
 
   doc.setFontSize(13).setFont('helvetica', 'bold');
-  doc.text('KHATA LEDGER STATEMENT', 196, 18, { align: 'right' });
+  doc.text('CREDIT LEDGER STATEMENT', 196, 18, { align: 'right' });
   doc.setFontSize(9).setFont('helvetica', 'normal');
   doc.text(opts.rangeLabel, 196, 24, { align: 'right' });
 
@@ -182,6 +182,6 @@ export function generateKhataStatementPDF(opts: {
   doc.text(`Opening Balance: ${formatPDFCurrency(opts.openingBalance)}`, 14, y);
   doc.text(`Closing Balance: ${formatPDFCurrency(opts.closingBalance)}`, 14, y + 6);
 
-  doc.save(`Khata-Statement-${opts.customerShop.replace(/\s+/g, '-')}.pdf`);
+  doc.save(`Ledger-Statement-${opts.customerShop.replace(/\s+/g, '-')}.pdf`);
   playSuccess();
 }

@@ -17,7 +17,7 @@ export default function MaintenanceScreen() {
     const raw = (brand.support_whatsapp || brand.support_phone || '').replace(/\D/g, '');
     if (!raw) return;
     const phone = raw.startsWith('91') ? raw : `91${raw}`;
-    const text = `Namaste! Checking maintenance update for ${brand.app_name}.`;
+    const text = `Hello! Checking maintenance update for ${brand.app_name}.`;
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -49,7 +49,7 @@ export default function MaintenanceScreen() {
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {brand.maintenance_message ||
-              'We are upgrading our servers to make your billing & mandi experience faster. All your data is 100% safe!'}
+              'We are upgrading our servers to make your billing & wholesale experience faster. All your data is 100% safe!'}
           </p>
         </div>
 
@@ -63,7 +63,7 @@ export default function MaintenanceScreen() {
         <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start gap-2.5 text-left text-xs text-slate-600 dark:text-slate-300">
           <ShieldCheck size={16} className="text-emerald-600 shrink-0 mt-0.5" />
           <span>
-            Your inventory, customer Khata ledger, invoices, and pending orders remain completely safe and untouched. This page unlocks automatically as soon as the update finishes.
+            Your inventory, customer Credit Ledger, invoices, and pending orders remain completely safe and untouched. This page unlocks automatically as soon as the update finishes.
           </span>
         </div>
 

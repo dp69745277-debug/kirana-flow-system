@@ -27,7 +27,7 @@ export function buildPedhiCardShareText(params: {
   const { appName, store, lang, catalogUrl } = params;
   const isMandi = store.store_type?.toLowerCase() === 'mandi';
   const locationParts = [
-    isMandi && store.gala_number ? `Gala ${store.gala_number}` : '',
+    isMandi && store.gala_number ? `Unit ${store.gala_number}` : '',
     isMandi ? store.market_yard || '' : '',
     store.city || '',
     store.state || '',
@@ -64,7 +64,7 @@ export function buildPedhiCardShareText(params: {
   }
 
   return [
-    `*${store.shop_name}* — ${isMandi ? 'Verified Mandi Pedhi' : 'Verified Trade Store'} (${appName})`,
+    `*${store.shop_name}* — ${isMandi ? 'Verified Distributor' : 'Verified Trade Store'} (${appName})`,
     `Owner: ${store.owner_name}`,
     locationParts ? `Location: ${locationParts}` : store.address ? `Address: ${store.address}` : '',
     `Phone / WhatsApp: ${store.whatsapp_number || store.phone}`,
@@ -105,11 +105,11 @@ export function buildDriverLiteShareText(params: {
     ].join('\n');
   }
   return [
-    `Namaste ${dispatch.driver_name || 'Driver'},`,
-    `Truck Dispatch from *${shopName}* (${appName}):`,
+    `Hello ${dispatch.driver_name || 'Driver'},`,
+    `Dispatch from *${shopName}* (${appName}):`,
     `Party: ${dispatch.customer_name}`,
-    `Bora: ${dispatch.bora_count} | Weight: ${dispatch.weight_kg} kg | Bhada: ₹${dispatch.total_bhada}`,
-    `Open Driver Lite link to upload load photo & mark delivered (No login needed):`,
+    `Bags/Units: ${dispatch.bora_count} | Weight: ${dispatch.weight_kg} kg | Freight: ₹${dispatch.total_bhada}`,
+    `Open Driver Link to upload load photo & mark delivered (No login needed):`,
     driverUrl,
   ].join('\n');
 }
@@ -145,8 +145,8 @@ export function buildKhataReminderText(params: {
       .join('\n');
   }
   return [
-    `Namaste *${customerName}*,`,
-    `Friendly reminder from *${shopName}*: Pending Khata balance is *₹${amt}*.`,
+    `Hello *${customerName}*,`,
+    `Friendly reminder from *${shopName}*: Pending Ledger balance is *₹${amt}*.`,
     upiId ? `Pay via UPI: ${upiId}` : '',
     `— ${appName}`,
   ]

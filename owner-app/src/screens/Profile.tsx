@@ -19,7 +19,7 @@ const TYPE_LABEL: Record<string, string> = {
   wholesale: 'Wholesale',
   mix: 'Hybrid',
   hybrid: 'Hybrid',
-  mandi: 'Mandi',
+  mandi: 'Distributor',
 };
 
 export default function Profile() {
@@ -111,7 +111,7 @@ export default function Profile() {
         setForm((prev) => ({ ...prev, photo_url: pub.publicUrl }));
         await supabase.from('stores').update({ photo_url: pub.publicUrl }).eq('id', store.id);
         await refresh();
-        show('Pedhi photo updated!');
+        show('Store photo updated!');
       }
     } catch (err: unknown) {
       show((err as Error).message || 'Photo upload failed', true);
@@ -153,7 +153,7 @@ export default function Profile() {
     }).eq('id', store!.id);
     setBusy(false);
     if (error) return show(error.message, true);
-    show(storeIsMandi ? 'Pedhi profile updated!' : 'Shop profile updated!');
+    show('Store profile updated!');
     await refresh();
   }
 
@@ -220,12 +220,6 @@ export default function Profile() {
             </p>
           </div>
           <div className="text-right flex flex-col items-end gap-2">
-            <div>
-              <p className="text-xs font-medium text-slate-500">Store Type</p>
-              <Badge tone="teal" className="mt-1">
-                {TYPE_LABEL[store.store_type?.toLowerCase() || 'retail'] ?? store.store_type}
-              </Badge>
-            </div>
             <Button
               type="button"
               onClick={() => setCardModalOpen(true)}
@@ -243,7 +237,7 @@ export default function Profile() {
         <Card className="p-4 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-bold text-slate-900 dark:text-slate-100">
-              {isMandi ? 'Pedhi Profile' : t('shop.profileTitle')}
+              {t('shop.profileTitle')}
             </h3>
             <label className="min-h-[42px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-50">
               <Upload size={14} className="text-teal-700" />
@@ -264,15 +258,15 @@ export default function Profile() {
             <div><Label>Store Name</Label><Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} /></div>
             {isMandi && (
               <>
-                <div><Label>Market Yard</Label><Input placeholder="e.g. Gultekdi Market Yard" value={form.market_yard} onChange={(e) => setForm({ ...form, market_yard: e.target.value })} /></div>
-                <div><Label>Gala / Shop No.</Label><Input placeholder="e.g. Gala No. 142" value={form.gala_number} onChange={(e) => setForm({ ...form, gala_number: e.target.value })} /></div>
+                <div><Label>Market / Warehouse</Label><Input placeholder="e.g. Central Wholesale Market" value={form.market_yard} onChange={(e) => setForm({ ...form, market_yard: e.target.value })} /></div>
+                <div><Label>Unit / Shop No.</Label><Input placeholder="e.g. Unit No. 142" value={form.gala_number} onChange={(e) => setForm({ ...form, gala_number: e.target.value })} /></div>
               </>
             )}
             <div><Label>City</Label><Input placeholder="e.g. Pune" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></div>
             <div><Label>State</Label><Input placeholder="e.g. Maharashtra" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} /></div>
             <div><Label>Mobile Number</Label><Input inputMode="numeric" maxLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') })} /></div>
             <div><Label>WhatsApp Business No.</Label><Input inputMode="numeric" maxLength={12} value={form.whatsapp_number} onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value.replace(/\D/g, '') })} /></div>
-            <div><Label>Business UPI ID</Label><Input value={form.upi_id} onChange={(e) => setForm({ ...form, upi_id: e.target.value })} placeholder={isMandi ? 'pedhi@upi' : 'shop@upi'} /></div>
+            <div><Label>Business UPI ID</Label><Input value={form.upi_id} onChange={(e) => setForm({ ...form, upi_id: e.target.value })} placeholder="store@upi" /></div>
             <div>
               <Label>Google Maps Pin</Label>
               <div className="flex gap-1.5">
@@ -287,7 +281,7 @@ export default function Profile() {
               <Input
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
-                placeholder={isMandi ? 'Mandi complex address...' : 'Shop no., street, landmark...'}
+                placeholder={isMandi ? 'Warehouse / complex address...' : 'Unit no., street, landmark...'}
               />
             </div>
           </div>
@@ -337,7 +331,6 @@ export default function Profile() {
                 <CreditCard size={18} className="text-emerald-600" />
                 Payment Gateway Settings
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">Configure automated UPI QR, Custom Gateways & Razorpay</p>
             </div>
             <Badge tone={gatewayForm.is_enabled ? 'green' : 'slate'}>
               {gatewayForm.is_enabled ? (gatewayForm.mode === 'live' ? 'Live' : 'Test Mode') : 'Disabled'}
@@ -599,7 +592,7 @@ export default function Profile() {
       >
         <div className="space-y-4">
           <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
-            This action is <strong>irreversible</strong>. All orders, inventory, khata ledger,{isMandi ? ' dispatches, cash handovers,' : ''} staff, and owner auth login accounts for{' '}
+            This action is <strong>irreversible</strong>. All orders, inventory, ledger,{isMandi ? ' dispatches, cash handovers,' : ''} staff, and owner auth login accounts for{' '}
             <strong>{store.shop_name}</strong> will be permanently erased.
           </div>
 

@@ -102,7 +102,7 @@ export function LegalPageScreen({
   const rawWa = (brand.support_whatsapp || brand.support_phone || '').replace(/\D/g, '');
   const waPhone = rawWa ? (rawWa.startsWith('91') ? rawWa : `91${rawWa}`) : '';
   const officeAddress =
-    brand.office_address || 'APMC Market Yard, Office No. 12, Maharashtra, India';
+    brand.office_address || 'Wholesale Market Hub, Office No. 12, Maharashtra, India';
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] text-slate-900 dark:text-slate-100">
@@ -175,7 +175,7 @@ export function LegalPageScreen({
             <section className="space-y-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               <h2 className="font-bold text-slate-900 dark:text-white">1. Information We Collect</h2>
               <p>
-                When you register or operate a store on {appName}, we collect only the business information required to run billing, inventory, and B2B order management: registered mobile number, business/shop or pedhi name, store address, GSTIN (if provided voluntarily), product catalog, customer Khata ledger entries, and subscription payment reference IDs (order IDs and UTR numbers).
+                When you register or operate a store on {appName}, we collect only the business information required to run billing, inventory, and B2B order management: registered mobile number, business/store name, store address, GSTIN (if provided voluntarily), product catalog, customer Credit Ledger entries, and subscription payment reference IDs (order IDs and UTR numbers).
               </p>
             </section>
 
@@ -189,7 +189,7 @@ export function LegalPageScreen({
             <section className="space-y-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               <h2 className="font-bold text-slate-900 dark:text-white">3. India DPDP Act Compliance &amp; User Control</h2>
               <p>
-                In accordance with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023, your store data is strictly isolated per merchant tenant using Row Level Security (RLS). We never sell or rent your customer directory, pricing, or Khata balances to third-party advertisers. Store owners may export their records or permanently delete their store and associated user credentials at any time from Settings or by contacting our Grievance Officer.
+                In accordance with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023, your store data is strictly isolated per merchant tenant using Row Level Security (RLS). We never sell or rent your customer directory, pricing, or Credit Ledger balances to third-party advertisers. Store owners may export their records or permanently delete their store and associated user credentials at any time from Settings or by contacting our Grievance Officer.
               </p>
             </section>
           </Card>
@@ -208,14 +208,14 @@ export function LegalPageScreen({
             <section className="space-y-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               <h2 className="font-bold text-slate-900 dark:text-white">1. Platform Usage</h2>
               <p>
-                {appName} provides software tools for Kirana retailers, wholesalers, and APMC Mandi merchants to track stock, generate bills/estimates, coordinate truck dispatches, and maintain B2B buyer ledgers. By signing in, you confirm that you are authorized to act on behalf of your business and will maintain confidentiality of your login password and staff accounts.
+                {appName} provides software tools for retailers, wholesalers, and distributors to track stock, generate bills/estimates, coordinate dispatches, and maintain B2B buyer ledgers. By signing in, you confirm that you are authorized to act on behalf of your business and will maintain confidentiality of your login password and staff accounts.
               </p>
             </section>
 
             <section className="space-y-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              <h2 className="font-bold text-slate-900 dark:text-white">2. Merchant Responsibility for GST &amp; Khata Accuracy</h2>
+              <h2 className="font-bold text-slate-900 dark:text-white">2. Merchant Responsibility for GST &amp; Ledger Accuracy</h2>
               <p>
-                {appName} is a record-keeping and operations software tool only. Each merchant is solely responsible for verifying product prices, tax slabs, GSTIN filings, e-way compliance, mandi cess obligations, and mutual Khata ledger settlements with their buyers or suppliers.
+                {appName} is a record-keeping and operations software tool only. Each merchant is solely responsible for verifying product prices, tax slabs, GSTIN filings, e-way compliance, local trade obligations, and mutual Credit Ledger settlements with their buyers or suppliers.
               </p>
             </section>
 

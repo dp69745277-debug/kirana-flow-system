@@ -266,7 +266,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
   const handleOpenWhatsApp = () => {
     const cleanPhone = phone.replace(/\D/g, '');
     const phoneWithCountry = cleanPhone.startsWith('91') ? cleanPhone : `91${cleanPhone}`;
-    const text = `Namaste ${ownerName} ji! 🙏\n\nYour Kirana SaaS access for *${shopName}* (${store.store_code}) is currently *${countdown.label}*.\n\nYour custom renewal rate is *₹${customPrice}/${billingCycle === 'yearly' ? 'yr' : 'mo'}*.\n\n💳 Pay directly via UPI: *${adminUpiId}*\n\nPlease let us know if you have any questions or need setup help!`;
+    const text = `Hello ${ownerName},\n\nYour subscription for *${shopName}* (${store.store_code}) is currently *${countdown.label}*.\n\nYour custom renewal rate is *₹${customPrice}/${billingCycle === 'yearly' ? 'yr' : 'mo'}*.\n\nPay via UPI: *${adminUpiId}*\n\nLet us know if you need any assistance.`;
 
     window.open(`https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(text)}`, '_blank');
   };
@@ -504,19 +504,19 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
         {activeTab === 'features' && (
           <div className="space-y-4 animate-fade-in">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Control module visibility and tier limits for this specific Kirana store. Changes apply instantly.
+              Control module visibility and limits for this store.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
-                { key: 'wholesale_module', label: 'Wholesale Module (B2B Orders & Khata)', desc: 'Full wholesale order flow and udhaar ledger' },
-                { key: 'customer_app_access', label: 'Customer App 2 Access', desc: 'Allows retail/wholesale buyers to log in via App 2' },
-                { key: 'whatsapp_reminders', label: 'WhatsApp Reminders & Invoicing', desc: '1-click WhatsApp share button on bills and khata' },
-                { key: 'pdf_exports', label: 'PDF Exports (Invoices & Khata Ledger)', desc: 'Branded PDF generation in client browser' },
-                { key: 'dead_stock_tracker', label: 'Dead Stock Tracker', desc: 'Automatic highlights of slow-moving inventory items' },
-                { key: 'daily_hisaab', label: 'Daily Hisaab / Cash Register', desc: 'Counter opening/closing tally & expenses' },
-                { key: 'retail_module', label: 'Retail Counter Sales', desc: 'Point-of-sale barcode scanner & godown inventory' },
-                { key: 'payment_gateway', label: 'Store Payment Gateway', desc: 'Allow store to collect UPI/QR payments from buyers' },
+                { key: 'wholesale_module', label: 'Wholesale Module (B2B Orders & Ledger)', desc: 'Wholesale orders and credit ledger' },
+                { key: 'customer_app_access', label: 'Buyer App Access', desc: 'Allows buyers to log in via Buyer Portal' },
+                { key: 'whatsapp_reminders', label: 'WhatsApp Reminders & Invoicing', desc: '1-click WhatsApp share on bills and ledger' },
+                { key: 'pdf_exports', label: 'PDF Exports (Invoices & Credit Ledger)', desc: 'Branded PDF generation in browser' },
+                { key: 'dead_stock_tracker', label: 'Dead Stock Tracker', desc: 'Highlights slow-moving inventory items' },
+                { key: 'daily_hisaab', label: 'Daily Summary / Cash Register', desc: 'Counter opening/closing tally & expenses' },
+                { key: 'retail_module', label: 'Retail Counter Sales', desc: 'Point-of-sale billing & warehouse inventory' },
+                { key: 'payment_gateway', label: 'Store Payment Gateway', desc: 'Collect UPI/QR payments from buyers' },
               ].map((item) => {
                 const checked = flags[item.key] ?? true;
                 return (
@@ -618,7 +618,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                 >
                   <option value="retail">Retail</option>
                   <option value="wholesale">Wholesale</option>
-                  <option value="mandi">Mandi</option>
+                  <option value="mandi">Distributor</option>
                   <option value="mix">Hybrid</option>
                 </Select>
               </div>
@@ -702,7 +702,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                     Permanent Store Deletion (Irreversible)
                   </h4>
                   <p className="text-xs text-rose-700/80 dark:text-rose-400/80 mt-1 leading-relaxed">
-                    This action completely deletes <strong>{store.shop_name}</strong> ({store.store_code}) and all related records across every Kirana table (orders, items, ledger, staff, customers, daily hisaab, agencies, auth accounts). This cannot be undone.
+                    This permanently deletes <strong>{store.shop_name}</strong> ({store.store_code}) and all related data (orders, items, ledger, staff, customers, daybook, suppliers, auth accounts).
                   </p>
                 </div>
               </div>
@@ -746,7 +746,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
         loading={deleting}
         variant="danger"
         title="Delete Store Permanently?"
-        message={`Are you absolutely sure you want to permanently delete "${store.shop_name}"? All inventory items, customer khata transactions, orders, staff logins, and billing data will be completely wiped from PostgreSQL.`}
+        message={`Are you sure you want to permanently delete "${store.shop_name}"? All inventory, credit ledger transactions, orders, staff logins, and billing records will be removed.`}
         requiredConfirmInput={store.store_code}
         confirmInputPlaceholder={store.store_code}
         confirmText="Yes, Permanently Delete Store"

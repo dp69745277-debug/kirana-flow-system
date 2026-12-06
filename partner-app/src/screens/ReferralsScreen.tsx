@@ -11,7 +11,7 @@ const STORE_TYPE_LABEL: Record<StoreType, string> = {
   retail: 'Retail',
   wholesale: 'Wholesale',
   hybrid: 'Hybrid',
-  mandi: 'Mandi / APMC',
+  mandi: 'Distributor',
 };
 
 function getPlanBadge(row: ReferredStoreRow) {
@@ -71,11 +71,8 @@ export const ReferralsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            My Referred Stores
+            Referrals
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Track merchants who joined with your referral code, their plan stage, and commissions earned.
-          </p>
         </div>
 
         <Button
@@ -138,7 +135,7 @@ export const ReferralsScreen: React.FC = () => {
             </p>
             <p className="text-xs text-slate-400">
               {referredStores.length === 0
-                ? 'Share your referral link from the Overview tab to onboard Kirana and Mandi stores.'
+                ? 'Share your referral link from Overview to onboard retail, wholesale, and distributor stores.'
                 : 'Try clearing the search box or switching filter tabs.'}
             </p>
           </div>

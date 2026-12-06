@@ -203,7 +203,7 @@ export default function Inventory() {
     if (!store || !user || !stockOutModal) return;
     const qty = Number(txQty);
     if (!qty || qty <= 0) return show('Enter a valid quantity', true);
-    if (qty > stockOutModal.current_stock) return show('Not enough stock in godown', true);
+    if (qty > stockOutModal.current_stock) return show('Not enough stock in warehouse', true);
     setBusy(true);
     const { error } = await supabase.from('stock_transactions').insert({
       store_id: store.id,
@@ -239,7 +239,7 @@ export default function Inventory() {
         <MetricTile label="Low Stock" value={String(items.filter((i) => i.current_stock <= i.low_stock_threshold).length)} icon={<ArrowUpFromLine size={14} />} tone="amber" />
         <MetricTile label="Out of Stock" value={String(items.filter((i) => i.current_stock === 0).length)} icon={<ArrowDownToLine size={14} />} tone="red" />
         <MetricTile
-          label="Godown Value"
+          label="Inventory Value"
           value={formatINR(items.reduce((s, i) => s + i.current_stock * (i.avg_base_price || 0), 0))}
           icon={<Settings2 size={14} />}
           tone="green"
@@ -269,9 +269,9 @@ export default function Inventory() {
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon={<Package size={32} />} title="No items found" message="Add your first godown item or adjust filters." />
+        <EmptyState icon={<Package size={32} />} title="No items found" message="Add your first inventory item or adjust filters." />
       ) : (
-        <Panel title="Godown Stock Register" subtitle={`${filtered.length} item${filtered.length === 1 ? '' : 's'}`} bodyClassName="p-0">
+        <Panel title="Inventory Register" subtitle={`${filtered.length} item${filtered.length === 1 ? '' : 's'}`} bodyClassName="p-0">
           <DataTable head={['Item', 'Category', 'Stock', wholesale ? 'Wholesale' : 'Stock Value', 'Retail', 'Status', 'Actions']}>
             {filtered.map((i) => {
               const low = i.current_stock <= i.low_stock_threshold;
@@ -399,7 +399,7 @@ export default function Inventory() {
       {/* Categories */}
       <Modal open={catModal} onClose={() => setCatModal(false)} title="Manage Categories">
         <div className="flex gap-2">
-          <Input placeholder="New category name e.g. 50 kg / pota" value={newCat} onChange={(e) => setNewCat(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addCategory()} />
+          <Input placeholder="New category name e.g. 50 kg / Bag" value={newCat} onChange={(e) => setNewCat(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addCategory()} />
           <Button onClick={addCategory}>Add</Button>
         </div>
         <ul className="mt-4 space-y-2">

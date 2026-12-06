@@ -27,7 +27,7 @@ const DEFAULT_PLANS: Record<PricingPlanStoreType, PricingPlan> = {
     custom_days: 180,
     custom_price: 1499,
     trial_days: 7,
-    plan_tagline: 'Simple Kirana Billing, Stock & Daily Hisaab',
+    plan_tagline: 'Retail Billing, Stock & Daily Summary',
     is_active: true,
   },
   wholesale: {
@@ -38,7 +38,7 @@ const DEFAULT_PLANS: Record<PricingPlanStoreType, PricingPlan> = {
     custom_days: 180,
     custom_price: 2499,
     trial_days: 7,
-    plan_tagline: 'B2B Orders, Buyer Khata Ledger & Mandi Ordering',
+    plan_tagline: 'B2B Orders, Credit Ledger & Supplier Ordering',
     is_active: true,
   },
   hybrid: {
@@ -60,7 +60,7 @@ const DEFAULT_PLANS: Record<PricingPlanStoreType, PricingPlan> = {
     custom_days: 180,
     custom_price: 4999,
     trial_days: 7,
-    plan_tagline: 'Mandi Pedhi, Connected Buyers & Live Truck Dispatch',
+    plan_tagline: 'Wholesale Hub, Connected Buyers & Live Dispatch',
     is_active: true,
   },
 };
@@ -76,7 +76,7 @@ const PLAN_META: Array<{
   {
     type: 'retail',
     title: 'Retail Store Plan',
-    subtitle: 'Kirana & General Shops',
+    subtitle: 'Retail & General Stores',
     badgeVariant: 'emerald',
     accentBg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
     icon: ShoppingBag,
@@ -99,8 +99,8 @@ const PLAN_META: Array<{
   },
   {
     type: 'mandi',
-    title: 'Mandi / Pedhi Plan',
-    subtitle: 'APMC Commission Agents & Yards',
+    title: 'Distributor Plan',
+    subtitle: 'Wholesale Hubs & Suppliers',
     badgeVariant: 'amber',
     accentBg: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
     icon: Warehouse,
@@ -317,14 +317,11 @@ export const PricingPlansScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <span>Pricing Plans by Store Type</span>
+            <span>Pricing Plans</span>
             <Badge variant="emerald" size="sm">
-              Live Paywall Sync
+              Live Sync
             </Badge>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Configure standard Monthly, Quarterly, Yearly, Custom Duration & Free Trial days per store type.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -356,13 +353,10 @@ export const PricingPlansScreen: React.FC = () => {
         <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 shrink-0">
           <Tag className="w-4 h-4" />
         </div>
-        <div className="text-xs text-slate-700 dark:text-slate-300 space-y-0.5">
-          <p className="font-bold text-emerald-900 dark:text-emerald-200">
-            How Paywall Pricing Resolution Works
-          </p>
+        <div className="text-xs text-slate-700 dark:text-slate-300">
           <p>
-            Owner App expired paywalls automatically display these rates based on the store&apos;s type (Retail, Wholesale, Hybrid/Mix, or Mandi). If you set a{' '}
-            <strong>Custom Negotiated Price Override</strong> inside a store&apos;s modal under <em>Stores</em>, that custom price always takes top priority.
+            Store paywalls sync to these tiers (Retail, Wholesale, Hybrid, Distributor) unless overridden by a store&apos;s{' '}
+            <strong>Custom Negotiated Price</strong>.
           </p>
         </div>
       </div>
@@ -386,7 +380,7 @@ export const PricingPlansScreen: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <h2 className="text-base font-extrabold text-slate-900 dark:text-white">{meta.title}</h2>
                       <Badge variant={meta.badgeVariant} size="xs">
-                        {meta.type}
+                        {meta.type === 'mandi' ? 'distributor' : meta.type}
                       </Badge>
                     </div>
                     <p className="text-xs text-slate-400">{meta.subtitle}</p>
@@ -525,11 +519,8 @@ export const PricingPlansScreen: React.FC = () => {
             </div>
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-                Promo Codes Manager
+                Promo Codes
               </h2>
-              <p className="text-[11px] text-slate-500">
-                Create flat ₹ or percentage % discount coupons usable by store owners during Cashfree upgrade checkout.
-              </p>
             </div>
           </div>
 

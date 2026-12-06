@@ -36,7 +36,7 @@ export function ProfileScreen({
   const isMandi = store.store_type?.toLowerCase() === 'mandi';
   const balance = Number(customer.current_khata_balance || 0);
   const storeLocation = [
-    isMandi && store.gala_number ? `Gala ${store.gala_number}` : '',
+    isMandi && store.gala_number ? `Unit ${store.gala_number}` : '',
     isMandi ? store.market_yard || '' : '',
     store.city || '',
     store.state || '',
@@ -174,7 +174,7 @@ export function ProfileScreen({
             onClick={() => setCardOpen(true)}
             className="min-h-[42px] text-xs font-bold"
           >
-            <QrCode size={14} /> {isMandi ? t('pedhi.cardTitle') : 'Shop Card'}
+            <QrCode size={14} /> {isMandi ? t('pedhi.cardTitle') : 'Business Card'}
           </Button>
           <Button
             type="button"

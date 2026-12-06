@@ -275,7 +275,7 @@ export default function MandiOrdering() {
       return;
     }
     if (found.store_type !== 'mandi') {
-      setLookupError(`"${found.shop_name}" is a ${found.store_type.toUpperCase()} store. Please enter a Mandi Pedhi Store ID.`);
+      setLookupError(`"${found.shop_name}" is a ${found.store_type.toUpperCase()} store. Please enter a Distributor Store ID.`);
       return;
     }
     setPreviewMandi(found);
@@ -283,7 +283,7 @@ export default function MandiOrdering() {
 
   async function handleSendRequest() {
     const clean = codeInput.trim().toUpperCase();
-    if (!clean) return show('Enter Mandi Store ID', true);
+    if (!clean) return show('Enter Distributor Store ID', true);
     setRequestBusy(true);
     const { error } = await supabase.rpc('request_store_connection', {
       p_caller_store_id: store!.id,
@@ -291,7 +291,7 @@ export default function MandiOrdering() {
     });
     setRequestBusy(false);
     if (error) return show(error.message, true);
-    show('Link request sent to Mandi!');
+    show('Link request sent to Distributor!');
     setConnectOpen(false);
     setCodeInput('');
     setPreviewMandi(null);
@@ -308,7 +308,7 @@ export default function MandiOrdering() {
     });
     setActingConnId(null);
     if (error) return show(error.message, true);
-    show(action === 'approved' ? 'Connected to Mandi!' : 'Request updated');
+    show(action === 'approved' ? 'Connected to Distributor!' : 'Request updated');
     await loadConnections();
   }
 
@@ -355,7 +355,7 @@ export default function MandiOrdering() {
     setOrderNotes('');
     setCheckoutOpen(false);
     setSubTab('orders');
-    show(`Order ${res?.order_number ?? ''} sent to Mandi!`);
+    show(`Order ${res?.order_number ?? ''} sent to Distributor!`);
     await loadWorkspace(selectedMandiId);
   }
 
@@ -386,7 +386,7 @@ export default function MandiOrdering() {
 
     const created = data as { otp_code?: string } | null;
     setFreshOtpCode(created?.otp_code ?? null);
-    show('4-Digit Cash OTP generated! Share it with Mandi driver.');
+    show('4-Digit Cash OTP generated! Share it with the driver.');
     await loadWorkspace(selectedMandiId);
   }
 
@@ -397,7 +397,7 @@ export default function MandiOrdering() {
       upiId: workspace.mandi_store.upi_id,
       payeeName: workspace.mandi_store.shop_name,
       amount: due > 0 ? due : undefined,
-      note: `${store!.shop_name} Khata Payment`,
+      note: `${store!.shop_name} Ledger Payment`,
     });
     const qr = await generateQrDataUrl(uri);
     setUpiQrDataUrl(qr);
@@ -426,12 +426,12 @@ export default function MandiOrdering() {
     <div className="space-y-4 pb-16">
       {toastNode}
 
-      {/* Metric strip — live Mandi trade snapshot */}
+      {/* Metric strip — live distributor trade snapshot */}
       <MetricStrip>
-        <MetricTile label="Linked Mandis" value={String(approvedConnections.length)} icon={<Warehouse size={14} />} tone="teal" />
+        <MetricTile label="Linked Distributors" value={String(approvedConnections.length)} icon={<Warehouse size={14} />} tone="teal" />
         <MetricTile label="Pending Invites" value={String(incomingInvites.length)} icon={<Clock size={14} />} tone="amber" />
         <MetricTile label="Open B2B Orders" value={String(workspace?.orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length ?? 0)} icon={<ShoppingCart size={14} />} tone="blue" />
-        <MetricTile label="Khata Due" value={formatINR(dueBalance)} icon={<BookOpen size={14} />} tone="red" />
+        <MetricTile label="Ledger Due" value={formatINR(dueBalance)} icon={<BookOpen size={14} />} tone="red" />
       </MetricStrip>
 
       {/* Top Store ID & + Connect Mandi */}
@@ -461,7 +461,7 @@ export default function MandiOrdering() {
           }}
           className="min-h-[48px] px-4 bg-brand text-white font-bold shadow-sm tactile-btn"
         >
-          <Plus size={17} /> Connect Mandi
+          <Plus size={17} /> Connect Distributor
         </Button>
       </Card>
 
@@ -469,7 +469,7 @@ export default function MandiOrdering() {
       {incomingInvites.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-            Mandi Link Invites ({incomingInvites.length})
+            Distributor Link Invites ({incomingInvites.length})
           </h3>
           {incomingInvites.map((c) => {
             const m = c.mandi_store;
@@ -481,7 +481,7 @@ export default function MandiOrdering() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-slate-900 dark:text-slate-100">{m?.shop_name}</span>
-                    <Badge tone="teal">Mandi</Badge>
+                    <Badge tone="teal">Distributor</Badge>
                     <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                       {m?.store_code}
                     </span>
@@ -542,12 +542,12 @@ export default function MandiOrdering() {
       )}
 
       {connLoading ? (
-        <Spinner label="Loading linked Mandis…" />
+        <Spinner label="Loading linked distributors…" />
       ) : approvedConnections.length === 0 ? (
         <EmptyState
           icon={<Warehouse size={36} />}
-          title="No Mandis connected yet"
-          message='Click "+ Connect Mandi" and enter a Mandi Store ID (e.g. KRN-XXXXXX) to browse rates, place B2B stock orders, track trucks, and view your Mandi Khata.'
+          title="No distributors connected yet"
+          message='Click "+ Connect Distributor" and enter a Distributor Store ID (e.g. KRN-XXXXXX) to browse rates, place B2B stock orders, track dispatch, and view your Credit Ledger.'
         />
       ) : (
         <>
@@ -579,23 +579,23 @@ export default function MandiOrdering() {
           </div>
 
           {wsLoading || !workspace || !mandi ? (
-            <Spinner label="Loading Mandi workspace…" />
+            <Spinner label="Loading distributor workspace…" />
           ) : (
             <div className="space-y-4">
-              {/* Selected Mandi Profile Strip */}
+              {/* Selected Distributor Profile Strip */}
               <Card className="p-4 flex flex-wrap items-center justify-between gap-3 bg-[#FAF9F6] dark:bg-slate-900">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">{mandi.shop_name}</h2>
-                    <Badge tone="teal">Verified Mandi</Badge>
+                    <Badge tone="teal">Verified Distributor</Badge>
                     <span className="text-xs font-mono font-bold text-slate-500">{mandi.store_code}</span>
                   </div>
                   <p className="text-xs text-slate-500 mt-1">
                     {mandi.owner_name}
-                    {[mandi.gala_number ? `Gala ${mandi.gala_number}` : '', mandi.market_yard, mandi.city, mandi.state]
+                    {[mandi.gala_number ? `Unit ${mandi.gala_number}` : '', mandi.market_yard, mandi.city, mandi.state]
                       .filter(Boolean)
                       .join(', ')
-                      ? ` · ${[mandi.gala_number ? `Gala ${mandi.gala_number}` : '', mandi.market_yard, mandi.city, mandi.state].filter(Boolean).join(', ')}`
+                      ? ` · ${[mandi.gala_number ? `Unit ${mandi.gala_number}` : '', mandi.market_yard, mandi.city, mandi.state].filter(Boolean).join(', ')}`
                       : ''}
                   </p>
                 </div>
@@ -608,7 +608,7 @@ export default function MandiOrdering() {
                   <a
                     href={waLink(
                       mandi.whatsapp_number || mandi.phone,
-                      `Namaste ${mandi.owner_name} ji! Query from ${store.shop_name} (${store.store_code}).`
+                      `Hello ${mandi.owner_name}, query from ${store.shop_name} (${store.store_code}).`
                     )}
                     target="_blank"
                     rel="noreferrer"
@@ -628,7 +628,7 @@ export default function MandiOrdering() {
                     variant="ghost"
                     onClick={() => void loadWorkspace(mandi.id)}
                     className="!p-2 text-slate-500"
-                    title="Refresh Mandi data"
+                    title="Refresh distributor data"
                   >
                     <RefreshCw size={15} />
                   </Button>
@@ -640,7 +640,7 @@ export default function MandiOrdering() {
                 {[
                   { id: 'catalog' as SubTab, label: 'Catalog & Cart', icon: ShoppingCart, badge: cartTotalUnits > 0 ? cartTotalUnits : undefined },
                   { id: 'orders' as SubTab, label: 'Orders & Track', icon: Truck, badge: workspace.orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length || undefined },
-                  { id: 'khata' as SubTab, label: 'Mandi Khata', icon: BookOpen, badge: dueBalance > 0 ? formatINR(dueBalance) : undefined },
+                  { id: 'khata' as SubTab, label: 'Credit Ledger', icon: BookOpen, badge: dueBalance > 0 ? formatINR(dueBalance) : undefined },
                 ].map((tab) => {
                   const Icon = tab.icon;
                   const active = subTab === tab.id;
@@ -722,7 +722,7 @@ export default function MandiOrdering() {
                     <EmptyState
                       icon={<ShoppingCart size={32} />}
                       title="No products listed yet"
-                      message="Ask this Mandi owner to make items visible to buyers in their Inventory."
+                      message="Ask this distributor to make items visible to buyers in their Inventory."
                     />
                   ) : (
                     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -830,7 +830,7 @@ export default function MandiOrdering() {
                           Order #{recentOrderNum} sent to {mandi.shop_name}!
                         </p>
                         <p className="text-xs text-emerald-700 dark:text-emerald-300">
-                          The Mandi owner now sees this inside their Orders tab.
+                          The distributor can now review this inside their Orders tab.
                         </p>
                       </div>
                     </Card>
@@ -844,7 +844,7 @@ export default function MandiOrdering() {
                         {t('otp.title')}
                       </h3>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Handing cash to Mandi truck driver? Generate a 4-digit OTP so Mandi owner confirms & credits your Khata.
+                        Handing cash to the driver? Generate a 4-digit OTP so the supplier confirms and credits your ledger.
                       </p>
                     </div>
                     <Button
@@ -898,7 +898,7 @@ export default function MandiOrdering() {
                   {workspace.dispatches.length > 0 && (
                     <div className="space-y-2.5">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                        Live Truck / Gadi Dispatches ({workspace.dispatches.length})
+                        Live Dispatches ({workspace.dispatches.length})
                       </h3>
                       {workspace.dispatches.map((d) => (
                         <div key={d.id} className="space-y-2">
@@ -925,7 +925,7 @@ export default function MandiOrdering() {
                     {workspace.orders.length === 0 ? (
                       <EmptyState
                         icon={<ShoppingCart size={30} />}
-                        title="No orders with this Mandi yet"
+                        title="No orders with this distributor yet"
                         message="Switch to Catalog & Cart to place your first stock order."
                       />
                     ) : (
@@ -972,7 +972,7 @@ export default function MandiOrdering() {
                 <div className="space-y-4">
                   <Card className="p-5 flex flex-wrap items-center justify-between gap-4">
                     <div>
-                      <p className="text-xs font-medium text-slate-500">Current Khata Balance Due</p>
+                      <p className="text-xs font-medium text-slate-500">Current Ledger Balance Due</p>
                       <p className={cn('text-3xl font-black tabular-nums mt-0.5', dueBalance > 0 ? 'text-rose-600' : 'text-emerald-600')}>
                         {formatINR(dueBalance)}
                       </p>
@@ -998,13 +998,13 @@ export default function MandiOrdering() {
 
                   <div className="space-y-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Read-Only Mandi Passbook
+                      Read-Only Ledger
                     </h3>
                     {workspace.khata_transactions.length === 0 ? (
                       <EmptyState
                         icon={<BookOpen size={30} />}
                         title="No ledger entries yet"
-                        message="Credit bills and payments recorded by this Mandi will appear here automatically."
+                        message="Credit bills and payments recorded by this distributor will appear here."
                       />
                     ) : (
                       <Card className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1049,14 +1049,14 @@ export default function MandiOrdering() {
       )}
 
       {/* Connect Mandi Modal */}
-      <Modal open={connectOpen} onClose={() => setConnectOpen(false)} title="Connect to a Mandi Pedhi">
+      <Modal open={connectOpen} onClose={() => setConnectOpen(false)} title="Connect to a Distributor">
         <div className="space-y-4">
           <p className="text-xs text-slate-500">
-            Enter the Mandi Pedhi&apos;s Store ID (e.g., <span className="font-mono font-bold">KRN-XXXXXX</span>) to send a connection request.
+            Enter the Distributor&apos;s Store ID (e.g., <span className="font-mono font-bold">KRN-XXXXXX</span>) to send a connection request.
           </p>
           <div className="flex gap-2">
             <div className="flex-1">
-              <Label required>Mandi Store ID</Label>
+              <Label required>Distributor Store ID</Label>
               <Input
                 placeholder="e.g. KRN-XXXXXX"
                 value={codeInput}
@@ -1092,14 +1092,14 @@ export default function MandiOrdering() {
             <div className="rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/50 dark:bg-teal-950/30 p-3.5 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-slate-900 dark:text-slate-100">{previewMandi.shop_name}</span>
-                <Badge tone="teal">Mandi</Badge>
+                <Badge tone="teal">Distributor</Badge>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300">
                 Owner: {previewMandi.owner_name} · Code: <span className="font-mono font-bold">{previewMandi.store_code}</span>
               </p>
               {(previewMandi.market_yard || previewMandi.gala_number || previewMandi.city) && (
                 <p className="text-xs text-slate-500">
-                  {[previewMandi.gala_number ? `Gala ${previewMandi.gala_number}` : '', previewMandi.market_yard, previewMandi.city].filter(Boolean).join(', ')}
+                  {[previewMandi.gala_number ? `Unit ${previewMandi.gala_number}` : '', previewMandi.market_yard, previewMandi.city].filter(Boolean).join(', ')}
                 </p>
               )}
             </div>
@@ -1203,7 +1203,7 @@ export default function MandiOrdering() {
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Show or message this 4-digit OTP. When the Mandi owner enters it after receiving cash, your Khata is credited automatically.
+              Show or message this 4-digit OTP. When the distributor enters it after receiving cash, your ledger updates automatically.
             </p>
             <Button onClick={() => setOtpModalOpen(false)} className="w-full min-h-[48px] bg-brand text-white font-bold">
               Done
@@ -1226,7 +1226,7 @@ export default function MandiOrdering() {
                   <option value="">General cash handover</option>
                   {workspace.dispatches.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.driver_name || 'Driver'} · {d.bora_count} Bora ({d.order_number || d.status})
+                      {d.driver_name || 'Driver'} · {d.bora_count} Units ({d.order_number || d.status})
                     </option>
                   ))}
                 </Select>
@@ -1283,7 +1283,7 @@ export default function MandiOrdering() {
             </p>
           )}
           {upiQrDataUrl && (
-            <img src={upiQrDataUrl} alt="Mandi UPI QR" className="mx-auto w-56 h-56 object-contain rounded-xl border border-slate-200 p-2 bg-white" />
+            <img src={upiQrDataUrl} alt="Distributor UPI QR" className="mx-auto w-56 h-56 object-contain rounded-xl border border-slate-200 p-2 bg-white" />
           )}
           <p className="text-xs font-mono font-bold text-slate-600 dark:text-slate-300">UPI ID: {mandi?.upi_id}</p>
           {upiHref && (

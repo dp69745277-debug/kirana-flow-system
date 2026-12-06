@@ -26,7 +26,7 @@ export function DigitalPedhiCardModal({
   const hasValidUpi = cleanUpi.length >= 3 && cleanUpi.includes('@');
 
   const upiPayload = hasValidUpi
-    ? buildUpiPaymentUri({ upiId: cleanUpi, payeeName: store.shop_name, note: `${isMandi ? 'Pedhi' : 'Shop'} ${store.store_code}` })
+    ? buildUpiPaymentUri({ upiId: cleanUpi, payeeName: store.shop_name, note: `${isMandi ? 'Distributor' : 'Store'} ${store.store_code}` })
     : '';
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export function DigitalPedhiCardModal({
   }, [open, hasValidUpi, upiPayload]);
 
   const locationLine = [
-    isMandi && store.gala_number ? `Gala ${store.gala_number}` : '',
+    isMandi && store.gala_number ? `Unit ${store.gala_number}` : '',
     isMandi ? store.market_yard || '' : '',
     store.city || '',
     store.state || '',
@@ -59,7 +59,7 @@ export function DigitalPedhiCardModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={isMandi ? t('pedhi.cardTitle') : 'Digital Shop Card'}>
+    <Modal open={open} onClose={onClose} title={isMandi ? t('pedhi.cardTitle') : 'Business Card'}>
       <div className="space-y-4">
         <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-lg bg-[#FAF9F6] dark:bg-slate-900">
           <div

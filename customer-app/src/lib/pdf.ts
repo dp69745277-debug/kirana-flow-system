@@ -145,7 +145,7 @@ export function generateCustomerInvoicePDF(opts: {
     rows.push(['Paid Amount', formatPDFCurrency(opts.paidAmount)]);
   }
   if (opts.khataAmount > 0) {
-    rows.push(['Added to Khata (Udhaar)', formatPDFCurrency(opts.khataAmount)]);
+    rows.push(['Added to Ledger', formatPDFCurrency(opts.khataAmount)]);
   }
 
   autoTable(doc, {
@@ -219,7 +219,7 @@ export function generateCustomerKhataPDF(opts: {
   // Title & Period (Right side, x=196 right-aligned)
   doc.setFontSize(13).setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text('CUSTOMER KHATA STATEMENT', 196, 18, { align: 'right' });
+  doc.text('CUSTOMER LEDGER STATEMENT', 196, 18, { align: 'right' });
 
   doc.setFontSize(9).setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
@@ -326,5 +326,5 @@ export function generateCustomerKhataPDF(opts: {
   doc.setFontSize(8).setFont('helvetica', 'normal').setTextColor(148, 163, 184);
   doc.text('This is a computer-generated statement and does not require a physical signature.', 14, y);
 
-  doc.save(`Khata-Statement-${c.shop_name.replace(/\s+/g, '-')}.pdf`);
+  doc.save(`Ledger-Statement-${c.shop_name.replace(/\s+/g, '-')}.pdf`);
 }

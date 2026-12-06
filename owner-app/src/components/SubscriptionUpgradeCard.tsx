@@ -303,7 +303,7 @@ export function SubscriptionUpgradeCard({
         <div>
           <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">{title}</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {subtitle || `${normalizedType.toUpperCase()} Plan • Switch cycle or upgrade anytime`}
+            {subtitle || `${normalizedType === 'mandi' ? 'Distributor' : normalizedType.charAt(0).toUpperCase() + normalizedType.slice(1)} Plan`}
           </p>
         </div>
 

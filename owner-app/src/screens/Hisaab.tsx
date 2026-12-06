@@ -46,7 +46,7 @@ export default function Hisaab() {
   }, [date, rows.length]);
 
   if (!store) return null;
-  if (loading) return <Spinner label="Loading hisaab…" />;
+  if (loading) return <Spinner label="Loading summary…" />;
 
   const existing = rows.find((r) => r.hisaab_date === date);
 
@@ -79,7 +79,7 @@ export default function Hisaab() {
       : await supabase.from('daily_hisaab').insert(payload);
     setBusy(false);
     if (error) return show(error.message, true);
-    show('Daily hisaab saved');
+    show('Daily summary saved');
     void load();
   }
 
@@ -89,7 +89,7 @@ export default function Hisaab() {
       <MetricStrip>
         <MetricTile label="Cash Sales Today" value={formatINR(cashN)} icon={<CalendarDays size={14} />} tone="green" />
         <MetricTile label="UPI Sales Today" value={formatINR(upiN)} icon={<CalendarDays size={14} />} tone="blue" />
-        <MetricTile label="Udhaar (Auto)" value={formatINR(autoCredit)} icon={<CalendarDays size={14} />} tone="amber" />
+        <MetricTile label="Credit Sales (Auto)" value={formatINR(autoCredit)} icon={<CalendarDays size={14} />} tone="amber" />
         <MetricTile label="Net Cash in Drawer" value={formatINR(netDrawer)} icon={<Calculator size={14} />} tone="teal" />
       </MetricStrip>
 
@@ -124,7 +124,7 @@ export default function Hisaab() {
         <div className="mt-3 rounded-lg bg-emerald-50 border border-emerald-100 p-3 text-sm">
           <div className="flex justify-between py-0.5"><span className="text-slate-500">Cash</span><span>{formatINR(cashN)}</span></div>
           <div className="flex justify-between py-0.5"><span className="text-slate-500">UPI</span><span>{formatINR(upiN)}</span></div>
-          <div className="flex justify-between py-0.5"><span className="text-slate-500">Auto-Calculated Udhaar Sales</span><span>{formatINR(autoCredit)}</span></div>
+          <div className="flex justify-between py-0.5"><span className="text-slate-500">Auto-Calculated Credit Sales</span><span>{formatINR(autoCredit)}</span></div>
           <div className="flex justify-between py-1 font-semibold text-slate-900 border-t border-emerald-200 mt-1">
             <span>Total Daily Sales</span><span>{formatINR(totalSales)}</span>
           </div>
@@ -132,19 +132,18 @@ export default function Hisaab() {
             <span className="flex items-center gap-1"><Calculator size={13} /> Net Cash in Drawer</span>
             <span>{formatINR(netDrawer)}</span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Drawer = Cash Sales {formatINR(cashN)} + Cash Khata Collections {formatINR(cashCollections)} − Cash Expenses {formatINR(expensesN)}</p>
+          <p className="text-[11px] text-slate-400 mt-1">Drawer = Cash Sales {formatINR(cashN)} + Cash Ledger Collections {formatINR(cashCollections)} − Cash Expenses {formatINR(expensesN)}</p>
         </div>
         <ClickSpark className="mt-3 w-full sm:w-auto" disabled={busy} sparkColor={['#10b981', '#34d399']}>
-          <Button className="w-full sm:w-auto" onClick={() => save()} disabled={busy}>{busy ? 'Saving…' : existing ? 'Update Hisaab' : 'Save Hisaab'}</Button>
+          <Button className="w-full sm:w-auto" onClick={() => save()} disabled={busy}>{busy ? 'Saving…' : existing ? 'Update Summary' : 'Save Summary'}</Button>
         </ClickSpark>
       </Card>
 
-      <h3 className="font-semibold text-slate-800 dark:text-slate-100">Last 31 Days</h3>
       {rows.length === 0 ? (
-        <EmptyState title="No hisaab entries yet" message="Save your first daily register above." />
+        <EmptyState title="No entries yet" message="Save your first daily register above." />
       ) : (
-        <Panel title="Daily Hisaab Register" subtitle={`${rows.length} day${rows.length === 1 ? '' : 's'}`} bodyClassName="p-0">
-          <DataTable head={['Date', 'Cash', 'UPI', 'Udhaar', 'Expenses', 'Total', 'Updated By']}>
+        <Panel title="Daily Summary Register" subtitle={`Last 31 days · ${rows.length} day${rows.length === 1 ? '' : 's'}`} bodyClassName="p-0">
+          <DataTable head={['Date', 'Cash', 'UPI', 'Credit', 'Expenses', 'Total', 'Updated By']}>
             {rows.map((r) => (
               <Tr key={r.id} onClick={() => setDate(r.hisaab_date)}>
                 <Td className="font-medium text-slate-900 dark:text-slate-100">{r.hisaab_date}</Td>

@@ -285,7 +285,7 @@ export default function SuspendedScreen({
               {store?.store_code}
             </span>
             <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-              {normalizedType} Plan
+              {normalizedType === 'mandi' ? 'Distributor' : normalizedType} Plan
             </span>
           </div>
           <h1 className="mt-2.5 text-xl font-extrabold text-slate-900 dark:text-white">
@@ -293,8 +293,8 @@ export default function SuspendedScreen({
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {isExpired
-              ? `Access for "${store?.shop_name}" has ended. Choose Monthly, Quarterly, or Yearly to unlock your dashboard immediately.`
-              : `Access for "${store?.shop_name}" has been temporarily paused by the platform administrator. Your data remains safe.`}
+              ? `Access for "${store?.shop_name}" has ended. Choose a plan to unlock your dashboard.`
+              : `Access for "${store?.shop_name}" is temporarily paused. Your data remains safe.`}
           </p>
         </div>
 

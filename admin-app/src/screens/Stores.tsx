@@ -217,14 +217,11 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <span>All Stores Control Center</span>
+            <span>Stores</span>
             <Badge variant="slate" size="sm">
               {filteredStores.length} of {stores.length}
             </Badge>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage store demo timers, module feature flags, kill switches, and negotiated renewal pricing.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -248,7 +245,7 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
             { id: 'retail', label: 'Retail', count: stores.filter((s) => s.store_type === 'retail').length },
             { id: 'wholesale', label: 'Wholesale', count: stores.filter((s) => s.store_type === 'wholesale').length },
             { id: 'hybrid', label: 'Hybrid', count: stores.filter((s) => matchesHybridType(s.store_type)).length },
-            { id: 'mandi', label: 'Mandi', count: stores.filter((s) => s.store_type === 'mandi').length },
+            { id: 'mandi', label: 'Distributor', count: stores.filter((s) => s.store_type === 'mandi').length },
             { id: 'expiring_soon', label: 'Expiring Soon', count: stores.filter(isExpiringSoon).length },
           ] as Array<{ id: StoreFilterChip; label: string; count: number }>
         ).map((chip) => {
@@ -318,7 +315,7 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
             <option value="retail">Retail</option>
             <option value="wholesale">Wholesale</option>
             <option value="hybrid">Hybrid</option>
-            <option value="mandi">Mandi</option>
+            <option value="mandi">Distributor</option>
           </Select>
 
           {/* Status Filter */}
@@ -428,7 +425,7 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
                             }
                             size="xs"
                           >
-                            {matchesHybridType(store.store_type) ? 'hybrid' : store.store_type}
+                            {matchesHybridType(store.store_type) ? 'hybrid' : store.store_type === 'mandi' ? 'distributor' : store.store_type}
                           </Badge>
                         </td>
 
@@ -529,7 +526,7 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({
                         }
                         size="xs"
                       >
-                        {matchesHybridType(store.store_type) ? 'hybrid' : store.store_type}
+                        {matchesHybridType(store.store_type) ? 'hybrid' : store.store_type === 'mandi' ? 'distributor' : store.store_type}
                       </Badge>
                     </div>
 
