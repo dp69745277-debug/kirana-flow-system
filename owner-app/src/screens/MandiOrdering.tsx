@@ -31,6 +31,9 @@ import {
   Textarea,
   Card,
   Badge,
+  MetricTile,
+  MetricStrip,
+  StatusPill,
   Modal,
   EmptyState,
   Spinner,
@@ -422,6 +425,14 @@ export default function MandiOrdering() {
   return (
     <div className="space-y-4 pb-16">
       {toastNode}
+
+      {/* Metric strip — live Mandi trade snapshot */}
+      <MetricStrip>
+        <MetricTile label="Linked Mandis" value={String(approvedConnections.length)} icon={<Warehouse size={14} />} tone="teal" />
+        <MetricTile label="Pending Invites" value={String(incomingInvites.length)} icon={<Clock size={14} />} tone="amber" />
+        <MetricTile label="Open B2B Orders" value={String(workspace?.orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length ?? 0)} icon={<ShoppingCart size={14} />} tone="blue" />
+        <MetricTile label="Khata Due" value={formatINR(dueBalance)} icon={<BookOpen size={14} />} tone="red" />
+      </MetricStrip>
 
       {/* Top Store ID & + Connect Mandi */}
       <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
@@ -920,14 +931,14 @@ export default function MandiOrdering() {
                     ) : (
                       workspace.orders.map((o: B2BMandiOrder, idx) => (
                         <AnimatedContent key={o.id} index={idx}>
-                          <Card className="p-4 space-y-2">
+                          <Card className="border-l-2 border-l-amber-400 p-4 space-y-2">
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div>
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="font-bold text-slate-900 dark:text-slate-100">{o.order_number}</span>
-                                  <Badge tone={o.status === 'delivered' ? 'green' : o.status === 'cancelled' ? 'red' : 'teal'}>
+                                  <StatusPill tone={o.status === 'delivered' ? 'green' : o.status === 'cancelled' ? 'red' : 'teal'} dot>
                                     {o.status.replace(/_/g, ' ')}
-                                  </Badge>
+                                  </StatusPill>
                                   <Badge tone="slate">{o.fulfillment_type === 'pickup' ? 'Self-Pickup' : 'Delivery'}</Badge>
                                 </div>
                                 <p className="text-xs text-slate-500 mt-0.5">{formatDateTime(o.created_at)}</p>

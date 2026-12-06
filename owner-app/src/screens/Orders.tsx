@@ -3,7 +3,7 @@ import { Plus, ShoppingCart, Phone, MessageCircle, FileText, Trash2, QrCode, Che
 import { useApp } from '@/context/AppContext';
 import { supabase } from '@/lib/supabase';
 import {
-  Button, Input, Select, Label, Card, Badge, Modal, ConfirmDialog, EmptyState, Spinner, useToast, cn,
+  Button, Input, Select, Label, Badge, MetricTile, MetricStrip, Modal, ConfirmDialog, EmptyState, Spinner, useToast, cn,
   AnimatedContent, ClickSpark,
 } from '@/components/ui';
 import { formatINR, formatDateTime, waLink } from '@/lib/format';
@@ -481,6 +481,14 @@ export default function Orders() {
   return (
     <div className="space-y-4">
       {toastNode}
+
+      <MetricStrip>
+        <MetricTile label="All Orders" value={String(orders.length)} icon={<ShoppingCart size={14} />} tone="teal" />
+        <MetricTile label="Open / In-Flight" value={String(orders.filter((o) => ['placed', 'seen', 'packed', 'out_for_delivery', 'ready_for_pickup'].includes(o.status)).length)} icon={<RefreshCw size={14} />} tone="amber" />
+        <MetricTile label="Delivered" value={String(orders.filter((o) => o.status === 'delivered').length)} icon={<CheckCircle2 size={14} />} tone="green" />
+        <MetricTile label="Order Value (100)" value={formatINR(orders.reduce((s, o) => s + o.final_total, 0))} icon={<FileText size={14} />} tone="blue" />
+      </MetricStrip>
+
       <div className="flex flex-wrap gap-2">
         <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-auto min-w-[150px]">
           <option value="">All Statuses</option>
@@ -506,8 +514,8 @@ export default function Orders() {
               : STATUS_FLOW[o.status]?.label;
             return (
               <AnimatedContent key={o.id} index={idx}>
-                <Card className="p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="bg-white dark:bg-[#161920] border border-slate-200 dark:border-[#262b36]">
+                  <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 border-b border-slate-100 dark:border-[#22262f]">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-semibold text-slate-900">{o.order_number}</p>
@@ -523,7 +531,7 @@ export default function Orders() {
                     <p className="text-lg font-semibold text-slate-900">{formatINR(o.final_total)}</p>
                   </div>
 
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5 px-4 py-2.5 border-b border-slate-100 dark:border-[#22262f]">
                     <Button variant="ghost" className="!py-1.5 text-xs" onClick={() => { setExpanded(expanded === o.id ? null : o.id); if (!orderLines[o.id]) void loadLines(o.id); }}>
                       {expanded === o.id ? 'Hide items' : 'View items'}
                     </Button>
@@ -580,9 +588,9 @@ export default function Orders() {
                   </div>
 
                   {expanded === o.id && (
-                    <div className="mt-3 border-t border-slate-100 pt-3">
-                      {lines.length === 0 ? <p className="text-xs text-slate-400">Loading…</p> : (
-                        <div className="overflow-x-auto -mx-1 px-1">
+                    <div className="border-b border-slate-100 dark:border-[#22262f]">
+                      {lines.length === 0 ? <p className="text-xs text-slate-400 px-4 py-3">Loading…</p> : (
+                        <div className="overflow-x-auto">
                           <table className="w-full text-xs min-w-[280px]">
                             <thead><tr className="text-slate-400 text-left">
                               <th className="pb-1">Item</th><th className="pb-1 text-right">Qty</th>
@@ -612,7 +620,7 @@ export default function Orders() {
                   )}
 
                   {['placed', 'seen', 'packed', 'out_for_delivery', 'ready_for_pickup'].includes(o.status) && (
-                    <div className="mt-3 flex gap-2">
+                    <div className="flex gap-2 px-4 py-3">
                       {nextAction && (
                         <ClickSpark className="flex-1" sparkColor={['#10b981', '#34d399']}>
                           <Button className="w-full !py-2 text-xs" onClick={() => advance(o)}>{nextAction}</Button>
@@ -625,7 +633,7 @@ export default function Orders() {
                       )}
                     </div>
                   )}
-                </Card>
+                </div>
               </AnimatedContent>
             );
           })}

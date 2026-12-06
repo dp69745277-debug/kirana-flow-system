@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CalendarDays, Calculator } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { supabase } from '@/lib/supabase';
-import { Button, Input, Label, Card, StatCard, Spinner, useToast, EmptyState, ClickSpark } from '@/components/ui';
+import { Button, Input, Label, Card, MetricTile, MetricStrip, StatusPill, Panel, DataTable, Tr, Td, Spinner, useToast, EmptyState, ClickSpark } from '@/components/ui';
 import { formatINR, todayISO } from '@/lib/format';
 import type { DailyHisaab, KhataTransaction, StoreUser } from '@/lib/types';
 
@@ -86,6 +86,13 @@ export default function Hisaab() {
   return (
     <div className="space-y-4">
       {toastNode}
+      <MetricStrip>
+        <MetricTile label="Cash Sales Today" value={formatINR(cashN)} icon={<CalendarDays size={14} />} tone="green" />
+        <MetricTile label="UPI Sales Today" value={formatINR(upiN)} icon={<CalendarDays size={14} />} tone="blue" />
+        <MetricTile label="Udhaar (Auto)" value={formatINR(autoCredit)} icon={<CalendarDays size={14} />} tone="amber" />
+        <MetricTile label="Net Cash in Drawer" value={formatINR(netDrawer)} icon={<Calculator size={14} />} tone="teal" />
+      </MetricStrip>
+
       <Card className="p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div>
@@ -132,32 +139,27 @@ export default function Hisaab() {
         </ClickSpark>
       </Card>
 
-      <h3 className="font-semibold text-slate-800">Last 31 Days</h3>
+      <h3 className="font-semibold text-slate-800 dark:text-slate-100">Last 31 Days</h3>
       {rows.length === 0 ? (
         <EmptyState title="No hisaab entries yet" message="Save your first daily register above." />
       ) : (
-        <div className="space-y-2">
-          {rows.map((r) => (
-            <Card key={r.id} className="p-3.5">
-              <button className="w-full text-left" onClick={() => setDate(r.hisaab_date)}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-medium text-slate-800">{r.hisaab_date}</p>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-2 text-xs">
-                  <span className="text-slate-500">Cash <b className="text-slate-800">{formatINR(r.cash_sales)}</b></span>
-                  <span className="text-slate-500">UPI <b className="text-slate-800">{formatINR(r.upi_sales)}</b></span>
-                  <span className="text-slate-500">Udhaar <b className="text-amber-700">{formatINR(r.auto_khata_sales)}</b></span>
-                  <span className="text-slate-500">Expenses <b className="text-red-600">{formatINR(r.expenses)}</b></span>
-                  <span className="text-slate-500">Total <b className="text-slate-900">{formatINR(r.cash_sales + r.upi_sales + r.auto_khata_sales)}</b></span>
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Updated by {users.find((u) => u.id === r.updated_by_user_id)?.name ?? '—'}
-                  {r.notes ? ` · ${r.notes}` : ''}
-                </p>
-              </button>
-            </Card>
-          ))}
-        </div>
+        <Panel title="Daily Hisaab Register" subtitle={`${rows.length} day${rows.length === 1 ? '' : 's'}`} bodyClassName="p-0">
+          <DataTable head={['Date', 'Cash', 'UPI', 'Udhaar', 'Expenses', 'Total', 'Updated By']}>
+            {rows.map((r) => (
+              <Tr key={r.id} onClick={() => setDate(r.hisaab_date)}>
+                <Td className="font-medium text-slate-900 dark:text-slate-100">{r.hisaab_date}</Td>
+                <Td num>{formatINR(r.cash_sales)}</Td>
+                <Td num>{formatINR(r.upi_sales)}</Td>
+                <Td num className="text-amber-700 dark:text-amber-400">{formatINR(r.auto_khata_sales)}</Td>
+                <Td num className="text-red-600 dark:text-red-400">{formatINR(r.expenses)}</Td>
+                <Td num className="font-bold">{formatINR(r.cash_sales + r.upi_sales + r.auto_khata_sales)}</Td>
+                <Td>
+                  <StatusPill tone={r.notes ? 'slate' : 'green'}>{users.find((u) => u.id === r.updated_by_user_id)?.name ?? '—'}</StatusPill>
+                </Td>
+              </Tr>
+            ))}
+          </DataTable>
+        </Panel>
       )}
     </div>
   );

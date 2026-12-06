@@ -6,12 +6,13 @@ import {
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
-import { Button, Input, Label, Card, Badge, Modal, useToast, Select } from '@/components/ui';
+import { Button, Input, Label, Card, Badge, MetricTile, MetricStrip, StatusPill, Modal, useToast, Select } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ModuleSelectorGrid } from '@/components/SpringSwitch';
 import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
 import { LegalFooter } from '@/components/LegalPages';
 import type { EnabledModules, PaymentGatewayProvider, PaymentGatewayMode } from '@/lib/types';
+import { getStorePersonality } from '@/lib/storeTheme';
 
 const TYPE_LABEL: Record<string, string> = {
   retail: 'Retail',
@@ -193,10 +194,17 @@ export default function Profile() {
   }
 
   const isMandi = store?.store_type?.toLowerCase() === 'mandi';
+  const personality = getStorePersonality(store?.store_type?.toLowerCase());
 
   return (
     <div className="space-y-4 max-w-2xl">
       {toastNode}
+      <MetricStrip>
+        <MetricTile label="Store ID" value={store.store_code} icon={<Copy size={14} />} tone="slate" accentHex={personality.hex} />
+        <MetricTile label="Store Type" value={TYPE_LABEL[store.store_type?.toLowerCase() || 'retail'] ?? store.store_type} icon={<ShieldCheck size={14} />} tone="teal" accentHex={personality.hex} />
+        <MetricTile label="GSTIN" value={form.gstin || 'Not set'} icon={<ShieldCheck size={14} />} tone={form.gstin ? 'green' : 'amber'} accentHex={personality.hex} />
+        <MetricTile label="UPI ID" value={form.upi_id || 'Not set'} icon={<CreditCard size={14} />} tone={form.upi_id ? 'green' : 'amber'} accentHex={personality.hex} />
+      </MetricStrip>
       <Card className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
