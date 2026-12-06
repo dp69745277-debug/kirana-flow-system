@@ -15,10 +15,16 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useBrand } from '@/context/BrandContext';
-import type { Store as StoreModel, SaasPayment, PlatformSettings, PricingPlan, PricingPlanStoreType } from '@/lib/types';
-import { Card, Badge, Button, SpotlightCard, CountUp, useToast } from '@/components/ui';
+import type { Store as StoreModel, SaasPayment, PartnerPayout, PlatformSettings, PricingPlan, PricingPlanStoreType } from '@/lib/types';
+import { Card, Badge, Button, useToast } from '@/components/ui';
+import {
+  ExecutiveKpiCard,
+  RevenuePayoutBarChart,
+  StoreMixDonutChart,
+  type RevenuePayoutBucket,
+  type StoreMixSlice,
+} from '@/components/ExecutiveCharts';
 import { formatCurrency, formatDate, formatDateTime, formatExpiryCountdown } from '@/lib/format';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 
 interface DashboardProps {
   onNavigateToStores: (filter?: { status?: string; type?: string }) => void;
@@ -39,11 +45,13 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
   const { brand, realtimeStatus, lastSyncedAt } = useBrand();
   const [stores, setStores] = useState<StoreModel[]>([]);
   const [payments, setPayments] = useState<SaasPayment[]>([]);
+  const [payouts, setPayouts] = useState<PartnerPayout[]>([]);
   const [settings, setSettings] = useState<PlatformSettings | null>(null);
   const [pricingMap, setPricingMap] = useState<Partial<Record<PricingPlanStoreType, PricingPlan>>>({});
   const [channelLive, setChannelLive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [extendingStoreId, setExtendingStoreId] = useState<string | null>(null);
+  const [chartPeriod, setChartPeriod] = useState<'weekly' | 'monthly'>('monthly');
 
   const fetchData = async () => {
     try {
@@ -57,11 +65,18 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
       if (sErr) throw sErr;
 
       // Fetch recent SaaS payments with store join
-      const { data: payData, error: pErr } = await supabase
-        .from('saas_payments')
-        .select('*, store:stores(shop_name, store_code, owner_name, phone)')
-        .order('created_at', { ascending: false })
-        .limit(10);
+      const [{ data: payData, error: pErr }, { data: payoutData }] = await Promise.all([
+        supabase
+          .from('saas_payments')
+          .select('*, store:stores(shop_name, store_code, owner_name, phone)')
+          .order('created_at', { ascending: false })
+          .limit(120),
+        supabase
+          .from('partner_payouts')
+          .select('*')
+          .order('requested_at', { ascending: false })
+          .limit(120),
+      ]);
 
       if (pErr) console.warn('Payments fetch error:', pErr);
 
@@ -78,6 +93,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
 
       setStores((storeData as StoreModel[]) || []);
       setPayments((payData as SaasPayment[]) || []);
+      setPayouts((payoutData as PartnerPayout[]) || []);
       setSettings(setRow as PlatformSettings | null);
       setPricingMap(nextPricing);
     } catch (err: unknown) {
@@ -204,13 +220,111 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
     return diffHours >= 0 && diffHours <= 48; // Expiring in < 48 hours
   });
 
-  // Chart data: all 4 Store types
-  const storeTypeChartData = [
-    { name: 'Retail', count: retailCount, color: '#10b981' },
-    { name: 'Wholesale', count: wholesaleCount, color: '#3b82f6' },
-    { name: 'Hybrid', count: hybridCount, color: '#8b5cf6' },
-    { name: 'Distributor', count: mandiCount, color: '#f59e0b' },
+  // Mini 7-day sparklines from live timestamps
+  const dayBuckets = Array.from({ length: 7 }, (_, i) => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - (6 - i));
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    return { startMs: start.getTime(), endMs: end.getTime() };
+  });
+
+  const storeTotalSpark = dayBuckets.map(
+    (b) => stores.filter((s) => new Date(s.created_at).getTime() < b.endMs).length
+  );
+  const paidSpark = dayBuckets.map(
+    (b) => activePaidStores.filter((s) => new Date(s.created_at).getTime() < b.endMs).length
+  );
+  const expiringSpark = dayBuckets.map((b) =>
+    trialStores.filter((s) => {
+      if (!s.trial_ends_at) return false;
+      const diffHours = (new Date(s.trial_ends_at).getTime() - b.endMs) / (1000 * 60 * 60);
+      return diffHours >= -24 && diffHours <= 48;
+    }).length
+  );
+  const revSpark = dayBuckets.map((b) =>
+    payments
+      .filter(
+        (p) =>
+          (p.status === 'success' || (p.status as string) === 'paid') &&
+          new Date(p.created_at).getTime() >= b.startMs &&
+          new Date(p.created_at).getTime() < b.endMs
+      )
+      .reduce((acc, p) => acc + Number(p.amount || 0), 0)
+  );
+
+  // Interactive SVG Bar Chart buckets: SaaS Revenue vs Partner Payouts
+  const revenuePayoutBuckets: RevenuePayoutBucket[] = (() => {
+    if (chartPeriod === 'monthly') {
+      return Array.from({ length: 6 }, (_, i) => {
+        const d = new Date();
+        d.setDate(1);
+        d.setHours(0, 0, 0, 0);
+        d.setMonth(d.getMonth() - (5 - i));
+        const nextM = new Date(d);
+        nextM.setMonth(nextM.getMonth() + 1);
+        const startMs = d.getTime();
+        const endMs = nextM.getTime();
+        const rev = payments
+          .filter((p) => {
+            const ms = new Date(p.created_at).getTime();
+            return (p.status === 'success' || (p.status as string) === 'paid') && ms >= startMs && ms < endMs;
+          })
+          .reduce((acc, p) => acc + Number(p.amount || 0), 0);
+        const pay = payouts
+          .filter((po) => {
+            const ms = new Date(po.paid_at || po.requested_at).getTime();
+            return po.status === 'paid' && ms >= startMs && ms < endMs;
+          })
+          .reduce((acc, po) => acc + Number(po.amount || 0), 0);
+        return {
+          label: d.toLocaleDateString('en-IN', { month: 'short' }),
+          revenue: rev,
+          payouts: pay,
+        };
+      });
+    }
+    return Array.from({ length: 7 }, (_, i) => {
+      const end = new Date();
+      end.setHours(23, 59, 59, 999);
+      end.setDate(end.getDate() - (6 - i) * 7);
+      const start = new Date(end);
+      start.setDate(start.getDate() - 6);
+      start.setHours(0, 0, 0, 0);
+      const startMs = start.getTime();
+      const endMs = end.getTime();
+      const rev = payments
+        .filter((p) => {
+          const ms = new Date(p.created_at).getTime();
+          return (p.status === 'success' || (p.status as string) === 'paid') && ms >= startMs && ms <= endMs;
+        })
+        .reduce((acc, p) => acc + Number(p.amount || 0), 0);
+      const pay = payouts
+        .filter((po) => {
+          const ms = new Date(po.paid_at || po.requested_at).getTime();
+          return po.status === 'paid' && ms >= startMs && ms <= endMs;
+        })
+        .reduce((acc, po) => acc + Number(po.amount || 0), 0);
+      return {
+        label: start.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+        revenue: rev,
+        payouts: pay,
+      };
+    });
+  })();
+
+  // Store Mix Donut Chart slices
+  const storeMixSlices: StoreMixSlice[] = [
+    { key: 'retail', label: 'Retail', count: retailCount, color: '#10b981' },
+    { key: 'wholesale', label: 'Wholesale', count: wholesaleCount, color: '#3b82f6' },
+    { key: 'mix', label: 'Hybrid', count: hybridCount, color: '#8b5cf6' },
+    { key: 'mandi', label: 'Mandi', count: mandiCount, color: '#f59e0b' },
   ];
+
+  const verifiedPaymentCount = payments.filter(
+    (p) => p.status === 'success' || (p.status as string) === 'paid'
+  ).length;
 
   const isRealtimeHealthy = realtimeStatus === 'connected' || channelLive;
 
@@ -281,150 +395,99 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
         </div>
       </div>
 
-      {/* Top 4 KPI Cards */}
+      {/* Top 4 Executive KPI Cards with Sparklines & tabular-nums */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* 1. Total Stores with Retail / Wholesale / Hybrid / Mandi breakdown */}
-        <SpotlightCard
-          spotlightColor="#64748b"
-          intensity={0.18}
-          borderGlow={0.35}
-          className="p-5 cursor-pointer hover:border-slate-300 dark:hover:border-slate-700"
+        <ExecutiveKpiCard
+          label="Total Stores"
+          value={totalStores}
+          suffix="registered"
+          sparkline={storeTotalSpark}
+          sparkColor="#64748b"
+          trendLabel={`${trialStores.length} on trial`}
+          trendTone="slate"
+          icon={<Store className="w-4 h-4" />}
           onClick={() => onNavigateToStores()}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Total Stores
+          footer={
+            <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
+              R:{retailCount} · W:{wholesaleCount} · H:{hybridCount} · M:{mandiCount}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center">
-              <Store className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">
-              <CountUp to={totalStores} locale="en-IN" duration={0.85} trigger="load" />
-            </span>
-            <span className="text-xs text-slate-400">registered</span>
-          </div>
-          <div className="mt-3 flex items-center gap-1.5 flex-wrap">
-            <Badge variant="emerald" size="xs">
-              Retail: {retailCount}
-            </Badge>
-            <Badge variant="blue" size="xs">
-              Wholesale: {wholesaleCount}
-            </Badge>
-            <Badge variant="purple" size="xs">
-              Hybrid: {hybridCount}
-            </Badge>
-            <Badge variant="amber" size="xs">
-              Distributor: {mandiCount}
-            </Badge>
-          </div>
-        </SpotlightCard>
+          }
+        />
 
-        {/* 2. Active Paid Stores */}
-        <SpotlightCard
-          spotlightColor="#10b981"
-          intensity={0.22}
-          borderGlow={0.45}
-          className="p-5 cursor-pointer hover:border-emerald-300 dark:hover:border-emerald-700 border-emerald-500/20"
+        <ExecutiveKpiCard
+          label="Active Paid Stores"
+          value={activePaidStores.length}
+          suffix="paying"
+          sparkline={paidSpark}
+          sparkColor="#10b981"
+          trendLabel={totalStores > 0 ? `${Math.round((activePaidStores.length / totalStores) * 100)}% conversion` : 'Active'}
+          trendTone="emerald"
+          icon={<CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
           onClick={() => onNavigateToStores({ status: 'active' })}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              Active Paid Stores
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-              <CreditCard className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
-              <CountUp to={activePaidStores.length} locale="en-IN" duration={0.85} trigger="load" />
-            </span>
-            <span className="text-xs text-slate-400">paying</span>
-          </div>
-          <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>{trialStores.length} active free trials</span>
-            <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center">
+          footer={
+            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center">
               View <ChevronRight className="w-3 h-3" />
             </span>
-          </div>
-        </SpotlightCard>
+          }
+        />
 
-        {/* 3. Trials Expiring Soon */}
-        <SpotlightCard
-          spotlightColor="#f59e0b"
-          intensity={0.2}
-          borderGlow={0.4}
-          className="p-5 cursor-pointer hover:border-amber-300 dark:hover:border-amber-700 border-amber-500/20"
+        <ExecutiveKpiCard
+          label="Trials Expiring Soon"
+          value={expiringTrialsSoon.length}
+          suffix="< 48h"
+          sparkline={expiringSpark}
+          sparkColor="#f59e0b"
+          trendLabel={expiringTrialsSoon.length > 0 ? 'Action needed' : 'All healthy'}
+          trendTone={expiringTrialsSoon.length > 0 ? 'amber' : 'emerald'}
+          icon={<Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
           onClick={() => onNavigateToStores({ status: 'expiring_soon' })}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              Trials Expiring Soon
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight tabular-nums text-amber-600 dark:text-amber-400">
-              <CountUp to={expiringTrialsSoon.length} locale="en-IN" duration={0.85} trigger="load" />
-            </span>
-            <span className="text-xs text-slate-400">&lt; 48 hours</span>
-          </div>
-          <div className="mt-3 flex items-center justify-between text-xs">
-            {expiringTrialsSoon.length > 0 ? (
-              <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
-                <AlertTriangle className="w-3.5 h-3.5" />
-                Action needed today
-              </span>
-            ) : (
-              <span className="text-slate-400">All {trialStores.length} trials healthy</span>
-            )}
-            <span className="text-amber-600 dark:text-amber-400 font-semibold flex items-center">
+          footer={
+            <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 inline-flex items-center">
               Filter <ChevronRight className="w-3 h-3" />
             </span>
-          </div>
-        </SpotlightCard>
+          }
+        />
 
-        {/* 4. Monthly SaaS Revenue (₹) */}
-        <SpotlightCard
-          spotlightColor="#0f766e"
-          intensity={0.22}
-          borderGlow={0.45}
-          className="p-5 cursor-pointer hover:border-teal-300 dark:hover:border-teal-700 border-teal-500/20"
+        <ExecutiveKpiCard
+          label="Monthly SaaS MRR"
+          value={mrr}
+          prefix="₹"
+          suffix="/mo"
+          sparkline={revSpark}
+          sparkColor="#0f766e"
+          trendLabel={`${verifiedPaymentCount} paid txns`}
+          trendTone="emerald"
+          icon={<TrendingUp className="w-4 h-4 text-teal-600 dark:text-teal-400" />}
           onClick={onNavigateToPayments}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-              Monthly SaaS Revenue
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight tabular-nums text-teal-700 dark:text-teal-300">
-              <CountUp to={mrr} prefix="₹" locale="en-IN" duration={0.85} trigger="load" />
-            </span>
-            <span className="text-xs text-slate-400">/mo MRR</span>
-          </div>
-          <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>{payments.filter((p) => p.status === 'success').length} verified txns</span>
-            <span className="text-teal-700 dark:text-teal-400 font-semibold flex items-center">
+          footer={
+            <span className="text-[11px] font-semibold text-teal-600 dark:text-teal-400 inline-flex items-center">
               Payments <ChevronRight className="w-3 h-3" />
             </span>
-          </div>
-        </SpotlightCard>
+          }
+        />
       </div>
 
-      {/* Main Grid: Quick Attention Lists & Charts */}
+      {/* Interactive SVG Charts: Revenue & Payouts Bar Chart + Store Mix Donut */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <RevenuePayoutBarChart
+            buckets={revenuePayoutBuckets}
+            period={chartPeriod}
+            onPeriodChange={setChartPeriod}
+          />
+        </div>
+        <StoreMixDonutChart
+          slices={storeMixSlices}
+          onSelectType={(type) => onNavigateToStores({ type })}
+        />
+      </div>
+
+      {/* Main Grid: Quick Attention Lists & Recent Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column (2 spans): Trials Expiring Soon & Recent Payments */}
         <div className="lg:col-span-2 space-y-6">
           {/* Quick Attention: Trials Expiring Soon (< 48h) */}
-          <Card className="p-5">
+          <Card className="p-5 rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
@@ -513,7 +576,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
           </Card>
 
           {/* Recent SaaS Payments Feed */}
-          <Card className="p-5">
+          <Card className="p-5 rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
@@ -565,10 +628,10 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
           </Card>
         </div>
 
-        {/* Right Column (1 span): Live Registration Feed & Store Mix Chart */}
+        {/* Right Column (1 span): Live Registration Feed */}
         <div className="space-y-6">
           {/* Realtime Live Registration Feed */}
-          <Card className="p-5">
+          <Card className="p-5 rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2 w-2">
@@ -583,7 +646,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800 mt-2">
-              {stores.slice(0, 6).map((store) => (
+              {stores.slice(0, 7).map((store) => (
                 <div
                   key={store.id}
                   onClick={() => onSelectStore(store)}
@@ -616,53 +679,6 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
                   </div>
                 </div>
               ))}
-            </div>
-          </Card>
-
-          {/* Store Type Breakdown Chart */}
-          <Card className="p-5">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-3">
-              Store Type Distribution
-            </h2>
-            <div className="h-44 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={storeTypeChartData} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
-                  <XAxis type="number" hide />
-                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={75} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      border: 'none',
-                      borderRadius: '8px',
-                      color: '#fff',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="count" radius={[0, 6, 6, 0]}>
-                    {storeTypeChartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="grid grid-cols-4 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-center text-xs">
-              <div>
-                <p className="text-[11px] text-slate-400">Retail</p>
-                <p className="font-bold text-emerald-600 dark:text-emerald-400">{retailCount}</p>
-              </div>
-              <div>
-                <p className="text-[11px] text-slate-400">Wholesale</p>
-                <p className="font-bold text-blue-600 dark:text-blue-400">{wholesaleCount}</p>
-              </div>
-              <div>
-                <p className="text-[11px] text-slate-400">Hybrid</p>
-                <p className="font-bold text-purple-600 dark:text-purple-400">{hybridCount}</p>
-              </div>
-              <div>
-                <p className="text-[11px] text-slate-400">Distributor</p>
-                <p className="font-bold text-amber-600 dark:text-amber-400">{mandiCount}</p>
-              </div>
             </div>
           </Card>
         </div>

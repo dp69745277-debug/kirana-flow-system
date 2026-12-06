@@ -16,6 +16,7 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { NotificationBell } from '@/components/NotificationBell';
 import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
+import { CommandPalette } from '@/components/CommandPalette';
 import { AiMascotHelper } from '@/components/AiMascotHelper';
 import { t as legacyT } from '@/lib/i18n';
 import { getStorePersonality } from '@/lib/storeTheme';
@@ -75,6 +76,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   const { t } = useLanguage();
   const [drawer, setDrawer] = useState(false);
   const [pedhiCardOpen, setPedhiCardOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [lowStockItems, setLowStockItems] = useState<InventoryItem[]>([]);
   const [priceAlerts, setPriceAlerts] = useState<Array<PriceAlert & { item?: { name: string } }>>([]);
   const [pendingCount, setPendingCount] = useState(0);
@@ -160,13 +162,26 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
     setTimeout(() => setCopied(false), 1500);
   }
 
-  const [query, setQuery] = useState('');
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const pageTitles: Record<PageKey, string> = NAV.reduce(
     (acc, n) => ({ ...acc, [n.key]: t(n.dictKey) }),
     {} as Record<PageKey, string>
   );
-  const searchable = NAV.filter((n) => visibleNav.some((v) => v.key === n.key));
+  const paletteNavItems = NAV.filter((n) => visibleNav.some((v) => v.key === n.key)).map((n) => ({
+    key: n.key,
+    label: t(n.dictKey),
+    icon: n.icon,
+  }));
 
   const planBadge = (() => {
     const subEndMs = store.subscription_ends_at ? new Date(store.subscription_ends_at).getTime() : 0;
@@ -201,9 +216,9 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   });
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0F1115]">
+    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0A0C10]">
       {/* Desktop sidebar — compact 240px, crisp 1px border, grouped nav */}
-      <aside className={cn('hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col bg-white dark:bg-[#161920] border-r border-slate-200 dark:border-[#262b36] z-30', SIDEBAR_W)}>
+      <aside className={cn('hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col bg-white dark:bg-[#111318] border-r border-slate-200/90 dark:border-white/[0.08] z-30', SIDEBAR_W)}>
         <div className="flex items-center gap-2.5 px-4 h-14 border-b border-slate-200 dark:border-[#262b36] shrink-0">
           {brand.logo_url ? (
             <img src={brand.logo_url} alt={brand.app_name} className="w-8 h-8 rounded-lg object-cover shrink-0 border border-slate-200 bg-white" />
@@ -290,32 +305,34 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
       </aside>
 
       {/* Header — 56px, page title + search left, utilities right */}
-      <header className="lg:pl-60 sticky top-0 z-20 bg-white dark:bg-[#161920] border-b border-slate-200 dark:border-[#262b36]">
+      <header className="lg:pl-60 sticky top-0 z-20 bg-white/95 dark:bg-[#111318]/95 backdrop-blur border-b border-slate-200/90 dark:border-white/[0.08]">
         <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 h-14">
           <button className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300" onClick={() => setDrawer(true)}>
             <Menu size={20} />
           </button>
           <div className="min-w-0 flex-1 flex items-center gap-2">
             <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate shrink-0">{pageTitles[page] ?? t(`nav.${page}`)}</h1>
-            <div className="relative hidden md:block max-w-xs w-full">
-              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && query.trim()) {
-                    const hit = searchable.find((n) => t(n.dictKey).toLowerCase().includes(query.trim().toLowerCase()));
-                    if (hit) {
-                      playClick();
-                      setPage(hit.key);
-                      setQuery('');
-                    }
-                  }
-                }}
-                placeholder="Search pages…"
-                className="w-full h-8 pl-8 pr-3 rounded-md border border-slate-200 dark:border-[#262b36] bg-slate-50 dark:bg-[#1d2129] text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 focus:border-emerald-600"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="hidden md:flex items-center justify-between gap-2 max-w-xs w-full h-8 px-2.5 rounded-lg border border-slate-200/90 dark:border-white/[0.08] bg-[#F7F8FA] dark:bg-white/[0.03] text-xs text-slate-400 hover:border-slate-300 dark:hover:border-white/[0.16] transition-colors"
+            >
+              <span className="inline-flex items-center gap-2 truncate">
+                <Search size={13} className="shrink-0" />
+                <span className="truncate">Search pages, customers, stock…</span>
+              </span>
+              <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#1b1f29] border border-slate-200 dark:border-white/10 text-[10px] font-bold text-slate-500 shrink-0">
+                ⌘K
+              </kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              title="Quick Search (Ctrl+K)"
+              className="md:hidden min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#111318] text-slate-500"
+            >
+              <Search size={16} />
+            </button>
             <span className={cn('hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0', storePersonality.badgeClass)}>
               <span className={cn('w-1.5 h-1.5 rounded-full', storePersonality.dotClass)} />
               {storePersonality.badgeText}
@@ -353,6 +370,19 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
       </header>
 
       <DigitalPedhiCardModal open={pedhiCardOpen} onClose={() => setPedhiCardOpen(false)} store={store} />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        storeId={store.id}
+        isOwner={isOwner}
+        navItems={paletteNavItems}
+        onNavigate={(p) => {
+          playClick();
+          setPage(p);
+        }}
+        onOpenCardModal={() => setPedhiCardOpen(true)}
+      />
 
       {/* Mobile drawer */}
       {drawer && (

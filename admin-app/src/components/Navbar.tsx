@@ -11,6 +11,7 @@ import {
   Menu,
   X,
   Wrench,
+  Search,
 } from 'lucide-react';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { useBrand } from '@/context/BrandContext';
@@ -24,9 +25,10 @@ export type NavTab = 'dashboard' | 'stores' | 'pricing' | 'payments' | 'partners
 interface NavbarProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
+  onOpenSearch?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
+export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, onOpenSearch }) => {
   const { admin, signOut } = useAdminAuth();
   const { brand, realtimeStatus } = useBrand();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -257,6 +259,17 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
                 Maint ON
               </span>
+            )}
+            {onOpenSearch && (
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                title="Search (Ctrl+K)"
+                aria-label="Search"
+                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <Search className="w-4 h-4" />
+              </button>
             )}
             <AdminNotificationBell onNavigate={onTabChange} />
             <ThemeWipeButton />
