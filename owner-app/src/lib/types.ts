@@ -481,11 +481,38 @@ export interface CashHandover {
   wholesale_customers?: { name: string; shop_name: string; phone: string } | null;
 }
 
+export type NotificationCategory = 'stock' | 'payment' | 'order' | 'broadcast';
+
+export type BroadcastAudience =
+  | 'all'
+  | 'owner_all'
+  | 'retail'
+  | 'wholesale'
+  | 'hybrid'
+  | 'mandi'
+  | 'customer'
+  | 'partner';
+
+export type BroadcastPriority = 'normal' | 'important' | 'urgent';
+
+export interface AdminBroadcast {
+  id: string;
+  title: string;
+  message: string;
+  target_audience: BroadcastAudience;
+  priority: BroadcastPriority;
+  created_by?: string | null;
+  created_at: string;
+  is_read?: boolean;
+  read_at?: string | null;
+}
+
 export interface AppNotification {
   id: string;
   store_id: string | null;
   customer_id: string | null;
   recipient_role: 'owner' | 'staff' | 'customer' | 'admin';
+  category?: NotificationCategory;
   title: string;
   body: string;
   type: string;

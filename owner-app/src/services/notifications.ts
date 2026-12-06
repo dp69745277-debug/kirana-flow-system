@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { AppNotification } from '../lib/types';
+import type { AdminBroadcast, AppNotification } from '../lib/types';
 
 export type ServiceMode = 'dev' | 'live';
 export const MODE: ServiceMode = import.meta.env.VITE_PUSH_MODE === 'live' ? 'live' : 'dev';
@@ -108,6 +108,61 @@ export function subscribeStoreNotifications(
         }
       }
     )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}
+
+export async function fetchStoreBroadcasts(userId?: string | null): Promise<AdminBroadcast[]> {
+  const { data: broadcasts, error } = await supabase
+    .from('admin_broadcasts')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(40);
+  if (error || !broadcasts) return [];
+
+  let readMap = new Map<string, string>();
+  if (userId) {
+    const { data: reads } = await supabase
+      .from('broadcast_reads')
+      .select('broadcast_id, read_at')
+      .eq('user_id', userId);
+    if (Array.isArray(reads)) {
+      readMap = new Map(reads.map((r: { broadcast_id: string; read_at: string }) => [r.broadcast_id, r.read_at]));
+    }
+  }
+
+  return (broadcasts as AdminBroadcast[]).map((b) => ({
+    ...b,
+    is_read: readMap.has(b.id),
+    read_at: readMap.get(b.id) ?? null,
+  }));
+}
+
+export async function markBroadcastRead(broadcastId: string, userId?: string | null): Promise<void> {
+  if (!userId) return;
+  await supabase
+    .from('broadcast_reads')
+    .upsert({ broadcast_id: broadcastId, user_id: userId }, { onConflict: 'broadcast_id,user_id' });
+}
+
+export async function markAllBroadcastsRead(broadcastIds: string[], userId?: string | null): Promise<void> {
+  if (!userId || broadcastIds.length === 0) return;
+  const rows = broadcastIds.map((broadcast_id) => ({ broadcast_id, user_id: userId }));
+  await supabase.from('broadcast_reads').upsert(rows, { onConflict: 'broadcast_id,user_id' });
+}
+
+export function subscribeStoreBroadcasts(onBroadcastChange: () => void): () => void {
+  const channel = supabase
+    .channel('owner-admin-broadcasts')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_broadcasts' }, (payload) => {
+      if (payload.eventType === 'INSERT') {
+        playNotificationChime('alert');
+      }
+      onBroadcastChange();
+    })
     .subscribe();
 
   return () => {

@@ -341,3 +341,25 @@ export interface PartnerPayout {
     upi_id: string | null;
   };
 }
+
+export type BroadcastAudience =
+  | 'all'
+  | 'owner_all'
+  | 'retail'
+  | 'wholesale'
+  | 'hybrid'
+  | 'mandi'
+  | 'customer'
+  | 'partner';
+
+export type BroadcastPriority = 'normal' | 'important' | 'urgent';
+
+export interface AdminBroadcast {
+  id: string;
+  title: string;
+  message: string;
+  target_audience: BroadcastAudience;
+  priority: BroadcastPriority;
+  created_by: string | null;
+  created_at: string;
+}

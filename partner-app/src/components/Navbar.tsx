@@ -13,6 +13,7 @@ import { useBrand } from '@/context/BrandContext';
 import { formatCurrency } from '@/lib/format';
 import { Badge } from '@/components/ui';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
+import { PartnerNotificationBell } from '@/components/PartnerNotificationBell';
 
 export type PartnerTab = 'overview' | 'referrals' | 'wallet';
 
@@ -166,6 +167,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
           </div>
 
           <div className="flex items-center gap-2">
+            <PartnerNotificationBell onNavigate={setActiveTab} />
             <ThemeWipeButton />
             <button
               type="button"

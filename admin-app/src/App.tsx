@@ -4,12 +4,14 @@ import { BrandProvider, useBrand } from '@/context/BrandContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { ToastProvider } from '@/components/ui';
 import { Navbar, type NavTab } from '@/components/Navbar';
+import { AdminNotificationBell } from '@/components/AdminNotificationBell';
 import { LoginScreen } from '@/screens/Login';
 import { DashboardScreen } from '@/screens/Dashboard';
 import { StoresScreen } from '@/screens/Stores';
 import { PricingPlansScreen } from '@/screens/PricingPlans';
 import { PaymentsScreen } from '@/screens/Payments';
 import { PartnersScreen } from '@/screens/Partners';
+import { BroadcastsScreen } from '@/screens/Broadcasts';
 import { SettingsScreen } from '@/screens/Settings';
 import type { Store as StoreModel } from '@/lib/types';
 import { Loader2, Store } from 'lucide-react';
@@ -61,7 +63,27 @@ function AppContent() {
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors flex flex-col lg:flex-row">
       <Navbar activeTab={activeTab} onTabChange={setActiveTab} />
 
-      <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <main className="flex-1 min-w-0 flex flex-col">
+        <div className="hidden lg:flex sticky top-0 z-20 h-14 px-8 items-center justify-between bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200/80 dark:border-slate-800">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            {activeTab === 'dashboard'
+              ? 'Overview'
+              : activeTab === 'stores'
+              ? 'Stores'
+              : activeTab === 'pricing'
+              ? 'Pricing Plans'
+              : activeTab === 'payments'
+              ? 'Payments & Gateway'
+              : activeTab === 'partners'
+              ? 'Partners & Payouts'
+              : activeTab === 'broadcasts'
+              ? 'Broadcasts'
+              : 'System & Brand'}
+          </span>
+          <AdminNotificationBell onNavigate={setActiveTab} />
+        </div>
+
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex-1">
         {activeTab === 'dashboard' && (
           <DashboardScreen
             onNavigateToStores={handleNavigateToStores}
@@ -86,7 +108,10 @@ function AppContent() {
 
         {activeTab === 'partners' && <PartnersScreen />}
 
+        {activeTab === 'broadcasts' && <BroadcastsScreen />}
+
         {activeTab === 'settings' && <SettingsScreen />}
+        </div>
       </main>
     </div>
   );

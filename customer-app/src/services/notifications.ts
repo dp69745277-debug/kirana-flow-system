@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { AppNotification } from '../lib/types';
+import type { AdminBroadcast, AppNotification } from '../lib/types';
 
 export type ServiceMode = 'dev' | 'live';
 export const MODE: ServiceMode = import.meta.env.VITE_PUSH_MODE === 'live' ? 'live' : 'dev';
@@ -86,5 +86,33 @@ export async function markCustomerNotificationsRead(
     p_customer_id: customerId,
     p_phone: phone,
     p_notification_id: notificationId ?? null,
+  });
+}
+
+export async function fetchCustomerBroadcasts(
+  storeId: string,
+  customerId: string,
+  phone: string
+): Promise<AdminBroadcast[]> {
+  const { data, error } = await supabase.rpc('get_customer_broadcasts', {
+    p_store_id: storeId,
+    p_customer_id: customerId,
+    p_phone: phone,
+  });
+  if (error || !Array.isArray(data)) return [];
+  return data as AdminBroadcast[];
+}
+
+export async function markCustomerBroadcastsRead(
+  storeId: string,
+  customerId: string,
+  phone: string,
+  broadcastId?: string
+): Promise<void> {
+  await supabase.rpc('mark_customer_broadcasts_read', {
+    p_store_id: storeId,
+    p_customer_id: customerId,
+    p_phone: phone,
+    p_broadcast_id: broadcastId ?? null,
   });
 }

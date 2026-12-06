@@ -90,7 +90,13 @@ export function Navbar({
           </button>
 
           {store && customer && (
-            <CustomerNotificationBell storeId={store.id} customerId={customer.id} phone={customer.phone} />
+            <CustomerNotificationBell
+              storeId={store.id}
+              customerId={customer.id}
+              phone={customer.phone}
+              khataBalance={balance}
+              onNavigateTab={onSelectTab}
+            />
           )}
 
           <ThemeWipeButton />

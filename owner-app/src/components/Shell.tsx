@@ -4,21 +4,20 @@ import { motion } from 'motion/react';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Calculator,
   Truck, Skull, BarChart3, UserCog, Store as StoreIcon,
-  IndianRupee, Menu, X, LogOut, Copy, Check, Inbox, QrCode, Navigation,
+  Menu, X, LogOut, Copy, Check, QrCode, Navigation,
   Warehouse, Handshake, Crown, Search,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useBrand } from '@/context/BrandContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
-import { Badge, Card, cn } from '@/components/ui';
+import { cn } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { NotificationBell } from '@/components/NotificationBell';
 import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
 import { AiMascotHelper } from '@/components/AiMascotHelper';
 import { t as legacyT } from '@/lib/i18n';
-import { formatINR } from '@/lib/format';
 import { getStorePersonality } from '@/lib/storeTheme';
 import { playClick } from '@/lib/sound';
 import type { PriceAlert, InventoryItem, ModuleKey, StoreType } from '@/lib/types';
@@ -75,8 +74,6 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   const { brand } = useBrand();
   const { t } = useLanguage();
   const [drawer, setDrawer] = useState(false);
-  const [showPrice, setShowPrice] = useState(false);
-  const [showPending, setShowPending] = useState(false);
   const [pedhiCardOpen, setPedhiCardOpen] = useState(false);
   const [lowStockItems, setLowStockItems] = useState<InventoryItem[]>([]);
   const [priceAlerts, setPriceAlerts] = useState<Array<PriceAlert & { item?: { name: string } }>>([]);
@@ -334,53 +331,18 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             <QrCode size={15} /> Card
           </button>
 
-          {/* Price fluctuation */}
-          <div className="relative">
-            <button onClick={() => { setShowPrice(!showPrice); }} title="Price Alerts" className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1d2129] text-slate-600 dark:text-slate-300">
-              <IndianRupee size={18} className="sm:w-5 sm:h-5" />
-              {priceAlerts.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[9px] sm:text-[10px] font-bold rounded-full min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] flex items-center justify-center px-1">
-                  {priceAlerts.length}
-                </span>
-              )}
-            </button>
-            {showPrice && (
-              <Popover onClose={() => { setShowPrice(false); void markAlertsRead(); }}>
-                <p className="font-semibold text-slate-800 mb-2">Price Fluctuation Alerts</p>
-                {priceAlerts.length === 0 ? (
-                  <p className="text-sm text-slate-400 py-3">No recent price movements</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {priceAlerts.map((a) => (
-                      <li key={a.id} className="text-sm">
-                        <span className="text-slate-700">{a.item?.name ?? 'Item'}</span>
-                        <span className={cn('ml-2 font-medium', a.diff_amount >= 0 ? 'text-red-600' : 'text-emerald-600')}>
-                          {formatINR(a.old_price)} → {formatINR(a.new_price)} ({a.diff_amount >= 0 ? '+' : ''}{formatINR(a.diff_amount)})
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Popover>
-            )}
-          </div>
-
-          {/* Pending hisaab (owner) */}
-          {isOwner && (
-            <div className="relative">
-              <button onClick={() => { setShowPending(!showPending); setShowPrice(false); setPage('agencies'); }} className="relative p-1.5 sm:p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1d2129] text-slate-600 dark:text-slate-300">
-                <Inbox size={18} className="sm:w-5 sm:h-5" />
-                {pendingCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-teal-600 text-white text-[9px] sm:text-[10px] font-bold rounded-full min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] flex items-center justify-center px-1">
-                    {pendingCount}
-                  </span>
-                )}
-              </button>
-            </div>
-          )}
-
-          {/* Single Unified Notification Bell + Sound Mute */}
-          <NotificationBell storeId={store.id} lowStockItems={lowStockItems} />
+          {/* Single Unified Notification Bell (Stock · Orders & Payments · Announcements) */}
+          <NotificationBell
+            storeId={store.id}
+            authUserId={user.auth_user_id}
+            deadStockDays={store.dead_stock_days}
+            isOwner={isOwner}
+            lowStockItems={lowStockItems}
+            priceAlerts={priceAlerts}
+            pendingHisaabCount={pendingCount}
+            onMarkPriceAlertsRead={markAlertsRead}
+            onNavigate={(p) => setPage(p)}
+          />
 
           {/* Circular Theme Wipe */}
           <ThemeWipeButton />
@@ -496,16 +458,5 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
       {/* Floating Animated AI Assistant Mascot */}
       <AiMascotHelper />
     </div>
-  );
-}
-
-function Popover({ children, onClose }: { children: ReactNode; onClose: () => void }) {
-  return (
-    <>
-      <div className="fixed inset-0 z-[80]" onMouseDown={onClose} />
-      <Card className="fixed inset-x-3 top-14 z-[90] w-auto max-h-[70dvh] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80 sm:max-h-96 p-4 shadow-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        {children}
-      </Card>
-    </>
   );
 }

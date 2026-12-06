@@ -5,6 +5,7 @@ import {
   Tag,
   CreditCard,
   Handshake,
+  Megaphone,
   Settings,
   LogOut,
   Menu,
@@ -16,8 +17,9 @@ import { useBrand } from '@/context/BrandContext';
 import { cn } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
+import { AdminNotificationBell } from '@/components/AdminNotificationBell';
 
-export type NavTab = 'dashboard' | 'stores' | 'pricing' | 'payments' | 'partners' | 'settings';
+export type NavTab = 'dashboard' | 'stores' | 'pricing' | 'payments' | 'partners' | 'broadcasts' | 'settings';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -59,6 +61,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
       label: 'Partners',
       hint: 'Referrals & Payouts',
       icon: <Handshake className="w-4 h-4" />,
+    },
+    {
+      id: 'broadcasts',
+      label: 'Broadcasts',
+      hint: 'Announcements & Alerts',
+      icon: <Megaphone className="w-4 h-4" />,
     },
     {
       id: 'settings',
@@ -250,6 +258,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
                 Maint ON
               </span>
             )}
+            <AdminNotificationBell onNavigate={onTabChange} />
             <ThemeWipeButton />
             <button
               onClick={signOut}

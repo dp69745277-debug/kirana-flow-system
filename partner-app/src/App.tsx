@@ -4,6 +4,7 @@ import { BrandProvider } from '@/context/BrandContext';
 import { PartnerAuthProvider, usePartnerAuth } from '@/context/PartnerAuthContext';
 import { ToastProvider } from '@/components/ui';
 import { Navbar, type PartnerTab } from '@/components/Navbar';
+import { PartnerNotificationBell } from '@/components/PartnerNotificationBell';
 import { AuthScreen } from '@/screens/AuthScreen';
 import { DashboardScreen } from '@/screens/DashboardScreen';
 import { ReferralsScreen } from '@/screens/ReferralsScreen';
@@ -45,6 +46,17 @@ const PartnerAppContent: React.FC = () => {
       <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
 
       <main className="lg:pl-64 pb-20 lg:pb-8">
+        <div className="hidden lg:flex sticky top-0 z-30 h-14 px-8 items-center justify-between bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            {activeTab === 'overview' ? 'Overview' : activeTab === 'referrals' ? 'My Referrals' : 'Wallet & Payouts'}
+          </span>
+          <div className="flex items-center gap-3">
+            <span className="px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-[11px] font-mono font-bold text-teal-800 dark:text-teal-300">
+              {partner.referral_code}
+            </span>
+            <PartnerNotificationBell onNavigate={setActiveTab} />
+          </div>
+        </div>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
           {activeTab === 'overview' && <DashboardScreen onNavigate={setActiveTab} />}
           {activeTab === 'referrals' && <ReferralsScreen />}
