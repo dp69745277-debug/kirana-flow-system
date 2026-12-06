@@ -171,46 +171,81 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] flex flex-col items-center justify-center p-4 relative">
-      <div className="absolute top-4 right-4 z-20 flex items-center gap-2 safe-top">
-        <LanguageSwitcher compact />
-        <ThemeWipeButton />
-      </div>
-      {toastNode}
-
-      <div className="w-full max-w-md">
-        {/* Top Brand Header */}
-        <div className="text-center mb-6">
+    <div className="min-h-screen flex bg-white dark:bg-[#0F1115]">
+      {/* Left brand panel — desktop only */}
+      <aside className="hidden lg:flex w-[46%] xl:w-[48%] shrink-0 flex-col justify-between bg-[#0A1F1D] text-white p-10 xl:p-14">
+        <div className="flex items-center gap-3">
           {brand.logo_url ? (
-            <img
-              src={brand.logo_url}
-              alt={brand.app_name}
-              className="mx-auto w-16 h-16 rounded-2xl object-cover shadow-lg border border-slate-200 bg-white"
-            />
+            <img src={brand.logo_url} alt={brand.app_name} className="w-10 h-10 rounded-lg object-cover border border-white/20 bg-white" />
           ) : (
-            <div className="mx-auto w-16 h-16 rounded-3xl bg-brand text-white flex items-center justify-center shadow-lg">
-              <Store size={32} />
+            <div className="w-10 h-10 rounded-lg bg-[#0F766E] flex items-center justify-center">
+              <Store size={20} />
             </div>
           )}
-          <BlurText
-            as="h1"
-            text={brand.app_name}
-            delay={80}
-            stepDuration={0.28}
-            blur={6}
-            distance={16}
-            animateBy="words"
-            direction="top"
-            trigger="load"
-            className="mt-4 text-2xl font-extrabold text-brand dark:text-teal-400 tracking-tight justify-center"
-          />
-          <p className="text-sm text-slate-500 mt-1 font-medium">
-            {brand.tagline}
-          </p>
+          <div>
+            <p className="font-bold tracking-tight leading-tight">{brand.app_name}</p>
+            <p className="text-xs text-white/60 leading-tight">{brand.tagline}</p>
+          </div>
         </div>
 
-        {/* Auth Card */}
-        <Card className="p-6 sm:p-7 shadow-xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="max-w-md">
+          <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-[1.2]">
+            Order from your wholesaler in seconds.
+          </h1>
+          <p className="mt-4 text-sm text-white/70 leading-relaxed">
+            Browse live catalog, place bora/katta orders, track your truck dispatch and settle khata — all from one app connected directly to your supplier.
+          </p>
+          <div className="mt-8 grid grid-cols-3 border border-white/15 divide-x divide-white/15">
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">₹4.2Cr+</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Monthly order volume</p>
+            </div>
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">12,000+</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Connected buyers</p>
+            </div>
+            <div className="p-4">
+              <p className="text-xl font-bold tabular-nums">99.9%</p>
+              <p className="text-[11px] text-white/60 mt-0.5">Live uptime</p>
+            </div>
+          </div>
+        </div>
+
+        <ul className="space-y-3 text-sm text-white/80">
+          <li className="flex items-center gap-3"><ShieldCheck size={16} className="text-emerald-400 shrink-0" /> OTP-verified logins with bank-grade security</li>
+          <li className="flex items-center gap-3"><Phone size={16} className="text-emerald-400 shrink-0" /> Instant khata statement & 1-tap UPI settlement</li>
+          <li className="flex items-center gap-3"><CheckCircle2 size={16} className="text-emerald-400 shrink-0" /> Live order tracking from Placed to Delivered</li>
+        </ul>
+      </aside>
+
+      {/* Right form column */}
+      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 relative">
+        <div className="absolute top-4 right-4 z-20 flex items-center gap-2 safe-top">
+          <LanguageSwitcher compact />
+          <ThemeWipeButton />
+        </div>
+        {toastNode}
+
+        <div className="w-full max-w-md">
+          {/* Mobile-only brand header */}
+          <div className="text-center mb-6 lg:hidden">
+            {brand.logo_url ? (
+              <img src={brand.logo_url} alt={brand.app_name} className="mx-auto w-14 h-14 rounded-xl object-cover border border-slate-200 bg-white" />
+            ) : (
+              <div className="mx-auto w-12 h-12 rounded-xl bg-brand text-white flex items-center justify-center">
+                <Store size={24} />
+              </div>
+            )}
+            <h1 className="mt-3 text-2xl font-extrabold text-brand tracking-tight">{brand.app_name}</h1>
+            <p className="text-sm text-slate-500 mt-1 font-medium">{brand.tagline}</p>
+          </div>
+
+          <div className="hidden lg:block mb-6">
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Buyer / Retailer Login</h2>
+            <p className="text-sm text-slate-500 mt-1">Sign in with the mobile number registered by your supplier</p>
+          </div>
+
+          <div className="border border-slate-200 bg-white p-5 sm:p-6">
           {!forgotMode ? (
             <>
               <div className="mb-4">
@@ -220,7 +255,7 @@ export function AuthScreen() {
                 </p>
               </div>
 
-              <LanguageSwitcher className="mb-4" />
+              <LanguageSwitcher className="mb-4 lg:hidden" />
 
               {successMsg && (
                 <div className="mb-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
