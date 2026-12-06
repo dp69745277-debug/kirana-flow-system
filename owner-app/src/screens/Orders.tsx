@@ -8,7 +8,7 @@ import {
 } from '@/components/ui';
 import { formatINR, formatDateTime, waLink } from '@/lib/format';
 import { generateInvoicePDF } from '@/lib/pdf';
-import { playSuccess, playAlert } from '@/lib/sound';
+import { playClick, playSuccess, playAlert } from '@/lib/sound';
 import { useBrand } from '@/context/BrandContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { VoiceOrderButton } from '@/components/VoiceOrderButton';

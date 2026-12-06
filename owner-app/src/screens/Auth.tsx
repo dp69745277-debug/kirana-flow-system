@@ -11,6 +11,7 @@ import {
   Warehouse,
   Layers,
   KeyRound,
+  IndianRupee,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useApp } from '@/context/AppContext';
