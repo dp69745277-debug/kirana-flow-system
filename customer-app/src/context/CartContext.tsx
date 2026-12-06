@@ -81,7 +81,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     // Realtime listener for order changes
     const channel = supabase
-      .channel(`cust-orders-cart-${customer.id}`)
+      .channel(`cust-orders-cart-${customer.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${customer.id}` },

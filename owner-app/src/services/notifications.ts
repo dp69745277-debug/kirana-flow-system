@@ -91,7 +91,7 @@ export function subscribeStoreNotifications(
   onNewNotification: (notif: AppNotification) => void
 ): () => void {
   const channel = supabase
-    .channel(`store-notif-${storeId}`)
+    .channel(`store-notif-${storeId}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
     .on(
       'postgres_changes',
       {
@@ -156,7 +156,7 @@ export async function markAllBroadcastsRead(broadcastIds: string[], userId?: str
 
 export function subscribeStoreBroadcasts(onBroadcastChange: () => void): () => void {
   const channel = supabase
-    .channel('owner-admin-broadcasts')
+    .channel(`owner-admin-broadcasts-${Date.now()}-${Math.random().toString(36).slice(2)}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_broadcasts' }, (payload) => {
       if (payload.eventType === 'INSERT') {
         playNotificationChime('alert');

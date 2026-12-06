@@ -107,7 +107,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
     }
     void load();
     const channel = supabase
-      .channel('shell-updates')
+      .channel(`shell-updates-${store.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_items', filter: `store_id=eq.${store.id}` }, () => void load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'price_alerts', filter: `store_id=eq.${store.id}` }, () => void load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pending_hisaab', filter: `store_id=eq.${store.id}` }, () => void load())

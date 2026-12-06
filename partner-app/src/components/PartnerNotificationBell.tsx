@@ -97,8 +97,9 @@ export const PartnerNotificationBell: React.FC<{
     void fetchBroadcasts();
     if (!user?.id) return;
 
+    const channelName = `partner-admin-broadcasts-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const channel = supabase
-      .channel('partner-admin-broadcasts')
+      .channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_broadcasts' }, () => {
         void fetchBroadcasts();
       })

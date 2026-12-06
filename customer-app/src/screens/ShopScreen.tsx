@@ -119,7 +119,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
 
     // Supabase Realtime for inventory stock updates & order status changes
     const channel = supabase
-      .channel(`shop-realtime-${store.id}`)
+      .channel(`shop-realtime-${store.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'inventory_items', filter: `store_id=eq.${store.id}` },

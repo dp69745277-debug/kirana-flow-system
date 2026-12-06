@@ -111,7 +111,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     if (!customer?.id || !store?.id) return;
 
     const channel = supabase
-      .channel(`cust-realtime-${customer.id}`)
+      .channel(`cust-realtime-${customer.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'wholesale_customers', filter: `id=eq.${customer.id}` },

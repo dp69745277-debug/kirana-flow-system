@@ -102,7 +102,7 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
 
     // Realtime listener for order updates
     const channel = supabase
-      .channel(`orders-screen-realtime-${customer.id}`)
+      .channel(`orders-screen-realtime-${customer.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${customer.id}` },

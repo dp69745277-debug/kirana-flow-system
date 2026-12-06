@@ -154,7 +154,7 @@ export default function MandiOrdering() {
     void loadConnections();
     if (!store) return;
     const ch = supabase
-      .channel(`buyer-connections-${store.id}`)
+      .channel(`buyer-connections-${store.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'store_connections', filter: `buyer_store_id=eq.${store.id}` },
@@ -181,7 +181,7 @@ export default function MandiOrdering() {
   useEffect(() => {
     if (!store || !selectedMandiId) return;
     const ch = supabase
-      .channel(`buyer-mandi-live-${store.id}-${selectedMandiId}`)
+      .channel(`buyer-mandi-live-${store.id}-${selectedMandiId}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders', filter: `store_id=eq.${selectedMandiId}` },

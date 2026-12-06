@@ -94,7 +94,7 @@ export default function DispatchesScreen() {
     void loadData();
     if (!store) return;
     const channel = supabase
-      .channel(`dispatch-otp-${store.id}`)
+      .channel(`dispatch-otp-${store.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'truck_dispatches', filter: `store_id=eq.${store.id}` }, () => {
         void loadData();
       })

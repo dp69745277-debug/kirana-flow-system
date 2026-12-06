@@ -71,7 +71,7 @@ export default function ConnectedBuyers() {
     void loadConnections();
     if (!store) return;
     const ch = supabase
-      .channel(`mandi-connections-${store.id}`)
+      .channel(`mandi-connections-${store.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'store_connections', filter: `mandi_store_id=eq.${store.id}` },

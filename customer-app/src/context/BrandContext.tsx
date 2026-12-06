@@ -117,7 +117,7 @@ export function BrandProvider({
     window.addEventListener('focus', onFocus);
 
     const channel = supabase
-      .channel('customer_platform_runtime_sync')
+      .channel(`customer_platform_runtime_sync_${Date.now()}_${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'platform_runtime_status' },

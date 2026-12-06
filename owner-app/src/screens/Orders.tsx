@@ -116,7 +116,7 @@ export default function Orders() {
     void load();
     if (!store) return;
     const channel = supabase
-      .channel('orders-realtime')
+      .channel(`orders-realtime-${store.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `store_id=eq.${store.id}` }, () => void load())
       .subscribe();
 
@@ -137,7 +137,7 @@ export default function Orders() {
     if (!qrModal.open || !qrModal.transactionId) return;
 
     const channel = supabase
-      .channel(`qr-tx-${qrModal.transactionId}`)
+      .channel(`qr-tx-${qrModal.transactionId}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {

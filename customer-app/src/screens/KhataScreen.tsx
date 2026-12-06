@@ -223,7 +223,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
 
     // Realtime subscription on khata_transactions
     const channel = supabase
-      .channel(`khata-screen-realtime-${customer.id}`)
+      .channel(`khata-screen-realtime-${customer.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'khata_transactions', filter: `customer_id=eq.${customer.id}` },
@@ -243,7 +243,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
     if (!activeTx?.id) return;
 
     const channel = supabase
-      .channel(`tx-status-${activeTx.id}`)
+      .channel(`tx-status-${activeTx.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {

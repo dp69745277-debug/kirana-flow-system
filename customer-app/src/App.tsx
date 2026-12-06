@@ -56,7 +56,7 @@ function MainApp() {
     void fetchActiveCount();
 
     const channel = supabase
-      .channel(`badge-orders-${customer.id}`)
+      .channel(`badge-orders-${customer.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${customer.id}` },

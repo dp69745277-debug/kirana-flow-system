@@ -93,7 +93,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
 
     // Supabase Realtime subscription for live store updates
     const channel = supabase
-      .channel('dashboard_realtime_feed')
+      .channel(`dashboard_realtime_feed_${Date.now()}_${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'stores' },

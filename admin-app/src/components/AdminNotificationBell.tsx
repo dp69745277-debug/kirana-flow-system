@@ -155,8 +155,9 @@ export const AdminNotificationBell: React.FC<{
 
   useEffect(() => {
     void loadData();
+    const channelName = `admin-notif-bell-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const channel = supabase
-      .channel('admin-notif-bell')
+      .channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stores' }, () => void loadData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'saas_payments' }, () => void loadData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'partner_payouts' }, () => void loadData())
