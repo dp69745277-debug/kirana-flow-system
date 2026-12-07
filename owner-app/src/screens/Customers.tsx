@@ -210,24 +210,24 @@ export default function Customers() {
                 <Card className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-medium text-slate-900 truncate">{c.shop_name}</p>
+                      <p className="font-medium text-slate-900 dark:text-slate-100 truncate">{c.shop_name}</p>
                       <p className="text-xs text-slate-400 truncate">{c.name} · +91 {c.phone}</p>
                     </div>
                     <Badge tone={c.current_khata_balance > 0 ? aging.severity === 'danger' ? 'red' : aging.severity === 'warn' ? 'amber' : 'green' : 'green'}>
                       {c.current_khata_balance > 0 ? aging.label : 'Clear'}
                     </Badge>
                   </div>
-                  <p className="mt-3 text-2xl font-semibold text-slate-900">{formatINR(c.current_khata_balance)}</p>
+                  <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(c.current_khata_balance)}</p>
                   <p className="text-xs text-slate-400">Ledger balance · limit {formatINR(c.credit_limit)}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <Button variant="secondary" className="!py-2 text-xs flex-1" onClick={() => { setSelected(c); void load(); }}>
                       Ledger
                     </Button>
                     <a href={waLink(c.phone, buildReminder(c, lastOrder ? formatDateTime(lastOrder.created_at) : ''))} target="_blank" rel="noreferrer">
-                      <Button variant="secondary" className="!py-2 text-xs text-emerald-700"><MessageCircle size={14} /></Button>
+                      <Button variant="secondary" className="!py-2 text-xs text-emerald-700 dark:text-emerald-300"><MessageCircle size={14} /></Button>
                     </a>
                     <a href={`tel:+91${c.phone}`}><Button variant="ghost" className="!py-2"><Phone size={14} /></Button></a>
-                    {isOwner && <Button variant="ghost" className="!py-2 text-red-500" onClick={() => setDeleteCustomer(c)}>✕</Button>}
+                    {isOwner && <Button variant="danger" className="!py-2 !px-2.5 text-xs" onClick={() => setDeleteCustomer(c)}>✕</Button>}
                   </div>
                 </Card>
               </AnimatedContent>
@@ -244,7 +244,7 @@ export default function Customers() {
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-2xl font-semibold text-slate-900">{formatINR(selected.current_khata_balance)}</p>
+                  <p className="text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(selected.current_khata_balance)}</p>
                   <p className="text-xs text-slate-400">Current balance · Credit limit {formatINR(selected.credit_limit)}</p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -262,9 +262,9 @@ export default function Customers() {
                     const order = orders.find((o) => o.id === k.order_id);
                     const isCredit = k.type === 'credit_payment';
                     return (
-                      <li key={k.id} className={cn('flex items-start justify-between gap-3 rounded-lg border px-3 py-2', isCredit ? 'border-emerald-100 bg-emerald-50/50' : 'border-amber-100 bg-amber-50/40')}>
+                      <li key={k.id} className={cn('flex items-start justify-between gap-3 rounded-lg border px-3 py-2', isCredit ? 'border-emerald-200/80 dark:border-emerald-800/50 bg-emerald-50/60 dark:bg-emerald-950/30' : 'border-amber-200/80 dark:border-amber-800/50 bg-amber-50/50 dark:bg-amber-950/30')}>
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-700">
+                          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
                             {order ? order.order_number : isCredit ? 'Payment Received' : 'Debit / Manual'}
                             {k.payment_mode ? ` · ${k.payment_mode}` : ''}
                           </p>

@@ -331,7 +331,7 @@ export default function DispatchesScreen() {
                       type="button"
                       onClick={() => void handleDispute(h)}
                       title="Dispute Cash"
-                      className="min-h-[48px] px-3 rounded-xl border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-50 inline-flex items-center gap-1"
+                      className="min-h-[48px] px-3 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center gap-1"
                     >
                       <AlertTriangle size={14} /> Dispute
                     </button>
@@ -388,7 +388,7 @@ export default function DispatchesScreen() {
                   <button
                     type="button"
                     onClick={() => void advanceStatus(d, 'loaded')}
-                    className="min-h-[44px] px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold"
+                    className="min-h-[44px] px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs font-bold"
                   >
                     Mark Loaded
                   </button>
@@ -397,7 +397,7 @@ export default function DispatchesScreen() {
                   <button
                     type="button"
                     onClick={() => void advanceStatus(d, 'on_the_way')}
-                    className="min-h-[44px] px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold"
+                    className="min-h-[44px] px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs font-bold"
                   >
                     On The Way
                   </button>
@@ -406,7 +406,7 @@ export default function DispatchesScreen() {
                   <button
                     type="button"
                     onClick={() => void advanceStatus(d, 'delivered')}
-                    className="min-h-[44px] px-3 rounded-xl bg-teal-50 border border-teal-300 text-teal-900 text-xs font-bold"
+                    className="min-h-[44px] px-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-300 dark:border-teal-800/70 text-teal-900 dark:text-teal-200 text-xs font-bold"
                   >
                     {t('cta.markDelivered')}
                   </button>

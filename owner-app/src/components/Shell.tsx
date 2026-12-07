@@ -27,6 +27,8 @@ export type PageKey =
   | 'dashboard' | 'inventory' | 'orders' | 'mandi' | 'buyers' | 'dispatches' | 'customers' | 'hisaab'
   | 'agencies' | 'deadstock' | 'reports' | 'staff' | 'plan' | 'profile';
 
+type NavGroup = 'core' | 'accounts' | 'insights' | 'account';
+
 interface NavItem {
   key: PageKey;
   labelKey: string;
@@ -36,19 +38,22 @@ interface NavItem {
   ownerOnly?: boolean;
   moduleKey?: ModuleKey;
   allowedTypes?: StoreType[];
-  group?: 'core' | 'money' | 'manage';
+  group?: NavGroup;
+  hideInMenu?: boolean;
 }
 
-const GROUP_LABELS: Record<string, string> = {
-  core: 'Operations',
-  money: 'Money & Ledger',
-  manage: 'Manage',
+const GROUP_LABELS: Record<NavGroup, string> = {
+  core: 'Core',
+  accounts: 'Accounts',
+  insights: 'Insights & Team',
+  account: 'Account',
 };
 
-function groupOf(key: PageKey): 'core' | 'money' | 'manage' {
+function groupOf(key: PageKey): NavGroup {
   if (key === 'dashboard' || key === 'inventory' || key === 'orders' || key === 'mandi' || key === 'buyers' || key === 'dispatches') return 'core';
-  if (key === 'customers' || key === 'hisaab' || key === 'agencies' || key === 'deadstock') return 'money';
-  return 'manage';
+  if (key === 'customers' || key === 'hisaab' || key === 'agencies') return 'accounts';
+  if (key === 'reports' || key === 'staff' || key === 'deadstock') return 'insights';
+  return 'account';
 }
 
 const NAV: NavItem[] = [
@@ -61,7 +66,7 @@ const NAV: NavItem[] = [
   { key: 'customers', labelKey: 'customers', dictKey: 'nav.customers', icon: <Users size={20} />, moduleKey: 'khata' },
   { key: 'hisaab', labelKey: 'hisaab', dictKey: 'nav.hisaab', icon: <Calculator size={20} />, ownerOnly: true },
   { key: 'agencies', labelKey: 'agencies', dictKey: 'nav.agencies', icon: <Truck size={20} /> },
-  { key: 'deadstock', labelKey: 'deadStock', dictKey: 'nav.deadstock', icon: <Skull size={20} />, moduleKey: 'godown' },
+  { key: 'deadstock', labelKey: 'deadStock', dictKey: 'nav.deadstock', icon: <Skull size={20} />, moduleKey: 'godown', hideInMenu: true },
   { key: 'reports', labelKey: 'reports', dictKey: 'nav.reports', icon: <BarChart3 size={20} />, ownerOnly: true },
   { key: 'staff', labelKey: 'staff', dictKey: 'nav.staff', icon: <UserCog size={20} />, ownerOnly: true },
   { key: 'plan', labelKey: 'plan', dictKey: 'nav.plan', icon: <Crown size={20} />, ownerOnly: true },
@@ -135,7 +140,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   const isWholesaleOrHybrid = storeTypeLower === 'wholesale' || storeTypeLower === 'mix' || storeTypeLower === 'hybrid';
   const isLayer2Buyer = storeTypeLower === 'retail' || isWholesaleOrHybrid;
 
-  const visibleNav = NAV.filter((n) => {
+  const eligibleNav = NAV.filter((n) => {
     if (n.key === 'dispatches' && !isMandi) return false;
     if (n.key === 'buyers' && !isMandi) return false;
     if (n.key === 'mandi' && !isLayer2Buyer) return false;
@@ -147,6 +152,8 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
     if (n.key === 'hisaab' && !isModuleEnabled('billing') && !isModuleEnabled('khata')) return false;
     return true;
   });
+
+  const visibleNav = eligibleNav.filter((n) => !n.hideInMenu);
 
   // Strict max 4 bottom navigation tabs on mobile (3 dynamic priority items + More button)
   const mobileItems = MOBILE_PRIORITY.filter((k) => visibleNav.some((n) => n.key === k)).slice(0, 3);
@@ -177,7 +184,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
     (acc, n) => ({ ...acc, [n.key]: t(n.dictKey) }),
     {} as Record<PageKey, string>
   );
-  const paletteNavItems = NAV.filter((n) => visibleNav.some((v) => v.key === n.key)).map((n) => ({
+  const paletteNavItems = eligibleNav.map((n) => ({
     key: n.key,
     label: t(n.dictKey),
     icon: n.icon,
@@ -209,7 +216,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
 
   const SIDEBAR_W = 'lg:w-[240px]';
 
-  const groupedNav: Array<'core' | 'money' | 'manage'> = [];
+  const groupedNav: NavGroup[] = [];
   visibleNav.forEach((n) => {
     const g = n.group ?? groupOf(n.key);
     if (!groupedNav.includes(g)) groupedNav.push(g);
@@ -419,26 +426,36 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
                 <X size={18} />
               </button>
             </div>
-            <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
-              {visibleNav.map((n) => {
-                const isActive = page === n.key;
+            <nav className="flex-1 px-3 py-3 space-y-3 overflow-y-auto">
+              {groupedNav.map((g) => {
+                const items = visibleNav.filter((n) => (n.group ?? groupOf(n.key)) === g);
                 return (
-                  <button
-                    key={n.key}
-                    onClick={() => {
-                      playClick();
-                      setPage(n.key);
-                      setDrawer(false);
-                    }}
-                    className={cn(
-                      'w-full min-h-[48px] flex items-center gap-3 rounded-lg px-3.5 py-3 text-sm font-medium transition-all duration-150',
-                      isActive
-                        ? cn(storePersonality.navActiveClass, 'font-semibold')
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1d2129]'
-                    )}
-                  >
-                    {n.icon} {t(n.dictKey)}
-                  </button>
+                  <div key={g}>
+                    <p className="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">{GROUP_LABELS[g]}</p>
+                    <div className="space-y-1">
+                      {items.map((n) => {
+                        const isActive = page === n.key;
+                        return (
+                          <button
+                            key={n.key}
+                            onClick={() => {
+                              playClick();
+                              setPage(n.key);
+                              setDrawer(false);
+                            }}
+                            className={cn(
+                              'w-full min-h-[44px] flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-all duration-150',
+                              isActive
+                                ? cn(storePersonality.navActiveClass, 'font-semibold')
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1d2129]'
+                            )}
+                          >
+                            {n.icon} {t(n.dictKey)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
             </nav>

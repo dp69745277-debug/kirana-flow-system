@@ -394,14 +394,14 @@ export default function ConnectedBuyers() {
                             target="_blank"
                             rel="noreferrer"
                           >
-                            <Button variant="secondary" className="!py-1.5 !px-3 text-xs text-emerald-700">
+                            <Button variant="secondary" className="!py-1.5 !px-3 text-xs text-emerald-700 dark:text-emerald-300">
                               <MessageCircle size={13} /> WhatsApp
                             </Button>
                           </a>
                           <Button
                             variant="ghost"
                             onClick={() => setDisconnectTarget(c)}
-                            className="ml-auto !py-1.5 !px-2.5 text-xs text-rose-600 hover:bg-rose-50"
+                            className="ml-auto !py-1.5 !px-2.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                           >
                             <Trash2 size={13} /> Disconnect
                           </Button>

@@ -121,18 +121,18 @@ export default function Hisaab() {
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Expense details, remarks…" />
           </div>
         </div>
-        <div className="mt-3 rounded-lg bg-emerald-50 border border-emerald-100 p-3 text-sm">
-          <div className="flex justify-between py-0.5"><span className="text-slate-500">Cash</span><span>{formatINR(cashN)}</span></div>
-          <div className="flex justify-between py-0.5"><span className="text-slate-500">UPI</span><span>{formatINR(upiN)}</span></div>
-          <div className="flex justify-between py-0.5"><span className="text-slate-500">Auto-Calculated Credit Sales</span><span>{formatINR(autoCredit)}</span></div>
-          <div className="flex justify-between py-1 font-semibold text-slate-900 border-t border-emerald-200 mt-1">
-            <span>Total Daily Sales</span><span>{formatINR(totalSales)}</span>
+        <div className="mt-3 rounded-lg bg-emerald-50/80 dark:bg-slate-900/80 border border-emerald-200/80 dark:border-slate-800 p-3 text-sm text-slate-800 dark:text-slate-200">
+          <div className="flex justify-between py-0.5"><span className="text-slate-600 dark:text-slate-400">Cash</span><span className="tabular-nums font-medium">{formatINR(cashN)}</span></div>
+          <div className="flex justify-between py-0.5"><span className="text-slate-600 dark:text-slate-400">UPI</span><span className="tabular-nums font-medium">{formatINR(upiN)}</span></div>
+          <div className="flex justify-between py-0.5"><span className="text-slate-600 dark:text-slate-400">Auto-Calculated Credit Sales</span><span className="tabular-nums font-medium">{formatINR(autoCredit)}</span></div>
+          <div className="flex justify-between py-1 font-semibold text-slate-900 dark:text-slate-100 border-t border-emerald-200 dark:border-slate-800 mt-1">
+            <span>Total Daily Sales</span><span className="tabular-nums">{formatINR(totalSales)}</span>
           </div>
-          <div className="flex justify-between py-1 mt-1 text-teal-700 font-medium border-t border-emerald-200">
+          <div className="flex justify-between py-1 mt-1 text-teal-700 dark:text-teal-300 font-medium border-t border-emerald-200 dark:border-slate-800">
             <span className="flex items-center gap-1"><Calculator size={13} /> Net Cash in Drawer</span>
-            <span>{formatINR(netDrawer)}</span>
+            <span className="tabular-nums">{formatINR(netDrawer)}</span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Drawer = Cash Sales {formatINR(cashN)} + Cash Ledger Collections {formatINR(cashCollections)} − Cash Expenses {formatINR(expensesN)}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Drawer = Cash Sales {formatINR(cashN)} + Cash Ledger Collections {formatINR(cashCollections)} − Cash Expenses {formatINR(expensesN)}</p>
         </div>
         <ClickSpark className="mt-3 w-full sm:w-auto" disabled={busy} sparkColor={['#10b981', '#34d399']}>
           <Button className="w-full sm:w-auto" onClick={() => save()} disabled={busy}>{busy ? 'Saving…' : existing ? 'Update Summary' : 'Save Summary'}</Button>

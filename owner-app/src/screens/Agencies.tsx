@@ -149,11 +149,11 @@ export default function AgenciesScreen() {
     <div className="space-y-4">
       {toastNode}
       <div className="flex gap-2">
-        <button onClick={() => setTab('agencies')} className={cn('flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-medium', tab === 'agencies' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600')}>
+        <button onClick={() => setTab('agencies')} className={cn('flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-medium', tab === 'agencies' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>
           <Truck size={15} className="inline mr-1.5 -mt-0.5" /> Agencies
         </button>
         {isOwner && (
-          <button onClick={() => setTab('pending')} className={cn('flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-medium', tab === 'pending' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600')}>
+          <button onClick={() => setTab('pending')} className={cn('flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-medium', tab === 'pending' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>
             <ClipboardCheck size={15} className="inline mr-1.5 -mt-0.5" /> Pending Approvals
             {pendingQueue.length > 0 && <span className="ml-1.5 bg-amber-400 text-white rounded-full px-1.5 text-[11px]">{pendingQueue.length}</span>}
           </button>
@@ -178,30 +178,30 @@ export default function AgenciesScreen() {
                   <Card className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-medium text-slate-900 truncate">{a.name}</p>
+                        <p className="font-medium text-slate-900 dark:text-slate-100 truncate">{a.name}</p>
                         <p className="text-xs text-slate-400">{a.phone ? `+91 ${a.phone}` : '—'}</p>
                       </div>
                       <Badge tone={a.balance > 0 ? 'red' : 'green'}>{a.balance > 0 ? 'Payable' : 'Clear'}</Badge>
                     </div>
-                    <p className="mt-3 text-2xl font-semibold text-slate-900">{formatINR(a.balance)}</p>
+                    <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(a.balance)}</p>
                     <p className="text-xs text-slate-400">Payable balance</p>
                     <div className="mt-3 flex gap-1.5">
                       <Button className="flex-1 !py-2 text-xs" onClick={() => setPayModal(a)}>Submit Payment</Button>
                       {isOwner && (
                         <>
-                          <Button variant="ghost" className="!py-2 text-xs" onClick={() => { setEditing(a); setAgForm({ name: a.name, phone: a.phone ?? '', balance: String(a.balance) }); setAgencyModal(true); }}>Edit</Button>
-                          <Button variant="ghost" className="!py-2 text-red-500" onClick={() => setDeleteAgency(a)}>✕</Button>
+                          <Button variant="secondary" className="!py-2 text-xs" onClick={() => { setEditing(a); setAgForm({ name: a.name, phone: a.phone ?? '', balance: String(a.balance) }); setAgencyModal(true); }}>Edit</Button>
+                          <Button variant="danger" className="!py-2 !px-2.5 text-xs" onClick={() => setDeleteAgency(a)}>✕</Button>
                         </>
                       )}
                     </div>
                     {payments.filter((p) => p.agency_id === a.id).length > 0 && (
-                      <div className="mt-3 border-t border-slate-100 pt-2">
+                      <div className="mt-3 border-t border-slate-100 dark:border-slate-800 pt-2">
                         <p className="text-[11px] font-medium text-slate-400 mb-1">Payment history</p>
                         <ul className="space-y-1 max-h-28 overflow-y-auto">
                           {payments.filter((p) => p.agency_id === a.id).slice(0, 5).map((p) => (
                             <li key={p.id} className="flex items-center justify-between text-xs">
-                              <span className="text-slate-500">{formatDateTime(p.created_at)} · {users.find((u) => u.id === p.paid_by_user_id)?.name ?? '—'}</span>
-                              <span className={cn('font-medium', p.status === 'approved' ? 'text-emerald-700' : p.status === 'pending' ? 'text-amber-600' : 'text-red-500')}>
+                              <span className="text-slate-500 dark:text-slate-400">{formatDateTime(p.created_at)} · {users.find((u) => u.id === p.paid_by_user_id)?.name ?? '—'}</span>
+                              <span className={cn('font-medium tabular-nums', p.status === 'approved' ? 'text-emerald-700 dark:text-emerald-400' : p.status === 'pending' ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400')}>
                                 {formatINR(p.amount)} {p.status !== 'approved' && `(${p.status})`}
                               </span>
                             </li>
@@ -220,16 +220,16 @@ export default function AgenciesScreen() {
       {tab === 'pending' && isOwner && (
         <div className="space-y-4">
           <Card className="p-4">
-            <h3 className="font-semibold text-slate-800 mb-3">Approval Queue</h3>
+            <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Approval Queue</h3>
             {pendingQueue.length === 0 ? <p className="text-sm text-slate-400 py-3">Nothing pending — all settled.</p> : (
               <ul className="space-y-2">
                 {pendingQueue.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/50 px-3 py-2.5">
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/30 px-3 py-2.5">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-800">
+                      <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
                         {users.find((u) => u.id === p.staff_user_id)?.name ?? 'Staff'} · {formatINR(p.amount)} · {p.payment_mode}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {p.entry_type === 'agency_payment'
                           ? `Agency payment — ${agencies.find((a) => a.id === p.reference_id)?.name ?? 'agency'}`
                           : 'Customer ledger collection'} · {formatDateTime(p.created_at)}
@@ -244,12 +244,12 @@ export default function AgenciesScreen() {
             )}
           </Card>
           <Card className="p-4">
-            <h3 className="font-semibold text-slate-800 mb-3">Reviewed History</h3>
+            <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Reviewed History</h3>
             {history.length === 0 ? <p className="text-sm text-slate-400 py-3">No reviews yet</p> : (
               <ul className="space-y-2">
                 {history.map((p) => (
                   <li key={p.id} className="flex items-center justify-between text-sm">
-                    <span className="text-slate-600 truncate">
+                    <span className="text-slate-600 dark:text-slate-300 truncate">
                       {users.find((u) => u.id === p.staff_user_id)?.name ?? 'Staff'} · {formatINR(p.amount)} · {formatDateTime(p.created_at)}
                       {p.review_note ? ` · "${p.review_note}"` : ''}
                     </span>
@@ -275,7 +275,7 @@ export default function AgenciesScreen() {
       {/* Payment modal */}
       <Modal open={!!payModal} onClose={() => setPayModal(null)} title={`Payment — ${payModal?.name ?? ''}`}>
         <div className="space-y-3">
-          <p className="text-sm text-slate-500">Current payable: <b className="text-slate-800">{formatINR(payModal?.balance ?? 0)}</b></p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Current payable: <b className="text-slate-800 dark:text-slate-100">{formatINR(payModal?.balance ?? 0)}</b></p>
           <div><Label required>Amount (₹)</Label><Input type="number" inputMode="decimal" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} /></div>
           <div>
             <Label required>Payment Method</Label>
@@ -295,10 +295,10 @@ export default function AgenciesScreen() {
       <Modal open={!!reviewModal} onClose={() => setReviewModal(null)} title="Review Entry">
         {reviewModal && (
           <div className="space-y-3">
-            <div className="rounded-lg bg-slate-50 p-3 text-sm space-y-1">
-              <p><span className="text-slate-500">Staff:</span> <b>{users.find((u) => u.id === reviewModal.staff_user_id)?.name}</b></p>
-              <p><span className="text-slate-500">Amount:</span> <b>{formatINR(reviewModal.amount)}</b> · {reviewModal.payment_mode}</p>
-              <p><span className="text-slate-500">Type:</span> {reviewModal.entry_type === 'agency_payment' ? 'Agency Payment' : 'Customer Collection'}</p>
+            <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 p-3 text-sm space-y-1 text-slate-700 dark:text-slate-200">
+              <p><span className="text-slate-500 dark:text-slate-400">Staff:</span> <b>{users.find((u) => u.id === reviewModal.staff_user_id)?.name}</b></p>
+              <p><span className="text-slate-500 dark:text-slate-400">Amount:</span> <b>{formatINR(reviewModal.amount)}</b> · {reviewModal.payment_mode}</p>
+              <p><span className="text-slate-500 dark:text-slate-400">Type:</span> {reviewModal.entry_type === 'agency_payment' ? 'Agency Payment' : 'Customer Collection'}</p>
               <p className="text-xs text-slate-400">{formatDateTime(reviewModal.created_at)}</p>
             </div>
             <div><Label>Review Note</Label><Input value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} /></div>

@@ -5,12 +5,14 @@ import { supabase } from '@/lib/supabase';
 import { Card, StatCard, Input, EmptyState, Spinner, cn } from '@/components/ui';
 import { formatINR, todayISO } from '@/lib/format';
 import type { InventoryItem, StockTransaction, WholesaleCustomer, Order, KhataTransaction } from '@/lib/types';
+import DeadStock from '@/screens/DeadStock';
 
 type RangeKey = 'week' | 'month' | 'custom';
 
 export default function Reports() {
-  const { store, isOwner, hasFeature } = useApp();
+  const { store, isOwner, hasFeature, isModuleEnabled } = useApp();
   const [loading, setLoading] = useState(true);
+  const [reportTab, setReportTab] = useState<'analytics' | 'deadstock'>('analytics');
   const [range, setRange] = useState<RangeKey>('week');
   const [customStart, setCustomStart] = useState(todayISO());
   const [customEnd, setCustomEnd] = useState(todayISO());
@@ -107,80 +109,115 @@ export default function Reports() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2 items-end">
-        {(['week', 'month', 'custom'] as RangeKey[]).map((r) => (
-          <button key={r} onClick={() => setRange(r)}
-            className={cn('rounded-full px-3.5 py-1.5 text-xs font-medium border', range === r ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 bg-white text-slate-500')}>
-            {r === 'week' ? 'This Week' : r === 'month' ? 'This Month' : 'Custom Range'}
-          </button>
-        ))}
-        {range === 'custom' && (
-          <div className="flex gap-2">
-            <Input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} className="w-36" />
-            <Input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} className="w-36" />
-          </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard label="Inventory Value" value={formatINR(godownValue)} tone="green" />
-        <StatCard label="Total Dispatched Value" value={formatINR(dispatchedValue)} tone="amber" />
-        <StatCard label="Total Collections" value={formatINR(collections)} tone="teal" />
-        <StatCard label="Net Ledger Change" value={formatINR(khataChange)} tone={khataChange > 0 ? 'red' : 'green'} />
-      </div>
-
-      <Card className="p-4">
-        <h3 className="font-semibold text-slate-800 mb-3">Per-Item Consumption Ranking</h3>
-        <Input placeholder="Search items…" value={search} onChange={(e) => setSearch(e.target.value)} className="mb-3" />
-        {consumption.length === 0 ? (
-          <EmptyState icon={<BarChart3 size={28} />} title="No dispatches in this range" />
-        ) : (
-          <ul className="space-y-1.5">
-            {consumption.map((r, idx) => (
-              <li key={r.id} className="flex items-center justify-between gap-3 text-sm border-b border-slate-50 pb-1.5">
-                <span className="truncate text-slate-700">
-                  <span className="text-slate-400 mr-2">#{idx + 1}</span>{r.name} {r.brand && <span className="text-slate-400">· {r.brand}</span>}
-                </span>
-                <span className="shrink-0 text-xs text-slate-500">
-                  {r.qty.toLocaleString('en-IN')} {r.unit} · <b className="text-slate-800">{formatINR(r.value)}</b>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      {wholesale && (
-        <div className="grid lg:grid-cols-2 gap-4">
-          <Card className="p-4">
-            <h3 className="font-semibold text-slate-800 mb-3">Customer Leaderboard</h3>
-            {leaderboard.length === 0 ? <p className="text-sm text-slate-400">No delivered orders in range</p> : (
-              <ul className="space-y-1.5">
-                {leaderboard.map((r, idx) => (
-                  <li key={r.customer!.id} className="flex items-center justify-between text-sm">
-                    <span className="truncate text-slate-700"><span className="text-slate-400 mr-2">#{idx + 1}</span>{r.customer!.shop_name}</span>
-                    <b className="text-slate-800">{formatINR(r.total)}</b>
-                  </li>
-                ))}
-              </ul>
+      {isModuleEnabled('godown') && (
+        <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161920] p-1 gap-1">
+          <button
+            type="button"
+            onClick={() => setReportTab('analytics')}
+            className={cn(
+              'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+              reportTab === 'analytics'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
-          </Card>
+          >
+            Analytics &amp; Aging
+          </button>
+          <button
+            type="button"
+            onClick={() => setReportTab('deadstock')}
+            className={cn(
+              'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+              reportTab === 'deadstock'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+            )}
+          >
+            Dead Stock
+          </button>
+        </div>
+      )}
+
+      {reportTab === 'deadstock' && isModuleEnabled('godown') ? (
+        <DeadStock />
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2 items-end">
+            {(['week', 'month', 'custom'] as RangeKey[]).map((r) => (
+              <button key={r} onClick={() => setRange(r)}
+                className={cn('rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors', range === r ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>
+                {r === 'week' ? 'This Week' : r === 'month' ? 'This Month' : 'Custom Range'}
+              </button>
+            ))}
+            {range === 'custom' && (
+              <div className="flex gap-2">
+                <Input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} className="w-36" />
+                <Input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} className="w-36" />
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <StatCard label="Inventory Value" value={formatINR(godownValue)} tone="green" />
+            <StatCard label="Total Dispatched Value" value={formatINR(dispatchedValue)} tone="amber" />
+            <StatCard label="Total Collections" value={formatINR(collections)} tone="teal" />
+            <StatCard label="Net Ledger Change" value={formatINR(khataChange)} tone={khataChange > 0 ? 'red' : 'green'} />
+          </div>
+
           <Card className="p-4">
-            <h3 className="font-semibold text-slate-800 mb-3">Overdue Ledger Aging</h3>
-            {aging.length === 0 ? <p className="text-sm text-slate-400">No outstanding ledger</p> : (
+            <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Per-Item Consumption Ranking</h3>
+            <Input placeholder="Search items…" value={search} onChange={(e) => setSearch(e.target.value)} className="mb-3" />
+            {consumption.length === 0 ? (
+              <EmptyState icon={<BarChart3 size={28} />} title="No dispatches in this range" />
+            ) : (
               <ul className="space-y-1.5">
-                {aging.map(({ c, days }) => (
-                  <li key={c.id} className="flex items-center justify-between text-sm">
-                    <span className="truncate text-slate-700">{c.shop_name}</span>
-                    <span className={cn('text-xs font-medium', days > 30 ? 'text-red-600' : days > 7 ? 'text-amber-600' : 'text-slate-500')}>
-                      {formatINR(c.current_khata_balance)} · {days}d
+                {consumption.map((r, idx) => (
+                  <li key={r.id} className="flex items-center justify-between gap-3 text-sm border-b border-slate-100 dark:border-slate-800 pb-1.5">
+                    <span className="truncate text-slate-700 dark:text-slate-200">
+                      <span className="text-slate-400 mr-2">#{idx + 1}</span>{r.name} {r.brand && <span className="text-slate-400">· {r.brand}</span>}
+                    </span>
+                    <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+                      {r.qty.toLocaleString('en-IN')} {r.unit} · <b className="text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(r.value)}</b>
                     </span>
                   </li>
                 ))}
               </ul>
             )}
           </Card>
-        </div>
+
+          {wholesale && (
+            <div className="grid lg:grid-cols-2 gap-4">
+              <Card className="p-4">
+                <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Customer Leaderboard</h3>
+                {leaderboard.length === 0 ? <p className="text-sm text-slate-400">No delivered orders in range</p> : (
+                  <ul className="space-y-1.5">
+                    {leaderboard.map((r, idx) => (
+                      <li key={r.customer!.id} className="flex items-center justify-between text-sm">
+                        <span className="truncate text-slate-700 dark:text-slate-200"><span className="text-slate-400 mr-2">#{idx + 1}</span>{r.customer!.shop_name}</span>
+                        <b className="text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(r.total)}</b>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+              <Card className="p-4">
+                <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Overdue Ledger Aging</h3>
+                {aging.length === 0 ? <p className="text-sm text-slate-400">No outstanding ledger</p> : (
+                  <ul className="space-y-1.5">
+                    {aging.map(({ c, days }) => (
+                      <li key={c.id} className="flex items-center justify-between text-sm">
+                        <span className="truncate text-slate-700 dark:text-slate-200">{c.shop_name}</span>
+                        <span className={cn('text-xs font-medium tabular-nums', days > 30 ? 'text-red-600 dark:text-red-400' : days > 7 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400')}>
+                          {formatINR(c.current_khata_balance)} · {days}d
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

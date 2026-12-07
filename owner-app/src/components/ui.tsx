@@ -32,9 +32,9 @@ type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'amber';
 
 export function Button({ variant = 'primary', className, onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
   const styles: Record<ButtonVariant, string> = {
-    primary: 'bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-900 focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2',
+    primary: 'bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-900 focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950',
     secondary: 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400',
-    danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800 focus-visible:ring-2 focus-visible:ring-red-500',
+    danger: 'bg-red-500/5 text-red-600 dark:text-red-400 border border-red-500/40 hover:bg-red-500 hover:text-white dark:hover:bg-red-600 dark:hover:text-white active:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-500 transition-colors',
     ghost: 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800',
     amber: 'bg-amber-500 text-white hover:bg-amber-600 active:bg-amber-700 focus-visible:ring-2 focus-visible:ring-amber-500',
   };
@@ -197,10 +197,10 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', o
   return (
     <Modal open={open} onClose={onClose} title={title}>
       <div className="flex gap-3">
-        <div className={cn('mt-0.5 rounded-lg p-2 h-fit', danger ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600')}>
+        <div className={cn('mt-0.5 rounded-lg p-2 h-fit', danger ? 'bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400' : 'bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400')}>
           <AlertTriangle size={18} />
         </div>
-        <p className="text-sm text-slate-600">{message}</p>
+        <p className="text-sm text-slate-600 dark:text-slate-300">{message}</p>
       </div>
       <div className="mt-5 flex gap-2 justify-end">
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -433,9 +433,9 @@ export function Spinner({ label }: { label?: string }) {
 export function EmptyState({ icon, title, message, action }: { icon?: ReactNode; title: string; message?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-12 text-center px-4">
-      {icon && <div className="text-slate-300">{icon}</div>}
-      <p className="font-medium text-slate-700">{title}</p>
-      {message && <p className="text-sm text-slate-400 max-w-sm">{message}</p>}
+      {icon && <div className="text-slate-300 dark:text-slate-600">{icon}</div>}
+      <p className="font-medium text-slate-700 dark:text-slate-200">{title}</p>
+      {message && <p className="text-sm text-slate-400 dark:text-slate-500 max-w-sm">{message}</p>}
       {action}
     </div>
   );

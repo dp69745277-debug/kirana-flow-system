@@ -140,7 +140,7 @@ export default function StaffDashboard({ setPage }: { setPage: (p: import('@/com
         {/* Low stock alerts */}
         <Card className="p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-semibold text-slate-800">{t('lowStockAlerts', lang)}</h3>
+            <h3 className="font-semibold text-slate-800 dark:text-slate-100">{t('lowStockAlerts', lang)}</h3>
             <Badge tone={lowStock.length ? 'amber' : 'green'}>{lowStock.length}</Badge>
           </div>
           {lowStock.length === 0 ? (
@@ -149,7 +149,7 @@ export default function StaffDashboard({ setPage }: { setPage: (p: import('@/com
             <ul className="space-y-2 max-h-56 overflow-y-auto">
               {lowStock.slice(0, 10).map((i) => (
                 <li key={i.id} className="flex items-center justify-between text-sm">
-                  <span className="truncate text-slate-700">{i.name} {i.brand ? `· ${i.brand}` : ''}</span>
+                  <span className="truncate text-slate-700 dark:text-slate-200">{i.name} {i.brand ? `· ${i.brand}` : ''}</span>
                   <Badge tone={i.current_stock === 0 ? 'red' : 'amber'}>{i.current_stock} {i.unit_type}</Badge>
                 </li>
               ))}
@@ -159,14 +159,14 @@ export default function StaffDashboard({ setPage }: { setPage: (p: import('@/com
 
         {/* Today's activity */}
         <Card className="p-4">
-          <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><Activity size={16} /> {t('activityFeed', lang)}</h3>
+          <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3 flex items-center gap-2"><Activity size={16} /> {t('activityFeed', lang)}</h3>
           {audit.length === 0 ? (
             <p className="text-sm text-slate-400 py-4 text-center">No activity yet today</p>
           ) : (
             <ul className="space-y-2.5 max-h-64 overflow-y-auto">
               {audit.map((a) => (
-                <li key={a.id} className="text-xs border-l-2 border-emerald-200 pl-2.5">
-                  <p className="text-slate-700">{a.action}</p>
+                <li key={a.id} className="text-xs border-l-2 border-emerald-200 dark:border-emerald-800 pl-2.5">
+                  <p className="text-slate-700 dark:text-slate-200">{a.action}</p>
                   <p className="text-slate-400">{userName(a.actor_user_id)} · {formatDateTime(a.created_at)}</p>
                 </li>
               ))}
@@ -177,7 +177,7 @@ export default function StaffDashboard({ setPage }: { setPage: (p: import('@/com
 
       {/* Inventory snapshot */}
       <Card className="p-4">
-        <h3 className="font-semibold text-slate-800 mb-3">Inventory Snapshot</h3>
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Inventory Snapshot</h3>
         {items.length === 0 ? (
           <EmptyState title="No items yet" message="Add items in Inventory." />
         ) : (
@@ -185,10 +185,10 @@ export default function StaffDashboard({ setPage }: { setPage: (p: import('@/com
             {items.slice(0, 10).map((i) => (
               <li key={i.id} className="flex items-center justify-between text-sm">
                 <div className="min-w-0">
-                  <p className="truncate text-slate-700">{i.name}</p>
+                  <p className="truncate text-slate-700 dark:text-slate-200">{i.name}</p>
                   <p className="text-[11px] text-slate-400">{i.brand ?? '—'} · {(i.current_stock * i.unit_value).toLocaleString('en-IN')} {i.metric}</p>
                 </div>
-                <span className="text-xs font-medium text-slate-600 shrink-0 ml-2">{i.current_stock} {i.unit_type}</span>
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300 shrink-0 ml-2">{i.current_stock} {i.unit_type}</span>
               </li>
             ))}
           </ul>

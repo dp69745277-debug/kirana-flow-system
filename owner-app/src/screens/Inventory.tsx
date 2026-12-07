@@ -8,6 +8,7 @@ import {
 import { formatINR } from '@/lib/format';
 import { UNIT_TYPES, METRICS } from '@/lib/types';
 import type { Category, Agency, InventoryItem, StockTransaction, AuditLog } from '@/lib/types';
+import DeadStock from '@/screens/DeadStock';
 
 const emptyForm = {
   name: '', brand: '', category_id: '', default_agency_id: '',
@@ -24,6 +25,7 @@ export default function Inventory() {
   const [agencies, setAgencies] = useState<Agency[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
+  const [subTab, setSubTab] = useState<'stock' | 'deadstock'>('stock');
   const [catFilter, setCatFilter] = useState('');
   const [lowOnly, setLowOnly] = useState(false);
   const [outOnly, setOutOnly] = useState(false);
@@ -234,7 +236,40 @@ export default function Inventory() {
     <div className="space-y-4">
       {toastNode}
 
-      <MetricStrip>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161920] p-1 gap-1">
+          <button
+            type="button"
+            onClick={() => setSubTab('stock')}
+            className={cn(
+              'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+              subTab === 'stock'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+            )}
+          >
+            Stock Items
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('deadstock')}
+            className={cn(
+              'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+              subTab === 'deadstock'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+            )}
+          >
+            Dead Stock
+          </button>
+        </div>
+      </div>
+
+      {subTab === 'deadstock' ? (
+        <DeadStock />
+      ) : (
+        <>
+          <MetricStrip>
         <MetricTile label="Total Items" value={String(items.length)} icon={<Package size={14} />} tone="teal" />
         <MetricTile label="Low Stock" value={String(items.filter((i) => i.current_stock <= i.low_stock_threshold).length)} icon={<ArrowUpFromLine size={14} />} tone="amber" />
         <MetricTile label="Out of Stock" value={String(items.filter((i) => i.current_stock === 0).length)} icon={<ArrowDownToLine size={14} />} tone="red" />
@@ -260,10 +295,10 @@ export default function Inventory() {
       </div>
 
       <div className="flex gap-2">
-        <button onClick={() => setLowOnly(!lowOnly)} className={cn('rounded-full px-3 py-1.5 text-xs font-medium border', lowOnly ? 'bg-amber-100 border-amber-300 text-amber-800' : 'border-slate-200 text-slate-500')}>
+        <button onClick={() => setLowOnly(!lowOnly)} className={cn('rounded-full px-3 py-1.5 text-xs font-medium border transition-colors', lowOnly ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>
           Low Stock
         </button>
-        <button onClick={() => setOutOnly(!outOnly)} className={cn('rounded-full px-3 py-1.5 text-xs font-medium border', outOnly ? 'bg-red-100 border-red-300 text-red-700' : 'border-slate-200 text-slate-500')}>
+        <button onClick={() => setOutOnly(!outOnly)} className={cn('rounded-full px-3 py-1.5 text-xs font-medium border transition-colors', outOnly ? 'bg-red-100 dark:bg-red-950/60 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>
           Out of Stock
         </button>
       </div>
@@ -302,7 +337,7 @@ export default function Inventory() {
                       {isOwner && (
                         <>
                           <Button variant="ghost" className="!px-2 !py-1.5" onClick={() => openEdit(i)}><Pencil size={13} /></Button>
-                          <Button variant="ghost" className="!px-2 !py-1.5 text-red-500 hover:!bg-red-50" onClick={() => setDeleteItem(i)}>
+                          <Button variant="ghost" className="!px-2 !py-1.5 text-red-500 dark:text-red-400 hover:!bg-red-50 dark:hover:!bg-red-950/40" onClick={() => setDeleteItem(i)}>
                             <Trash2 size={13} />
                           </Button>
                         </>
@@ -314,6 +349,8 @@ export default function Inventory() {
             })}
           </DataTable>
         </Panel>
+      )}
+        </>
       )}
 
       {/* Add/Edit item */}
@@ -385,7 +422,7 @@ export default function Inventory() {
             <Label>Retail Selling Price (₹/unit)</Label>
             <Input type="number" value={form.retail_price} onChange={(e) => setForm({ ...form, retail_price: Number(e.target.value) })} />
           </div>
-          <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600">
+          <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
             <input type="checkbox" checked={form.is_visible_to_customers} onChange={(e) => setForm({ ...form, is_visible_to_customers: e.target.checked })} className="w-4 h-4 accent-emerald-600" />
             Show in Customer App
           </label>
@@ -404,9 +441,9 @@ export default function Inventory() {
         </div>
         <ul className="mt-4 space-y-2">
           {categories.map((c) => (
-            <li key={c.id} className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2">
-              <span className="text-sm text-slate-700">{c.name}</span>
-              <button className="text-xs font-medium text-red-600 hover:underline" onClick={() => setDeleteCat(c)}>Delete</button>
+            <li key={c.id} className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2">
+              <span className="text-sm text-slate-700 dark:text-slate-200">{c.name}</span>
+              <button className="text-xs font-medium text-red-600 dark:text-red-400 hover:underline" onClick={() => setDeleteCat(c)}>Delete</button>
             </li>
           ))}
           {categories.length === 0 && <p className="text-sm text-slate-400">No categories yet</p>}
@@ -450,7 +487,7 @@ export default function Inventory() {
       {/* Stock Out */}
       <Modal open={!!stockOutModal} onClose={() => setStockOutModal(null)} title={`Stock Out — ${stockOutModal?.name ?? ''}`}>
         <div className="space-y-3">
-          <p className="text-sm text-slate-500">Available: <b>{stockOutModal?.current_stock} {stockOutModal?.unit_type}</b></p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Available: <b className="text-slate-800 dark:text-slate-100">{stockOutModal?.current_stock} {stockOutModal?.unit_type}</b></p>
           <div>
             <Label required>Quantity Deducted ({stockOutModal?.unit_type})</Label>
             <Input type="number" inputMode="decimal" value={txQty} onChange={(e) => setTxQty(e.target.value)} />

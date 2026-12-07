@@ -156,25 +156,25 @@ export default function Staff() {
             <Card key={s.id} className="p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-medium text-slate-900 truncate">{s.name}</p>
+                  <p className="font-medium text-slate-900 dark:text-slate-100 truncate">{s.name}</p>
                   <p className="text-xs text-slate-400">+91 {s.phone}</p>
                 </div>
                 <Badge tone={s.is_active ? 'blue' : 'red'}>{s.is_active ? 'Active' : 'Disabled'}</Badge>
               </div>
               <div className="mt-2 flex flex-wrap gap-1">
                 {Object.entries(s.permissions ?? {}).filter(([, v]) => v).map(([k]) => (
-                  <span key={k} className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700">
+                  <span key={k} className="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
                     {PERM_DEFS.find((d) => d.key === k)?.label.replace('Can ', '') ?? k}
                   </span>
                 ))}
               </div>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <Button variant="secondary" className="!py-2 text-xs" onClick={() => openPerms(s)}>Permissions</Button>
-                <Button variant="ghost" className="!py-2 text-xs" onClick={() => setHistoryOf(s)}><History size={13} /> Activity</Button>
-                <Button variant="ghost" className="!py-2 text-xs" onClick={async () => { await supabase.from('store_users').update({ is_active: !s.is_active }).eq('id', s.id); void load(); }}>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <Button variant="secondary" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={() => openPerms(s)}>Permissions</Button>
+                <Button variant="secondary" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={() => setHistoryOf(s)}><History size={13} /> Activity</Button>
+                <Button variant="secondary" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={async () => { await supabase.from('store_users').update({ is_active: !s.is_active }).eq('id', s.id); void load(); }}>
                   {s.is_active ? 'Disable' : 'Enable'}
                 </Button>
-                <Button variant="ghost" className="!py-2 text-xs text-red-500" onClick={() => setRemoveStaff(s)}>Remove</Button>
+                <Button variant="danger" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={() => setRemoveStaff(s)}>Remove</Button>
               </div>
             </Card>
           ))}
@@ -192,7 +192,7 @@ export default function Staff() {
         <p className="mt-3 text-xs font-medium text-slate-500">Initial permissions (adjustable later)</p>
         <div className="mt-1.5 space-y-1.5">
           {PERM_DEFS.map((p) => (
-            <label key={p.key} className="flex items-center gap-2 text-sm text-slate-600">
+            <label key={p.key} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
               <input
                 type="checkbox" className="w-4 h-4 accent-emerald-600" checked={!!perms[p.key]}
                 onChange={(e) => setPerms({ ...perms, [p.key]: e.target.checked })}
@@ -209,7 +209,7 @@ export default function Staff() {
           <div className="space-y-4">
             <div className="space-y-1.5">
               {PERM_DEFS.map((p) => (
-                <label key={p.key} className="flex items-center gap-2 text-sm text-slate-600">
+                <label key={p.key} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                   <input type="checkbox" className="w-4 h-4 accent-emerald-600" checked={!!perms[p.key]}
                     onChange={(e) => setPerms({ ...perms, [p.key]: e.target.checked })} /> {p.label}
                 </label>
@@ -224,7 +224,7 @@ export default function Staff() {
               <Label>Assigned Agencies (view/pay allowed)</Label>
               <div className="grid grid-cols-2 gap-1.5">
                 {agencies.map((a) => (
-                  <label key={a.id} className="flex items-center gap-2 text-sm text-slate-600">
+                  <label key={a.id} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                     <input type="checkbox" className="w-4 h-4 accent-emerald-600" checked={selAgencies.includes(a.id)}
                       onChange={(e) => setSelAgencies(e.target.checked ? [...selAgencies, a.id] : selAgencies.filter((x) => x !== a.id))} />
                     <span className="truncate">{a.name}</span>
@@ -237,13 +237,13 @@ export default function Staff() {
             <div>
               <Label>Customer Visibility</Label>
               <div className="flex gap-2 mb-2">
-                <button onClick={() => setAccessMode('all')} className={cn('rounded-lg px-3 py-1.5 text-xs font-medium border', accessMode === 'all' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 text-slate-500')}>All Customers</button>
-                <button onClick={() => setAccessMode('selected')} className={cn('rounded-lg px-3 py-1.5 text-xs font-medium border', accessMode === 'selected' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 text-slate-500')}>Selected Customers Only</button>
+                <button onClick={() => setAccessMode('all')} className={cn('rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors', accessMode === 'all' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>All Customers</button>
+                <button onClick={() => setAccessMode('selected')} className={cn('rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors', accessMode === 'selected' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>Selected Customers Only</button>
               </div>
               {accessMode === 'selected' && (
                 <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
                   {customers.map((c) => (
-                    <label key={c.id} className="flex items-center gap-2 text-sm text-slate-600">
+                    <label key={c.id} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                       <input type="checkbox" className="w-4 h-4 accent-emerald-600" checked={selCustomers.includes(c.id)}
                         onChange={(e) => setSelCustomers(e.target.checked ? [...selCustomers, c.id] : selCustomers.filter((x) => x !== c.id))} />
                       <span className="truncate">{c.shop_name}</span>
@@ -257,7 +257,7 @@ export default function Staff() {
               <Label>Restricted Mode — Hide Ledger & Account Details (fulfillment only)</Label>
               <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
                 {customers.map((c) => (
-                  <label key={c.id} className="flex items-center gap-2 text-sm text-slate-600">
+                  <label key={c.id} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                     <input type="checkbox" className="w-4 h-4 accent-amber-600" checked={fulfillmentOnly.includes(c.id)}
                       onChange={(e) => setFulfillmentOnly(e.target.checked ? [...fulfillmentOnly, c.id] : fulfillmentOnly.filter((x) => x !== c.id))} />
                     <span className="truncate">{c.shop_name}</span>
@@ -278,8 +278,8 @@ export default function Staff() {
         {historyFor.length === 0 ? <p className="text-sm text-slate-400 py-4 text-center">No recorded actions</p> : (
           <ul className="space-y-2 max-h-96 overflow-y-auto">
             {historyFor.map((a) => (
-              <li key={a.id} className="border-l-2 border-emerald-200 pl-3">
-                <p className="text-sm text-slate-700">{a.action}</p>
+              <li key={a.id} className="border-l-2 border-emerald-200 dark:border-emerald-800 pl-3">
+                <p className="text-sm text-slate-700 dark:text-slate-200">{a.action}</p>
                 <p className="text-xs text-slate-400">{formatDateTime(a.created_at)}</p>
               </li>
             ))}

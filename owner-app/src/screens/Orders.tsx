@@ -518,17 +518,17 @@ export default function Orders() {
                   <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 border-b border-slate-100 dark:border-[#22262f]">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-semibold text-slate-900">{o.order_number}</p>
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">{o.order_number}</p>
                         {statusBadge(o.status)}
                         <Badge tone={o.fulfillment_type === 'pickup' ? 'blue' : 'teal'}>
                           {o.fulfillment_type === 'pickup' ? 'Self-Pickup (At Shop)' : 'Staff Delivery'}
                         </Badge>
                       </div>
-                      <p className="mt-0.5 text-sm text-slate-500">
+                      <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
                         {customer?.shop_name ?? 'Unknown customer'} · {formatDateTime(o.created_at)}
                       </p>
                     </div>
-                    <p className="text-lg font-semibold text-slate-900">{formatINR(o.final_total)}</p>
+                    <p className="text-lg font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(o.final_total)}</p>
                   </div>
 
                   <div className="flex flex-wrap gap-1.5 px-4 py-2.5 border-b border-slate-100 dark:border-[#22262f]">
@@ -598,8 +598,8 @@ export default function Orders() {
                             </tr></thead>
                             <tbody>
                               {lines.map((l) => (
-                                <tr key={l.id} className="border-t border-slate-50">
-                                  <td className="py-1.5 text-slate-700">{l.item_name_snapshot}{l.final_unit_price !== l.original_unit_price && <Badge tone="amber" className="ml-1.5">adjusted</Badge>}</td>
+                                <tr key={l.id} className="border-t border-slate-100 dark:border-slate-800">
+                                  <td className="py-1.5 text-slate-700 dark:text-slate-200">{l.item_name_snapshot}{l.final_unit_price !== l.original_unit_price && <Badge tone="amber" className="ml-1.5">adjusted</Badge>}</td>
                                   <td className="py-1.5 text-right">{l.quantity}</td>
                                   <td className="py-1.5 text-right">{formatINR(l.final_unit_price)}</td>
                                   <td className="py-1.5 text-right font-medium">{formatINR(l.line_total)}</td>
@@ -725,12 +725,12 @@ export default function Orders() {
                 </div>
               </div>
 
-              <div className="rounded-lg bg-slate-50 p-3 text-sm space-y-1">
-                <div className="flex justify-between text-slate-500"><span>Subtotal</span><span>{formatINR(subtotal)}</span></div>
-                <div className="flex justify-between text-slate-500"><span>Discount</span><span>- {formatINR(discount)}</span></div>
-                <div className="flex justify-between font-semibold text-slate-900"><span>Total</span><span>{formatINR(total)}</span></div>
-                <div className="flex justify-between text-slate-500"><span>Paid now</span><span>{formatINR(paid)}</span></div>
-                {khata > 0 && <div className="flex justify-between text-amber-700 font-medium"><span>To Ledger</span><span>{formatINR(khata)}</span></div>}
+              <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 p-3 text-sm space-y-1">
+                <div className="flex justify-between text-slate-500 dark:text-slate-400"><span>Subtotal</span><span className="tabular-nums">{formatINR(subtotal)}</span></div>
+                <div className="flex justify-between text-slate-500 dark:text-slate-400"><span>Discount</span><span className="tabular-nums">- {formatINR(discount)}</span></div>
+                <div className="flex justify-between font-semibold text-slate-900 dark:text-slate-100"><span>Total</span><span className="tabular-nums">{formatINR(total)}</span></div>
+                <div className="flex justify-between text-slate-500 dark:text-slate-400"><span>Paid now</span><span className="tabular-nums">{formatINR(paid)}</span></div>
+                {khata > 0 && <div className="flex justify-between text-amber-700 dark:text-amber-300 font-medium"><span>To Ledger</span><span className="tabular-nums">{formatINR(khata)}</span></div>}
               </div>
 
               {(payMode === 'upi' || (payMode === 'split' && Number(splitPaid) > 0)) && gatewayMode?.is_enabled && gatewayMode?.provider !== 'manual_upi' && (
@@ -771,25 +771,25 @@ export default function Orders() {
                 className="w-56 h-56 object-contain rounded-xl"
               />
             ) : (
-              <div className="w-56 h-56 flex items-center justify-center bg-slate-50 rounded-xl">
+              <div className="w-56 h-56 flex items-center justify-center bg-slate-50 dark:bg-slate-800 rounded-xl">
                 <Spinner label="Loading QR…" />
               </div>
             )}
           </div>
 
           <div>
-            <p className="text-2xl font-bold text-slate-900">{formatINR(qrModal.amount)}</p>
-            <p className="text-xs text-slate-500 font-medium">{store?.shop_name}</p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(qrModal.amount)}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">{store?.shop_name}</p>
             <p className="text-[11px] text-slate-400 font-mono mt-0.5">Order ID: {qrModal.gatewayOrderId}</p>
           </div>
 
           {qrModal.status === 'success' ? (
-            <div className="w-full rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-emerald-800 text-xs flex items-center justify-center gap-2 font-medium">
-              <CheckCircle2 size={16} className="text-emerald-600" />
+            <div className="w-full rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 p-3 text-emerald-800 dark:text-emerald-200 text-xs flex items-center justify-center gap-2 font-medium">
+              <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />
               Payment Confirmed! UTR: {qrModal.utr}
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-xs text-amber-700 bg-amber-50 px-3 py-1.5 rounded-full font-medium animate-pulse">
+            <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-3 py-1.5 rounded-full font-medium animate-pulse">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
               Waiting for customer payment…
             </div>
@@ -798,7 +798,7 @@ export default function Orders() {
           {qrModal.paymentUrl && (
             <a
               href={qrModal.paymentUrl}
-              className="w-full text-xs font-medium text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 py-2.5 rounded-lg border border-emerald-200 flex items-center justify-center gap-1.5 transition-colors"
+              className="w-full text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 py-2.5 rounded-lg border border-emerald-200 dark:border-emerald-800 flex items-center justify-center gap-1.5 transition-colors"
             >
               <ExternalLink size={14} /> Open in PhonePe / GPay / Paytm
             </a>
@@ -818,7 +818,7 @@ export default function Orders() {
             {qrModal.mode === 'test' && (
               <Button
                 variant="ghost"
-                className="w-full text-xs text-amber-700 border border-amber-200 hover:bg-amber-50"
+                className="w-full text-xs text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40"
                 onClick={() => checkManualPaymentStatus(true)}
                 disabled={checkingTxStatus}
               >
