@@ -312,7 +312,7 @@ export function MetricTile({ label, value, sub, tone = 'slate', icon, accentHex,
   return (
     <div
       className={cn(
-        'relative bg-white dark:bg-[#161920] border border-slate-200 dark:border-[#262b36] px-4 py-3 flex flex-col gap-0.5 min-w-0 transition-colors duration-150 hover:border-slate-300 dark:hover:border-[#333a48]',
+        'relative bg-white dark:bg-[#161920] border border-slate-200 dark:border-[#262b36] px-4 py-3 flex flex-col gap-0.5 min-w-0 hover-lift',
         className
       )}
     >

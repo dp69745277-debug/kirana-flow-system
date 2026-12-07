@@ -281,10 +281,19 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
                         )}
                       >
                         {isActive && (
-                          <span
-                            className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full"
-                            style={{ backgroundColor: storePersonality.hex }}
-                          />
+                          <>
+                            <motion.span
+                              layoutId="ownerSidebarActiveBar"
+                              transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                              className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full"
+                              style={{ backgroundColor: storePersonality.hex }}
+                            />
+                            <motion.span
+                              layoutId="ownerSidebarActiveBg"
+                              transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                              className="absolute inset-0 rounded-md -z-10 bg-slate-100/80 dark:bg-slate-800/40"
+                            />
+                          </>
                         )}
                         <span className="shrink-0 [&>svg]:w-4 [&>svg]:h-4">{n.icon}</span>
                         <span className="truncate">{t(n.dictKey)}</span>

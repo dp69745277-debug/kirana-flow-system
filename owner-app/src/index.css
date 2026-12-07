@@ -124,6 +124,20 @@
   animation: contentEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Drawer slide-in (mobile nav drawer) */
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Staggered card / item entrance */
 @keyframes itemEntrance {
   from {
@@ -146,6 +160,28 @@
 .stagger-4 { animation-delay: 120ms; }
 .stagger-5 { animation-delay: 150ms; }
 .stagger-6 { animation-delay: 180ms; }
+
+/* Modern card hover lift (21st.dev style micro-interaction) */
+.hover-lift {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 150ms ease;
+  will-change: transform;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
+}
+
+.dark .hover-lift:hover {
+  box-shadow: 0 4px 16px -2px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-lift:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
 
 /* ==========================================================================
    Dark Mode Styling (Preserving Exact Layout & Proportions)
