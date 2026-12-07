@@ -111,8 +111,9 @@ async function dispatchWhatsAppCloudOtp(options: {
   accessToken: string;
   phone10: string;
   otp: string;
+  brandName: string;
 }): Promise<{ ok: boolean; error?: string }> {
-  const { endpointUrl, accessToken, phone10, otp } = options;
+  const { endpointUrl, accessToken, phone10, otp, brandName } = options;
   if (!endpointUrl || !accessToken) {
     return {
       ok: false,
@@ -120,31 +121,43 @@ async function dispatchWhatsAppCloudOtp(options: {
     };
   }
 
-  const templateName = Deno.env.get("WHATSAPP_OTP_TEMPLATE") || "auth_otp_verification";
+  const whatsappOtpTemplate = (Deno.env.get("WHATSAPP_OTP_TEMPLATE") ?? "").trim();
+  const normalizedTemplate = whatsappOtpTemplate.toLowerCase();
+  const useDirectText =
+    !whatsappOtpTemplate || normalizedTemplate === "text" || normalizedTemplate === "none";
   const langCode = Deno.env.get("WHATSAPP_OTP_LANG") || "en_US";
 
-  const payload = {
-    messaging_product: "whatsapp",
-    recipient_type: "individual",
-    to: `91${phone10}`,
-    type: "template",
-    template: {
-      name: templateName,
-      language: { code: langCode },
-      components: [
-        {
-          type: "body",
-          parameters: [{ type: "text", text: otp }],
+  const payload = useDirectText
+    ? {
+        messaging_product: "whatsapp",
+        to: `91${phone10}`,
+        type: "text",
+        text: {
+          body: `Your ${brandName} OTP is ${otp}. Valid for 5 minutes.`,
         },
-        {
-          type: "button",
-          sub_type: "url",
-          index: "0",
-          parameters: [{ type: "text", text: otp }],
+      }
+    : {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: `91${phone10}`,
+        type: "template",
+        template: {
+          name: whatsappOtpTemplate,
+          language: { code: langCode },
+          components: [
+            {
+              type: "body",
+              parameters: [{ type: "text", text: otp }],
+            },
+            {
+              type: "button",
+              sub_type: "url",
+              index: "0",
+              parameters: [{ type: "text", text: otp }],
+            },
+          ],
         },
-      ],
-    },
-  };
+      };
 
   const res = await fetch(endpointUrl, {
     method: "POST",
@@ -161,7 +174,9 @@ async function dispatchWhatsAppCloudOtp(options: {
     console.error("WhatsApp Cloud API error:", res.status, errText.slice(0, 240));
     return {
       ok: false,
-      error: "WhatsApp Cloud API failed to deliver OTP. Check Meta endpoint URL, token, and approved template.",
+      error: useDirectText
+        ? "WhatsApp Cloud API failed to deliver OTP. Check Meta endpoint URL, Access Token, and recipient number."
+        : "WhatsApp Cloud API failed to deliver OTP. Check Meta endpoint URL, token, and approved template.",
     };
   }
 
@@ -379,6 +394,7 @@ Deno.serve(async (req: Request) => {
       accessToken: waToken,
       phone10: deliveryPhone,
       otp,
+      brandName,
     });
 
     if (!waResult.ok) {
