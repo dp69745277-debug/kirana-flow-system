@@ -39,22 +39,22 @@ export function SuspendedScreen({ reason }: SuspendedScreenProps) {
   const wholesalerPhone = store?.phone || '';
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-      <Card className="max-w-md w-full p-6 sm:p-8 text-center shadow-lg border-slate-200">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4">
+      <Card className="max-w-md w-full p-6 sm:p-8 text-center shadow-lg border-slate-200 dark:border-slate-800">
         <div className={`mx-auto w-16 h-16 rounded-3xl ${current.iconColor} flex items-center justify-center mb-4`}>
           <Icon size={32} />
         </div>
 
-        <h1 className="text-xl font-bold text-slate-900">{current.title}</h1>
-        <p className="mt-2 text-sm text-slate-600 leading-relaxed">{current.desc}</p>
+        <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">{current.title}</h1>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{current.desc}</p>
 
         {/* Store & Wholesaler Contact */}
         {store && (
-          <div className="mt-6 p-4 rounded-xl bg-slate-50 border border-slate-200 text-left">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Wholesaler Details</p>
-            <p className="font-bold text-slate-900 mt-1">{store.shop_name}</p>
-            <p className="text-xs text-slate-500">{store.owner_name} • +91 {store.phone}</p>
-            {store.address && <p className="text-xs text-slate-500 mt-0.5">{store.address}</p>}
+          <div className="mt-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-left">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Wholesaler Details</p>
+            <p className="font-bold text-slate-900 dark:text-slate-100 mt-1">{store.shop_name}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{store.owner_name} • +91 {store.phone}</p>
+            {store.address && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{store.address}</p>}
 
             {wholesalerPhone && (
               <div className="mt-3 flex gap-2">

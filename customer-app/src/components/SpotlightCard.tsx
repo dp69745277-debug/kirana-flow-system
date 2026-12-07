@@ -96,7 +96,7 @@ const falloff = (color: string, softness: number) => {
 };
 
 const AUTO_CARD =
-  'relative isolate overflow-hidden rounded-lg border border-slate-200 bg-white transition-colors duration-150 hover:border-slate-300';
+  'relative isolate overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 transition-colors duration-150 hover:border-slate-300 dark:hover:border-slate-700';
 
 const THEMED_CARD =
   'relative isolate overflow-hidden rounded-2xl [background-color:var(--spotlight-card-surface)] [box-shadow:var(--spotlight-card-shadow)]';

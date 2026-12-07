@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Settings2, ArrowDownToLine, ArrowUpFromLine, Package, Pencil, Trash2 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
 import {
   Button, Input, Select, Label, Card, MetricTile, MetricStrip, StatusPill, Panel, DataTable, Tr, Td, Modal, ConfirmDialog, EmptyState, Spinner, useToast, cn,
@@ -19,6 +20,7 @@ const emptyForm = {
 
 export default function Inventory() {
   const { store, user, isOwner, hasFeature } = useApp();
+  const { t } = useLanguage();
   const { show, node: toastNode } = useToast();
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -248,7 +250,7 @@ export default function Inventory() {
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
           >
-            Stock Items
+            {t('inv.stockItems')}
           </button>
           <button
             type="button"
@@ -260,7 +262,7 @@ export default function Inventory() {
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
           >
-            Dead Stock
+            {t('inv.deadStock')}
           </button>
         </div>
       </div>
@@ -270,11 +272,11 @@ export default function Inventory() {
       ) : (
         <>
           <MetricStrip>
-        <MetricTile label="Total Items" value={String(items.length)} icon={<Package size={14} />} tone="teal" />
-        <MetricTile label="Low Stock" value={String(items.filter((i) => i.current_stock <= i.low_stock_threshold).length)} icon={<ArrowUpFromLine size={14} />} tone="amber" />
-        <MetricTile label="Out of Stock" value={String(items.filter((i) => i.current_stock === 0).length)} icon={<ArrowDownToLine size={14} />} tone="red" />
+        <MetricTile label={t('inv.totalItems')} value={String(items.length)} icon={<Package size={14} />} tone="teal" />
+        <MetricTile label={t('inv.lowStock')} value={String(items.filter((i) => i.current_stock <= i.low_stock_threshold).length)} icon={<ArrowUpFromLine size={14} />} tone="amber" />
+        <MetricTile label={t('inv.outOfStock')} value={String(items.filter((i) => i.current_stock === 0).length)} icon={<ArrowDownToLine size={14} />} tone="red" />
         <MetricTile
-          label="Inventory Value"
+          label={t('inv.inventoryValue')}
           value={formatINR(items.reduce((s, i) => s + i.current_stock * (i.avg_base_price || 0), 0))}
           icon={<Settings2 size={14} />}
           tone="green"
@@ -284,29 +286,29 @@ export default function Inventory() {
       <div className="flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <Input placeholder="Search items, brands…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+          <Input placeholder={t('inv.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
         </div>
         <Select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="w-auto min-w-[140px]">
-          <option value="">All Categories</option>
+          <option value="">{t('inv.allCategories')}</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
         <Button variant="secondary" onClick={() => setCatModal(true)}><Settings2 size={16} /></Button>
-        <Button onClick={openAdd}><Plus size={16} /> Add Item</Button>
+        <Button onClick={openAdd}><Plus size={16} /> {t('inv.addItem')}</Button>
       </div>
 
       <div className="flex gap-2">
         <button onClick={() => setLowOnly(!lowOnly)} className={cn('rounded-full px-3 py-1.5 text-xs font-medium border transition-colors', lowOnly ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>
-          Low Stock
+          {t('inv.lowStock')}
         </button>
         <button onClick={() => setOutOnly(!outOnly)} className={cn('rounded-full px-3 py-1.5 text-xs font-medium border transition-colors', outOnly ? 'bg-red-100 dark:bg-red-950/60 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>
-          Out of Stock
+          {t('inv.outOfStock')}
         </button>
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState icon={<Package size={32} />} title="No items found" message="Add your first inventory item or adjust filters." />
       ) : (
-        <Panel title="Inventory Register" subtitle={`${filtered.length} item${filtered.length === 1 ? '' : 's'}`} bodyClassName="p-0">
+        <Panel title={t('inv.register')} subtitle={`${filtered.length}`} bodyClassName="p-0">
           <DataTable head={['Item', 'Category', 'Stock', wholesale ? 'Wholesale' : 'Stock Value', 'Retail', 'Status', 'Actions']}>
             {filtered.map((i) => {
               const low = i.current_stock <= i.low_stock_threshold;
@@ -332,8 +334,8 @@ export default function Inventory() {
                   </Td>
                   <Td>
                     <div className="flex items-center gap-1">
-                      <Button variant="secondary" className="!py-1.5 text-xs" onClick={() => { setStockInModal(i); setTxRate(String(i.latest_price || '')); }}><ArrowDownToLine size={13} /> In</Button>
-                      <Button variant="secondary" className="!py-1.5 text-xs" onClick={() => setStockOutModal(i)}><ArrowUpFromLine size={13} /> Out</Button>
+                      <Button variant="secondary" className="!py-1.5 text-xs" onClick={() => { setStockInModal(i); setTxRate(String(i.latest_price || '')); }}><ArrowDownToLine size={13} /> {t('inv.in')}</Button>
+                      <Button variant="secondary" className="!py-1.5 text-xs" onClick={() => setStockOutModal(i)}><ArrowUpFromLine size={13} /> {t('inv.out')}</Button>
                       {isOwner && (
                         <>
                           <Button variant="ghost" className="!px-2 !py-1.5" onClick={() => openEdit(i)}><Pencil size={13} /></Button>

@@ -75,11 +75,14 @@ const DICT: Dict = {
 };
 
 export function t(key: string, lang: Lang): string {
-  if (lang === 'mr' && DICTIONARY.mr[`nav.${key}`]) {
-    return DICTIONARY.mr[`nav.${key}`];
+  if (DICTIONARY[lang]?.[key]) {
+    return DICTIONARY[lang][key];
+  }
+  if (DICTIONARY[lang]?.[`nav.${key}`]) {
+    return DICTIONARY[lang][`nav.${key}`];
   }
   const entry = DICT[key];
-  if (!entry) return DICTIONARY[lang]?.[key] ?? key;
+  if (!entry) return DICTIONARY.en[key] ?? key;
   const idx = lang === 'en' ? 0 : lang === 'hinglish' ? 1 : 2;
   return entry[idx] ?? entry[0];
 }

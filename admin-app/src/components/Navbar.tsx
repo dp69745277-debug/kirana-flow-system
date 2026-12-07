@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { useBrand } from '@/context/BrandContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { cn } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
@@ -31,49 +32,50 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, onOpenSearch }) => {
   const { admin, signOut } = useAdminAuth();
   const { brand, realtimeStatus } = useBrand();
+  const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
   const navItems: Array<{ id: NavTab; label: string; hint: string; icon: React.ReactNode }> = [
     {
       id: 'dashboard',
-      label: 'Overview',
-      hint: 'KPIs & Live Sync',
+      label: t('nav.dashboard'),
+      hint: t('nav.dashboardHint'),
       icon: <LayoutDashboard className="w-4 h-4" />,
     },
     {
       id: 'stores',
-      label: 'Stores',
-      hint: 'Trials, Modules & Overrides',
+      label: t('nav.stores'),
+      hint: t('nav.storesHint'),
       icon: <Store className="w-4 h-4" />,
     },
     {
       id: 'pricing',
-      label: 'Pricing Plans',
-      hint: 'By Store Type',
+      label: t('nav.pricing'),
+      hint: t('nav.pricingHint'),
       icon: <Tag className="w-4 h-4" />,
     },
     {
       id: 'payments',
-      label: 'Payments',
-      hint: 'History & Gateway',
+      label: t('nav.payments'),
+      hint: t('nav.paymentsHint'),
       icon: <CreditCard className="w-4 h-4" />,
     },
     {
       id: 'partners',
-      label: 'Partners',
-      hint: 'Referrals & Payouts',
+      label: t('nav.partners'),
+      hint: t('nav.partnersHint'),
       icon: <Handshake className="w-4 h-4" />,
     },
     {
       id: 'broadcasts',
-      label: 'Broadcasts',
-      hint: 'Announcements & Alerts',
+      label: t('nav.broadcasts'),
+      hint: t('nav.broadcastsHint'),
       icon: <Megaphone className="w-4 h-4" />,
     },
     {
       id: 'settings',
-      label: 'System & Brand',
-      hint: 'Branding, Maintenance & Admins',
+      label: t('nav.settings'),
+      hint: t('nav.settingsHint'),
       icon: <Settings className="w-4 h-4" />,
     },
   ];
@@ -87,10 +89,10 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, onOpenSe
       : 'bg-amber-500';
   const syncLabel =
     realtimeStatus === 'connected'
-      ? 'Live Sync'
+      ? t('nav.liveSync')
       : realtimeStatus === 'offline'
-      ? 'Offline'
-      : 'Syncing...';
+      ? t('nav.offline')
+      : t('nav.syncing');
 
   return (
     <>
@@ -117,7 +119,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, onOpenSe
                 </span>
               </div>
               <span className="inline-block mt-0.5 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border border-emerald-300/40 dark:border-emerald-700/50">
-                Super Admin
+                {t('nav.superAdmin')}
               </span>
             </div>
           </div>

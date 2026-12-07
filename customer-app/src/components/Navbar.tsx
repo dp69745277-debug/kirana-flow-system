@@ -49,12 +49,12 @@ export function Navbar({
               <h1 className="text-xs sm:text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">
                 {store?.shop_name || brand.app_name}
               </h1>
-              <span className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200 rounded-md">
+              <span className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-bold bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 rounded-md">
                 {brand.app_name}
               </span>
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-500 truncate font-medium">
-              {customer?.shop_name} • <span className="text-slate-400">{customer?.name}</span>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate font-medium">
+              {customer?.shop_name} • <span className="text-slate-400 dark:text-slate-500">{customer?.name}</span>
             </p>
           </div>
         </button>
@@ -69,7 +69,7 @@ export function Navbar({
               className="min-h-[40px] px-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold inline-flex items-center gap-1 tabular-nums"
             >
               <QrCode size={15} />
-              <span className="hidden sm:inline">Card</span>
+              <span className="hidden sm:inline">{t('nav.card')}</span>
             </button>
           )}
 
@@ -78,8 +78,8 @@ export function Navbar({
             className={cn(
               'min-h-[40px] flex items-center gap-1 px-2 sm:px-3 py-1 rounded-xl text-[11px] sm:text-xs font-semibold border transition-all cursor-pointer shrink-0',
               balance > 0
-                ? 'bg-amber-50 text-amber-900 border-amber-300'
-                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800'
+                : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
             )}
             title="View Ledger Statement & Pay"
           >
@@ -108,8 +108,8 @@ export function Navbar({
             className={cn(
               'relative p-2 rounded-xl border transition-colors cursor-pointer hidden md:flex items-center justify-center',
               activeTab === 'cart'
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
             title="Shopping Cart"
           >

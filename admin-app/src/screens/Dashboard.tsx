@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useBrand } from '@/context/BrandContext';
+import { useLanguage } from '@/context/LanguageContext';
 import type { Store as StoreModel, SaasPayment, PartnerPayout, PlatformSettings, PricingPlan, PricingPlanStoreType } from '@/lib/types';
 import { Card, Badge, Button, useToast } from '@/components/ui';
 import {
@@ -43,6 +44,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
 }) => {
   const { toast } = useToast();
   const { brand, realtimeStatus, lastSyncedAt } = useBrand();
+  const { t } = useLanguage();
   const [stores, setStores] = useState<StoreModel[]>([]);
   const [payments, setPayments] = useState<SaasPayment[]>([]);
   const [payouts, setPayouts] = useState<PartnerPayout[]>([]);
@@ -316,10 +318,10 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
 
   // Store Mix Donut Chart slices
   const storeMixSlices: StoreMixSlice[] = [
-    { key: 'retail', label: 'Retail', count: retailCount, color: '#10b981' },
-    { key: 'wholesale', label: 'Wholesale', count: wholesaleCount, color: '#3b82f6' },
-    { key: 'mix', label: 'Hybrid', count: hybridCount, color: '#8b5cf6' },
-    { key: 'mandi', label: 'Mandi', count: mandiCount, color: '#f59e0b' },
+    { key: 'retail', label: t('storeType.retail'), count: retailCount, color: '#10b981' },
+    { key: 'wholesale', label: t('storeType.wholesale'), count: wholesaleCount, color: '#3b82f6' },
+    { key: 'mix', label: t('storeType.hybrid'), count: hybridCount, color: '#8b5cf6' },
+    { key: 'mandi', label: t('storeType.mandi'), count: mandiCount, color: '#f59e0b' },
   ];
 
   const verifiedPaymentCount = payments.filter(
@@ -334,7 +336,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex flex-wrap items-center gap-2">
-            <span>Overview</span>
+            <span>{t('nav.dashboard')}</span>
             <span
               className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${
                 isRealtimeHealthy
@@ -372,7 +374,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
               onClick={onNavigateToPricing}
               icon={<Tag className="w-3.5 h-3.5" />}
             >
-              Pricing Plans
+              {t('nav.pricing')}
             </Button>
           )}
           <Button
@@ -382,7 +384,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
             loading={loading}
             icon={<RefreshCw className="w-3.5 h-3.5" />}
           >
-            Refresh
+            {t('dash.refresh')}
           </Button>
           <Button
             variant="primary"
@@ -390,7 +392,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
             onClick={() => onNavigateToStores()}
             icon={<Store className="w-3.5 h-3.5" />}
           >
-            Manage Stores
+            {t('dash.manageStores')}
           </Button>
         </div>
       </div>
@@ -398,12 +400,12 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
       {/* Top 4 Executive KPI Cards with Sparklines & tabular-nums */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <ExecutiveKpiCard
-          label="Total Stores"
+          label={t('dash.totalStores')}
           value={totalStores}
-          suffix="registered"
+          suffix={t('dash.registered')}
           sparkline={storeTotalSpark}
           sparkColor="#64748b"
-          trendLabel={`${trialStores.length} on trial`}
+          trendLabel={`${trialStores.length} trial`}
           trendTone="slate"
           icon={<Store className="w-4 h-4" />}
           onClick={() => onNavigateToStores()}
@@ -415,9 +417,9 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
         />
 
         <ExecutiveKpiCard
-          label="Active Paid Stores"
+          label={t('dash.activePaid')}
           value={activePaidStores.length}
-          suffix="paying"
+          suffix={t('dash.paying')}
           sparkline={paidSpark}
           sparkColor="#10b981"
           trendLabel={totalStores > 0 ? `${Math.round((activePaidStores.length / totalStores) * 100)}% conversion` : 'Active'}
@@ -432,7 +434,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
         />
 
         <ExecutiveKpiCard
-          label="Trials Expiring Soon"
+          label={t('dash.trialsExpiring')}
           value={expiringTrialsSoon.length}
           suffix="< 48h"
           sparkline={expiringSpark}
@@ -449,7 +451,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
         />
 
         <ExecutiveKpiCard
-          label="Monthly SaaS MRR"
+          label={t('dash.monthlyMrr')}
           value={mrr}
           prefix="₹"
           suffix="/mo"
@@ -495,7 +497,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Trials Expiring Soon ({expiringTrialsSoon.length})
+                    {t('dash.trialsExpiring')} ({expiringTrialsSoon.length})
                   </h2>
                 </div>
               </div>
@@ -504,7 +506,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
                 size="xs"
                 onClick={() => onNavigateToStores({ status: 'trial' })}
               >
-                View All
+                {t('dash.viewAll')}
               </Button>
             </div>
 

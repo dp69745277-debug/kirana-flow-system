@@ -1,5 +1,6 @@
 import React, { useId, useMemo, useState } from 'react';
 import { formatCurrency } from '@/lib/format';
+import { useLanguage } from '@/context/LanguageContext';
 import { CountUp, cn } from '@/components/ui';
 
 /* ============================================================================
@@ -164,6 +165,7 @@ export const RevenuePayoutBarChart: React.FC<{
   period: 'weekly' | 'monthly';
   onPeriodChange: (next: 'weekly' | 'monthly') => void;
 }> = ({ buckets, period, onPeriodChange }) => {
+  const { t } = useLanguage();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const chartW = 560;
@@ -198,7 +200,7 @@ export const RevenuePayoutBarChart: React.FC<{
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-              SaaS Revenue &amp; Partner Payouts
+              {t('dash.revenueChart')}
             </h2>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs tabular-nums">
@@ -358,6 +360,7 @@ export const StoreMixDonutChart: React.FC<{
   slices: StoreMixSlice[];
   onSelectType?: (key: string) => void;
 }> = ({ slices, onSelectType }) => {
+  const { t } = useLanguage();
   const [hoverKey, setHoverKey] = useState<string | null>(null);
   const total = slices.reduce((s, x) => s + x.count, 0);
 
@@ -383,9 +386,9 @@ export const StoreMixDonutChart: React.FC<{
     <div className="rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318] p-5 flex flex-col justify-between h-full">
       <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06]">
         <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-          Store Mix
+          {t('dash.storeMix')}
         </h2>
-        <span className="text-[11px] font-semibold text-slate-400 tabular-nums">{total} total</span>
+        <span className="text-[11px] font-semibold text-slate-400 tabular-nums">{total}</span>
       </div>
 
       <div className="my-4 flex flex-col items-center justify-center">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { UserPlus, History } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
 import {
   Button, Input, Select, Label, Card, Badge, Modal, ConfirmDialog, EmptyState, Spinner, useToast, cn,
@@ -19,6 +20,7 @@ const PERM_DEFS: Array<{ key: keyof StaffPermissions; label: string }> = [
 
 export default function Staff() {
   const { store, user } = useApp();
+  const { t } = useLanguage();
   const { show, node: toastNode } = useToast();
   const [staff, setStaff] = useState<StoreUser[]>([]);
   const [agencies, setAgencies] = useState<Agency[]>([]);
@@ -145,7 +147,7 @@ export default function Staff() {
     <div className="space-y-4">
       {toastNode}
       <div className="flex justify-end">
-        <Button onClick={() => setAddModal(true)}><UserPlus size={16} /> Add Staff</Button>
+        <Button onClick={() => setAddModal(true)}><UserPlus size={16} /> {t('staff.addStaff')}</Button>
       </div>
 
       {staffOnly.length === 0 ? (
@@ -159,7 +161,7 @@ export default function Staff() {
                   <p className="font-medium text-slate-900 dark:text-slate-100 truncate">{s.name}</p>
                   <p className="text-xs text-slate-400">+91 {s.phone}</p>
                 </div>
-                <Badge tone={s.is_active ? 'blue' : 'red'}>{s.is_active ? 'Active' : 'Disabled'}</Badge>
+                <Badge tone={s.is_active ? 'blue' : 'red'}>{s.is_active ? t('staff.active') : t('staff.disabled')}</Badge>
               </div>
               <div className="mt-2 flex flex-wrap gap-1">
                 {Object.entries(s.permissions ?? {}).filter(([, v]) => v).map(([k]) => (
@@ -169,12 +171,12 @@ export default function Staff() {
                 ))}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <Button variant="secondary" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={() => openPerms(s)}>Permissions</Button>
-                <Button variant="secondary" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={() => setHistoryOf(s)}><History size={13} /> Activity</Button>
+                <Button variant="secondary" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={() => openPerms(s)}>{t('staff.permissions')}</Button>
+                <Button variant="secondary" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={() => setHistoryOf(s)}><History size={13} /> {t('staff.activity')}</Button>
                 <Button variant="secondary" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={async () => { await supabase.from('store_users').update({ is_active: !s.is_active }).eq('id', s.id); void load(); }}>
-                  {s.is_active ? 'Disable' : 'Enable'}
+                  {s.is_active ? t('staff.disable') : t('staff.enable')}
                 </Button>
-                <Button variant="danger" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={() => setRemoveStaff(s)}>Remove</Button>
+                <Button variant="danger" className="!min-h-[34px] !py-1.5 !px-2.5 text-xs" onClick={() => setRemoveStaff(s)}>{t('staff.remove')}</Button>
               </div>
             </Card>
           ))}

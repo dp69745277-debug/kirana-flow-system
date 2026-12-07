@@ -185,13 +185,13 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
           <div className="min-w-0">
             <span className="inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-white/15 text-emerald-100 border border-white/20 mb-1.5">
               {store?.store_type?.toLowerCase() === 'mandi'
-                ? 'Connected Distributor'
+                ? t('connectedDistributor', lang)
                 : store?.store_type?.toLowerCase() === 'retail'
-                ? 'Connected Store'
-                : 'Connected Wholesaler'}
+                ? t('connectedStore', lang)
+                : t('connectedWholesaler', lang)}
             </span>
             <h2 className="text-lg sm:text-xl font-bold truncate">{store?.shop_name}</h2>
-            <p className="text-xs text-emerald-100/90 line-clamp-1">{store?.address || 'Store Catalog'}</p>
+            <p className="text-xs text-emerald-100/90 line-clamp-1">{store?.address || t('storeCatalog', lang)}</p>
 
             {/* Quick Contact Buttons */}
             <div className="mt-2.5 flex items-center gap-2">
@@ -202,7 +202,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold backdrop-blur-xs transition-colors"
                   >
                     <Phone size={12} />
-                    <span>Call</span>
+                    <span>{t('callWholesaler', lang)}</span>
                   </a>
                   <a
                     href={waLink(store.phone, `Namaste ${store.shop_name}, I am ${customer?.shop_name}.`)}
@@ -211,7 +211,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-500/40 hover:bg-teal-500/60 text-xs font-semibold backdrop-blur-xs transition-colors"
                   >
                     <MessageCircle size={12} />
-                    <span>WhatsApp</span>
+                    <span>{t('whatsappWholesaler', lang)}</span>
                   </a>
                 </>
               )}
@@ -225,15 +225,15 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
           >
             <div className="flex items-center justify-between gap-3 text-xs text-emerald-100">
               <span className="font-medium">{customer?.shop_name}</span>
-              <span className="text-[10px] uppercase font-bold text-emerald-300">Ledger Balance</span>
+              <span className="text-[10px] uppercase font-bold text-emerald-300">{t('ledgerBalanceLabel', lang)}</span>
             </div>
             <p className="text-xl font-extrabold text-white mt-0.5 tabular-nums">{formatINR(khataBalance)}</p>
 
             {creditLimit > 0 && (
               <div className="mt-2 text-[11px]">
                 <div className="flex justify-between text-emerald-200/80 mb-1">
-                  <span>Credit Limit: {formatINR(creditLimit)}</span>
-                  <span>{creditPercent}% used</span>
+                  <span>{t('creditLimit', lang)}: {formatINR(creditLimit)}</span>
+                  <span>{creditPercent}% {t('usedLabel', lang)}</span>
                 </div>
                 <div className="w-full bg-white/20 h-1.5 rounded-full overflow-hidden">
                   <div
@@ -254,7 +254,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
       {activeOrder && (
         <div
           onClick={() => onOpenOrderTracker(activeOrder.id)}
-          className="bg-amber-50 border border-amber-300 p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-amber-100/70 transition-colors animate-fade-in"
+          className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-amber-100/70 dark:hover:bg-amber-950/60 transition-colors animate-fade-in"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0">
@@ -262,20 +262,20 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-amber-950 truncate">
+                <span className="text-xs font-bold text-amber-950 dark:text-amber-100 truncate">
                   Order #{activeOrder.order_number}
                 </span>
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-extrabold uppercase bg-amber-200 text-amber-900">
+                <span className="px-1.5 py-0.2 rounded text-[10px] font-extrabold uppercase bg-amber-200 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200">
                   {activeOrder.status.replace(/_/g, ' ')}
                 </span>
               </div>
-              <p className="text-[11px] text-amber-800">
+              <p className="text-[11px] text-amber-800 dark:text-amber-300">
                 {t('trackLive', lang)} • Total: {formatINR(activeOrder.final_total)}
               </p>
             </div>
           </div>
-          <div className="flex items-center text-amber-900 font-bold text-xs shrink-0">
-            <span>Track</span>
+          <div className="flex items-center text-amber-900 dark:text-amber-200 font-bold text-xs shrink-0">
+            <span>{t('track', lang)}</span>
             <ChevronRight size={16} />
           </div>
         </div>
@@ -297,7 +297,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs text-slate-400 hover:text-slate-600"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
             >
               Clear
             </button>
@@ -316,7 +316,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
             'px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0',
             selectedCategory === 'all'
               ? 'bg-emerald-600 text-white shadow-xs'
-              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
           )}
         >
           {t('all', lang)} ({items.length})
@@ -330,25 +330,25 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
               'px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0',
               selectedCategory === cat.id
                 ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
           >
             {cat.name}
           </button>
         ))}
 
-        <div className="h-5 w-px bg-slate-300 mx-1 shrink-0" />
+        <div className="h-5 w-px bg-slate-300 dark:bg-slate-700 mx-1 shrink-0" />
 
         <button
           onClick={() => setInStockOnly(!inStockOnly)}
           className={cn(
             'px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 border flex items-center gap-1.5',
             inStockOnly
-              ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
           )}
         >
-          {inStockOnly && <Check size={12} className="text-emerald-700" />}
+          {inStockOnly && <Check size={12} className="text-emerald-700 dark:text-emerald-300" />}
           <span>{t('inStockOnly', lang)}</span>
         </button>
       </div>
@@ -382,22 +382,22 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
                     {qty === 0 ? (
                       <button
                         onClick={() => addToCart(item, 1)}
-                        className="w-full py-1 text-xs font-bold bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50 rounded-lg cursor-pointer transition-colors"
+                        className="w-full py-1 text-xs font-bold bg-white dark:bg-slate-900 border border-emerald-600 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-lg cursor-pointer transition-colors"
                       >
-                        + Add
+                        + {t('add', lang)}
                       </button>
                     ) : (
-                      <div className="flex items-center justify-between bg-white border border-emerald-600 rounded-lg px-1 py-0.5 text-xs font-bold text-emerald-800">
+                      <div className="flex items-center justify-between bg-white dark:bg-slate-900 border border-emerald-600 rounded-lg px-1 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                         <button
                           onClick={() => updateQty(item.id, qty - 1)}
-                          className="p-1 hover:bg-slate-100 rounded"
+                          className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                         >
                           <Minus size={12} />
                         </button>
                         <span>{qty}</span>
                         <button
                           onClick={() => updateQty(item.id, qty + 1)}
-                          className="p-1 hover:bg-slate-100 rounded"
+                          className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                         >
                           <Plus size={12} />
                         </button>
@@ -415,8 +415,8 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
       {filteredProducts.length === 0 ? (
         <EmptyState
           icon={<Search size={32} />}
-          title="No items found"
-          message="Try adjusting your search query or category filter."
+          title={t('noItemsFound', lang)}
+          message={t('noItemsFoundSub', lang)}
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -454,8 +454,8 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
                   <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug line-clamp-2">
                     {item.name}
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Pack: <strong className="text-slate-700">{item.unit_type}</strong> ({item.unit_value}{' '}
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {t('packLabel', lang)}: <strong className="text-slate-700 dark:text-slate-200">{item.unit_type}</strong> ({item.unit_value}{' '}
                     {item.metric})
                   </p>
 
@@ -474,13 +474,13 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
                 </div>
 
                 {/* Bottom: Fast B2B Quantity Stepper with +5, +10 quick add */}
-                <div className="mt-4 pt-3 border-t border-slate-100">
+                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
                   {isOutOfStock ? (
                     <button
                       disabled
-                      className="w-full py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed text-center"
+                      className="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold cursor-not-allowed text-center"
                     >
-                      Out of Stock
+                      {t('outOfStock', lang)}
                     </button>
                   ) : qty === 0 ? (
                     <button
@@ -492,10 +492,10 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
                     </button>
                   ) : (
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between bg-emerald-50 border border-emerald-300 rounded-xl p-1">
+                      <div className="flex items-center justify-between bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-xl p-1">
                         <button
                           onClick={() => updateQty(item.id, qty - 1)}
-                          className="w-8 h-8 rounded-lg bg-white border border-emerald-200 text-emerald-800 flex items-center justify-center hover:bg-emerald-100 cursor-pointer transition-colors shadow-xs"
+                          className="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 flex items-center justify-center hover:bg-emerald-100 dark:hover:bg-emerald-950/70 cursor-pointer transition-colors shadow-xs"
                         >
                           <Minus size={15} />
                         </button>
@@ -508,9 +508,9 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
                               const val = parseInt(e.target.value, 10);
                               if (!isNaN(val)) updateQty(item.id, Math.max(0, val));
                             }}
-                            className="w-12 text-center bg-transparent text-sm font-extrabold text-emerald-950 focus:outline-none"
+                            className="w-12 text-center bg-transparent text-sm font-extrabold text-emerald-950 dark:text-emerald-100 focus:outline-none"
                           />
-                          <span className="text-[11px] font-semibold text-emerald-700">units</span>
+                          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{t('unitsLabel', lang)}</span>
                         </div>
                         <button
                           onClick={() => updateQty(item.id, qty + 1)}

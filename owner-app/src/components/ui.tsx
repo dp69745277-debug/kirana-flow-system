@@ -229,9 +229,10 @@ function parseStatCountProps(val: string | number): {
     };
   }
   const str = String(val).trim();
+  const hasRupee = str.startsWith('₹');
   let prefix = '';
   let rest = str;
-  if (str.startsWith('₹')) {
+  if (hasRupee) {
     prefix = '₹';
     rest = str.slice(1);
   } else if (str.startsWith('+')) {
@@ -242,14 +243,16 @@ function parseStatCountProps(val: string | number): {
     rest = str.slice(1);
   }
   const cleaned = rest.replace(/[,\s]/g, '');
-  const parsed = parseFloat(cleaned);
-  if (Number.isNaN(parsed)) return null;
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  if (!hasRupee && cleaned.replace('.', '').length > 8) return null;
+  const parsed = Number(cleaned);
+  if (!Number.isFinite(parsed)) return null;
   const parts = cleaned.split('.');
   const decimals = parts.length > 1 ? Math.min(parts[1].length, 2) : 0;
   return { to: parsed, prefix, decimals };
 }
 
-export function StatCard({ label, value, sub, tone = 'slate', icon, className }: { label: string; value: string | number; sub?: string; tone?: BadgeTone; icon?: ReactNode; className?: string }) {
+export function StatCard({ label, value, sub, tone = 'slate', icon, raw, className }: { label: string; value: string | number; sub?: string; tone?: BadgeTone; icon?: ReactNode; raw?: boolean; className?: string }) {
   const tones: Record<BadgeTone, string> = {
     green: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-800/50',
     amber: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-800/50',
@@ -258,7 +261,7 @@ export function StatCard({ label, value, sub, tone = 'slate', icon, className }:
     slate: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/50 dark:border-slate-700/50',
     teal: 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-400 border border-teal-200/50 dark:border-teal-800/50',
   };
-  const parsed = parseStatCountProps(value);
+  const parsed = raw ? null : parseStatCountProps(value);
   return (
     <div
       className={cn(
@@ -299,7 +302,7 @@ export function StatCard({ label, value, sub, tone = 'slate', icon, className }:
    Flagship fintech/ERP primitives — sharp 1px metric tiles + spreadsheet tables
    ========================================================================== */
 
-export function MetricTile({ label, value, sub, tone = 'slate', icon, accentHex, className }: { label: string; value: string | number; sub?: string; tone?: BadgeTone; icon?: ReactNode; accentHex?: string; className?: string }) {
+export function MetricTile({ label, value, sub, tone = 'slate', icon, accentHex, raw, className }: { label: string; value: string | number; sub?: string; tone?: BadgeTone; icon?: ReactNode; accentHex?: string; raw?: boolean; className?: string }) {
   const tones: Record<BadgeTone, string> = {
     green: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50',
     amber: 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50',
@@ -308,7 +311,7 @@ export function MetricTile({ label, value, sub, tone = 'slate', icon, accentHex,
     slate: 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800',
     teal: 'text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/50',
   };
-  const parsed = parseStatCountProps(value);
+  const parsed = raw ? null : parseStatCountProps(value);
   return (
     <div
       className={cn(

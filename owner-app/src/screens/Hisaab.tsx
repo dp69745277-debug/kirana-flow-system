@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, Calculator } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
 import { Button, Input, Label, Card, MetricTile, MetricStrip, StatusPill, Panel, DataTable, Tr, Td, Spinner, useToast, EmptyState, ClickSpark } from '@/components/ui';
 import { formatINR, todayISO } from '@/lib/format';
@@ -8,6 +9,7 @@ import type { DailyHisaab, KhataTransaction, StoreUser } from '@/lib/types';
 
 export default function Hisaab() {
   const { store, user } = useApp();
+  const { t } = useLanguage();
   const { show, node: toastNode } = useToast();
   const [date, setDate] = useState(todayISO());
   const [rows, setRows] = useState<DailyHisaab[]>([]);
@@ -87,10 +89,10 @@ export default function Hisaab() {
     <div className="space-y-4">
       {toastNode}
       <MetricStrip>
-        <MetricTile label="Cash Sales Today" value={formatINR(cashN)} icon={<CalendarDays size={14} />} tone="green" />
-        <MetricTile label="UPI Sales Today" value={formatINR(upiN)} icon={<CalendarDays size={14} />} tone="blue" />
-        <MetricTile label="Credit Sales (Auto)" value={formatINR(autoCredit)} icon={<CalendarDays size={14} />} tone="amber" />
-        <MetricTile label="Net Cash in Drawer" value={formatINR(netDrawer)} icon={<Calculator size={14} />} tone="teal" />
+        <MetricTile label={t('hisaab.cashSalesToday')} value={formatINR(cashN)} icon={<CalendarDays size={14} />} tone="green" />
+        <MetricTile label={t('hisaab.upiSalesToday')} value={formatINR(upiN)} icon={<CalendarDays size={14} />} tone="blue" />
+        <MetricTile label={t('hisaab.creditSalesAuto')} value={formatINR(autoCredit)} icon={<CalendarDays size={14} />} tone="amber" />
+        <MetricTile label={t('hisaab.netCashDrawer')} value={formatINR(netDrawer)} icon={<Calculator size={14} />} tone="teal" />
       </MetricStrip>
 
       <Card className="p-4">
@@ -135,7 +137,7 @@ export default function Hisaab() {
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Drawer = Cash Sales {formatINR(cashN)} + Cash Ledger Collections {formatINR(cashCollections)} − Cash Expenses {formatINR(expensesN)}</p>
         </div>
         <ClickSpark className="mt-3 w-full sm:w-auto" disabled={busy} sparkColor={['#10b981', '#34d399']}>
-          <Button className="w-full sm:w-auto" onClick={() => save()} disabled={busy}>{busy ? 'Saving…' : existing ? 'Update Summary' : 'Save Summary'}</Button>
+          <Button className="w-full sm:w-auto" onClick={() => save()} disabled={busy}>{busy ? t('cta.saving') : t('hisaab.saveEntry')}</Button>
         </ClickSpark>
       </Card>
 

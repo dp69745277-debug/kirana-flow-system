@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, MessageCircle, FileText, Phone, Users, Search } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
 import {
   Button, Input, Select, Label, Card, Badge, Modal, EmptyState, Spinner, useToast, ConfirmDialog, cn,
@@ -14,6 +15,7 @@ import type { WholesaleCustomer, KhataTransaction, Order, StoreUser, StaffPermis
 
 export default function Customers() {
   const { store, user, isOwner, lang } = useApp();
+  const { t } = useLanguage();
   const { brand } = useBrand();
   const { show, node: toastNode } = useToast();
   const [customers, setCustomers] = useState<WholesaleCustomer[]>([]);
@@ -192,9 +194,9 @@ export default function Customers() {
       <div className="flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <Input placeholder="Search customers…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+          <Input placeholder={t('cust.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
         </div>
-        <Button onClick={() => setAddModal(true)}><Plus size={16} /> Add Customer</Button>
+        <Button onClick={() => setAddModal(true)}><Plus size={16} /> {t('cust.addCustomer')}</Button>
       </div>
 
       {filtered.length === 0 ? (
@@ -214,14 +216,14 @@ export default function Customers() {
                       <p className="text-xs text-slate-400 truncate">{c.name} · +91 {c.phone}</p>
                     </div>
                     <Badge tone={c.current_khata_balance > 0 ? aging.severity === 'danger' ? 'red' : aging.severity === 'warn' ? 'amber' : 'green' : 'green'}>
-                      {c.current_khata_balance > 0 ? aging.label : 'Clear'}
+                      {c.current_khata_balance > 0 ? aging.label : t('cust.clear')}
                     </Badge>
                   </div>
                   <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(c.current_khata_balance)}</p>
-                  <p className="text-xs text-slate-400">Ledger balance · limit {formatINR(c.credit_limit)}</p>
+                  <p className="text-xs text-slate-400">{t('cust.ledgerBalance')} · {t('cust.limit')} {formatINR(c.credit_limit)}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <Button variant="secondary" className="!py-2 text-xs flex-1" onClick={() => { setSelected(c); void load(); }}>
-                      Ledger
+                      {t('cust.ledger')}
                     </Button>
                     <a href={waLink(c.phone, buildReminder(c, lastOrder ? formatDateTime(lastOrder.created_at) : ''))} target="_blank" rel="noreferrer">
                       <Button variant="secondary" className="!py-2 text-xs text-emerald-700 dark:text-emerald-300"><MessageCircle size={14} /></Button>

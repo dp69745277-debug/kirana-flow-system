@@ -11,11 +11,13 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { usePartnerAuth } from '@/context/PartnerAuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { Badge, Button, Card, Input, Label, useToast } from '@/components/ui';
 
 export const WalletScreen: React.FC = () => {
   const { partner, payouts, metrics, dataLoading, refreshData, updatePartnerUpi } = usePartnerAuth();
+  const { t } = useLanguage();
   const { toast } = useToast();
 
   const [upiInput, setUpiInput] = useState(partner?.upi_id || '');
@@ -106,7 +108,7 @@ export const WalletScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Wallet &amp; Payouts
+            {t('wal.title')}
           </h1>
         </div>
 
@@ -117,7 +119,7 @@ export const WalletScreen: React.FC = () => {
           onClick={() => void refreshData()}
           icon={<RefreshCw className="w-3.5 h-3.5" />}
         >
-          Refresh
+          {t('cta.refresh')}
         </Button>
       </div>
 
@@ -125,7 +127,7 @@ export const WalletScreen: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-4 sm:p-5">
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Available to Withdraw
+            {t('wal.availableWithdraw')}
           </p>
           <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
             {formatCurrency(metrics.availableBalance)}
@@ -134,7 +136,7 @@ export const WalletScreen: React.FC = () => {
 
         <Card className="p-4 sm:p-5">
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Total Commission Earned
+            {t('dash.totalEarned')}
           </p>
           <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
             {formatCurrency(metrics.totalEarned)}
@@ -168,13 +170,13 @@ export const WalletScreen: React.FC = () => {
               <Wallet className="w-4 h-4 text-teal-700 dark:text-teal-400" />
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Payout UPI ID
+                  {t('wal.payoutUpiSettings')}
                 </h2>
               </div>
             </div>
 
             <div>
-              <Label required>Your UPI ID</Label>
+              <Label required>{t('wal.payoutUpiSettings')}</Label>
               <Input
                 type="text"
                 placeholder="e.g. ramesh98@okicici or 9876543210@ybl"
@@ -190,7 +192,7 @@ export const WalletScreen: React.FC = () => {
               loading={savingUpi}
               icon={<Save className="w-4 h-4" />}
             >
-              Save UPI ID
+              {t('cta.saveUpi')}
             </Button>
           </form>
         </Card>
@@ -201,7 +203,7 @@ export const WalletScreen: React.FC = () => {
               <IndianRupee className="w-4 h-4 text-emerald-600" />
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Request Payout Withdrawal
+                  {t('wal.requestWithdrawal')}
                 </h2>
                 <p className="text-[11px] text-slate-400">
                   Maximum withdrawable now: {formatCurrency(metrics.availableBalance)}
@@ -219,7 +221,7 @@ export const WalletScreen: React.FC = () => {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Withdrawal Amount (₹) <span className="text-rose-500">*</span>
+                  {t('wal.amountInr')} <span className="text-rose-500">*</span>
                 </label>
                 {metrics.availableBalance > 0 && (
                   <button

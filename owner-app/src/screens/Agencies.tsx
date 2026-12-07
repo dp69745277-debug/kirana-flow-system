@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Truck, ClipboardCheck } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
 import {
   Button, Input, Select, Label, Card, Badge, Modal, ConfirmDialog, EmptyState, Spinner, useToast, cn,
@@ -11,6 +12,7 @@ import type { Agency, AgencyPayment, PendingHisaab, StoreUser, StaffAgencyPermis
 
 export default function AgenciesScreen() {
   const { store, user, isOwner } = useApp();
+  const { t } = useLanguage();
   const { show, node: toastNode } = useToast();
   const [agencies, setAgencies] = useState<Agency[]>([]);
   const [payments, setPayments] = useState<AgencyPayment[]>([]);
@@ -150,11 +152,11 @@ export default function AgenciesScreen() {
       {toastNode}
       <div className="flex gap-2">
         <button onClick={() => setTab('agencies')} className={cn('flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-medium', tab === 'agencies' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>
-          <Truck size={15} className="inline mr-1.5 -mt-0.5" /> Agencies
+          <Truck size={15} className="inline mr-1.5 -mt-0.5" /> {t('ag.suppliersTab')}
         </button>
         {isOwner && (
           <button onClick={() => setTab('pending')} className={cn('flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-medium', tab === 'pending' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>
-            <ClipboardCheck size={15} className="inline mr-1.5 -mt-0.5" /> Pending Approvals
+            <ClipboardCheck size={15} className="inline mr-1.5 -mt-0.5" /> {t('ag.pendingTab')}
             {pendingQueue.length > 0 && <span className="ml-1.5 bg-amber-400 text-white rounded-full px-1.5 text-[11px]">{pendingQueue.length}</span>}
           </button>
         )}
@@ -165,7 +167,7 @@ export default function AgenciesScreen() {
           {isOwner && (
             <div className="flex justify-end">
               <Button onClick={() => { setEditing(null); setAgForm({ name: '', phone: '', balance: '' }); setAgencyModal(true); }}>
-                <Plus size={16} /> Add Agency
+                <Plus size={16} /> {t('ag.addSupplier')}
               </Button>
             </div>
           )}
@@ -184,12 +186,12 @@ export default function AgenciesScreen() {
                       <Badge tone={a.balance > 0 ? 'red' : 'green'}>{a.balance > 0 ? 'Payable' : 'Clear'}</Badge>
                     </div>
                     <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(a.balance)}</p>
-                    <p className="text-xs text-slate-400">Payable balance</p>
+                    <p className="text-xs text-slate-400">{t('ag.payableBalance')}</p>
                     <div className="mt-3 flex gap-1.5">
-                      <Button className="flex-1 !py-2 text-xs" onClick={() => setPayModal(a)}>Submit Payment</Button>
+                      <Button className="flex-1 !py-2 text-xs" onClick={() => setPayModal(a)}>{t('ag.submitPayment')}</Button>
                       {isOwner && (
                         <>
-                          <Button variant="secondary" className="!py-2 text-xs" onClick={() => { setEditing(a); setAgForm({ name: a.name, phone: a.phone ?? '', balance: String(a.balance) }); setAgencyModal(true); }}>Edit</Button>
+                          <Button variant="secondary" className="!py-2 text-xs" onClick={() => { setEditing(a); setAgForm({ name: a.name, phone: a.phone ?? '', balance: String(a.balance) }); setAgencyModal(true); }}>{t('cta.edit')}</Button>
                           <Button variant="danger" className="!py-2 !px-2.5 text-xs" onClick={() => setDeleteAgency(a)}>✕</Button>
                         </>
                       )}
@@ -236,7 +238,7 @@ export default function AgenciesScreen() {
                       </p>
                     </div>
                     <div className="flex gap-1.5">
-                      <Button className="!py-1.5 text-xs" onClick={() => { setReviewModal(p); setReviewNote(''); }}>Review</Button>
+                      <Button className="!py-1.5 text-xs" onClick={() => { setReviewModal(p); setReviewNote(''); }}>{t('cta.review')}</Button>
                     </div>
                   </li>
                 ))}

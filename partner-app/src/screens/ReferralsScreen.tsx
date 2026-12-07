@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Store, Search, RefreshCw } from 'lucide-react';
 import { usePartnerAuth } from '@/context/PartnerAuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { Badge, Button, Card, Input } from '@/components/ui';
 import type { ReferredStoreRow, StoreType } from '@/lib/types';
@@ -29,6 +30,7 @@ function getPlanBadge(row: ReferredStoreRow) {
 
 export const ReferralsScreen: React.FC = () => {
   const { referredStores, dataLoading, refreshData } = usePartnerAuth();
+  const { t } = useLanguage();
   const [filter, setFilter] = useState<FilterKind>('all');
   const [search, setSearch] = useState('');
 
@@ -71,7 +73,7 @@ export const ReferralsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Referrals
+            {t('ref.title')}
           </h1>
         </div>
 
@@ -82,7 +84,7 @@ export const ReferralsScreen: React.FC = () => {
           onClick={() => void refreshData()}
           icon={<RefreshCw className="w-3.5 h-3.5" />}
         >
-          Refresh
+          {t('cta.refresh')}
         </Button>
       </div>
 
@@ -91,10 +93,10 @@ export const ReferralsScreen: React.FC = () => {
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: 'all', label: `All (${counts.all})` },
-              { id: 'paid', label: `Paid Active (${counts.paid})` },
-              { id: 'trial', label: `Trial (${counts.trial})` },
-              { id: 'inactive', label: `Expired / Paused (${counts.inactive})` },
+              { id: 'all', label: `${t('ref.all')} (${counts.all})` },
+              { id: 'paid', label: `${t('ref.paidActive')} (${counts.paid})` },
+              { id: 'trial', label: `${t('ref.trial')} (${counts.trial})` },
+              { id: 'inactive', label: `${t('ref.inactive')} (${counts.inactive})` },
             ] as Array<{ id: FilterKind; label: string }>
           ).map((chip) => (
             <button
@@ -104,7 +106,7 @@ export const ReferralsScreen: React.FC = () => {
               className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                 filter === chip.id
                   ? 'bg-brand text-white border-transparent'
-                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               {chip.label}
@@ -116,7 +118,7 @@ export const ReferralsScreen: React.FC = () => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
             type="text"
-            placeholder="Search shop name..."
+            placeholder={t('ref.search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 min-h-[38px]"
@@ -144,11 +146,11 @@ export const ReferralsScreen: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/70 dark:bg-slate-800/40">
-                  <th className="px-5 py-3">Shop Name</th>
-                  <th className="px-5 py-3">Store Type</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3">Joined</th>
-                  <th className="px-5 py-3 text-right">Commission Earned</th>
+                  <th className="px-5 py-3">{t('ref.shopName')}</th>
+                  <th className="px-5 py-3">{t('ref.storeType')}</th>
+                  <th className="px-5 py-3">{t('ref.status')}</th>
+                  <th className="px-5 py-3">{t('ref.joined')}</th>
+                  <th className="px-5 py-3 text-right">{t('ref.commissionEarned')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">

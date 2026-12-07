@@ -48,7 +48,7 @@ export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNa
               onClick={() => onSelectTab(item.id)}
               className={cn(
                 'relative flex-1 min-w-0 min-h-[50px] flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-all cursor-pointer active:scale-95',
-                isActive ? 'text-brand font-bold' : 'text-slate-500 hover:text-slate-700 font-medium'
+                isActive ? 'text-brand font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-medium'
               )}
             >
               {isActive && (

@@ -42,11 +42,11 @@ interface NavItem {
   hideInMenu?: boolean;
 }
 
-const GROUP_LABELS: Record<NavGroup, string> = {
-  core: 'Core',
-  accounts: 'Accounts',
-  insights: 'Insights & Team',
-  account: 'Account',
+const GROUP_LABEL_KEYS: Record<NavGroup, string> = {
+  core: 'group.core',
+  accounts: 'group.accounts',
+  insights: 'group.insights',
+  account: 'group.account',
 };
 
 function groupOf(key: PageKey): NavGroup {
@@ -199,14 +199,14 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
     if (isPaidActive) {
       const cycle = (store.billing_cycle || 'monthly').toLowerCase();
       return {
-        label: `Pro · ${cycle.charAt(0).toUpperCase() + cycle.slice(1)}`,
+        label: `${t('header.proPlan')} · ${cycle.charAt(0).toUpperCase() + cycle.slice(1)}`,
         className: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
       };
     }
     const trialMs = store.trial_ends_at ? new Date(store.trial_ends_at).getTime() : 0;
     const daysLeft = trialMs ? Math.max(0, Math.ceil((trialMs - Date.now()) / 86400000)) : 0;
     return {
-      label: daysLeft > 0 ? `Trial: ${daysLeft}d left · Upgrade` : 'Trial Ended · Upgrade',
+      label: daysLeft > 0 ? `${t('header.trialPrefix')}: ${daysLeft}${t('header.daysLeft')}` : t('header.trialEnded'),
       className:
         daysLeft <= 2
           ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
@@ -242,7 +242,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
           </div>
           <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9px] font-bold shrink-0', storePersonality.badgeClass)}>
             <span className={cn('w-1 h-1 rounded-full', storePersonality.dotClass)} />
-            {storePersonality.label}
+            {t(`storeType.${storeTypeLower === 'hybrid' ? 'mix' : storeTypeLower}`, storePersonality.label)}
           </span>
         </div>
         {isOwner && (
@@ -269,7 +269,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             const items = visibleNav.filter((n) => (n.group ?? groupOf(n.key)) === g);
             return (
               <div key={g} className="mb-4">
-                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">{GROUP_LABELS[g]}</p>
+                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">{t(GROUP_LABEL_KEYS[g])}</p>
                 <div className="space-y-0.5">
                   {items.map((n) => {
                     const isActive = page === n.key;
@@ -316,7 +316,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
           })}
         </nav>
         <button onClick={signOut} className="flex items-center gap-2.5 px-6 py-3.5 text-[13px] font-medium text-slate-500 hover:text-red-600 hover:bg-slate-50 dark:hover:bg-slate-800 border-t border-slate-200 dark:border-[#262b36] shrink-0">
-          <LogOut size={16} /> {legacyT('logout', lang)}
+          <LogOut size={16} /> {t('cta.logout')}
         </button>
       </aside>
 
@@ -335,7 +335,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             >
               <span className="inline-flex items-center gap-2 truncate">
                 <Search size={13} className="shrink-0" />
-                <span className="truncate">Search pages, customers, stock…</span>
+                <span className="truncate">{t('header.search')}</span>
               </span>
               <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#1b1f29] border border-slate-200 dark:border-white/10 text-[10px] font-bold text-slate-500 shrink-0">
                 ⌘K
@@ -351,7 +351,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             </button>
             <span className={cn('hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0', storePersonality.badgeClass)}>
               <span className={cn('w-1.5 h-1.5 rounded-full', storePersonality.dotClass)} />
-              {storePersonality.badgeText}
+              {t(`storeType.${storeTypeLower === 'hybrid' ? 'mix' : storeTypeLower}`, storePersonality.badgeText)}
             </span>
           </div>
 
@@ -361,7 +361,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
             title={isMandi ? t('pedhi.cardTitle') : t('shop.cardTitle')}
             className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-300 tactile-btn"
           >
-            <QrCode size={15} /> Card
+            <QrCode size={15} /> {t('header.card')}
           </button>
 
           {/* Single Unified Notification Bell (Stock · Orders & Payments · Announcements) */}
@@ -431,7 +431,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
                 const items = visibleNav.filter((n) => (n.group ?? groupOf(n.key)) === g);
                 return (
                   <div key={g}>
-                    <p className="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">{GROUP_LABELS[g]}</p>
+                    <p className="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">{t(GROUP_LABEL_KEYS[g])}</p>
                     <div className="space-y-1">
                       {items.map((n) => {
                         const isActive = page === n.key;
@@ -463,7 +463,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
               onClick={signOut}
               className="flex items-center gap-3 px-6 py-4 text-sm text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 border-t border-slate-100 dark:border-slate-800 transition-colors"
             >
-              <LogOut size={18} /> {legacyT('logout', lang)}
+              <LogOut size={18} /> {t('cta.logout')}
             </button>
           </div>
         </div>

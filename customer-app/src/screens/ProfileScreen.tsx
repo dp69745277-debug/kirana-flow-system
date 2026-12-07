@@ -58,7 +58,7 @@ export function ProfileScreen({
                 <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 truncate">
                   {customer.name}
                 </h2>
-                <Badge tone="green">Active</Badge>
+                <Badge tone="green">{t('activeBadge')}</Badge>
               </div>
               <p className="text-sm font-semibold text-teal-800 dark:text-teal-300 truncate">
                 {customer.shop_name}
@@ -74,30 +74,30 @@ export function ProfileScreen({
             <span className="text-[10px] font-bold uppercase text-slate-400 block">
               {legacyT('due', lang)}
             </span>
-            <span className={`text-sm font-extrabold tabular-nums ${balance > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+            <span className={`text-sm font-extrabold tabular-nums ${balance > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
               {formatINR(balance)}
             </span>
           </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
-            <span className="text-slate-400 block text-[11px]">Phone</span>
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 p-3">
+            <span className="text-slate-500 dark:text-slate-400 block text-[11px]">{t('phoneLabel')}</span>
             <span className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 inline-flex items-center gap-1.5">
-              <Phone size={13} className="text-teal-700" /> +91 {customer.phone}
+              <Phone size={13} className="text-teal-700 dark:text-teal-400" /> +91 {customer.phone}
             </span>
           </div>
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
-            <span className="text-slate-400 block text-[11px]">Credit Limit</span>
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 p-3">
+            <span className="text-slate-500 dark:text-slate-400 block text-[11px]">{t('creditLimit')}</span>
             <span className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 inline-flex items-center gap-1.5 tabular-nums">
-              <CreditCard size={13} className="text-teal-700" />
-              {customer.credit_limit > 0 ? formatINR(customer.credit_limit) : 'No limit set'}
+              <CreditCard size={13} className="text-teal-700 dark:text-teal-400" />
+              {customer.credit_limit > 0 ? formatINR(customer.credit_limit) : t('noLimitSet')}
             </span>
           </div>
-          <div className="sm:col-span-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
-            <span className="text-slate-400 block text-[11px]">Address</span>
+          <div className="sm:col-span-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 p-3">
+            <span className="text-slate-500 dark:text-slate-400 block text-[11px]">{t('addressLabel')}</span>
             <span className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 inline-flex items-start gap-1.5">
-              <MapPin size={13} className="text-teal-700 shrink-0 mt-0.5" />
+              <MapPin size={13} className="text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
               <span>{customer.address || '—'}</span>
             </span>
           </div>
@@ -113,7 +113,7 @@ export function ProfileScreen({
             </div>
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Connected Store
+                {t('connectedStore')}
               </p>
               <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">
                 {store.shop_name}
@@ -127,18 +127,18 @@ export function ProfileScreen({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
           <div>
-            <span className="text-slate-400 block text-[11px]">Owner</span>
+            <span className="text-slate-500 dark:text-slate-400 block text-[11px]">{t('ownerLabel')}</span>
             <span className="font-bold text-slate-800 dark:text-slate-100">{store.owner_name}</span>
           </div>
           <div>
-            <span className="text-slate-400 block text-[11px]">UPI ID</span>
+            <span className="text-slate-500 dark:text-slate-400 block text-[11px]">{t('upiIdLabel')}</span>
             <span className="font-bold text-slate-800 dark:text-slate-100 truncate block">
-              {store.upi_id || 'Not Set'}
+              {store.upi_id || t('notSetLabel')}
             </span>
           </div>
           {(storeLocation || store.address) && (
             <div className="sm:col-span-2">
-              <span className="text-slate-400 block text-[11px]">Store Address</span>
+              <span className="text-slate-500 dark:text-slate-400 block text-[11px]">{t('storeAddressLabel')}</span>
               <span className="font-semibold text-slate-700 dark:text-slate-200">
                 {storeLocation || store.address}
               </span>
@@ -153,7 +153,7 @@ export function ProfileScreen({
                 href={telLink(store.phone)}
                 className="min-h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
-                <Phone size={14} className="text-emerald-600" /> Call Store
+                <Phone size={14} className="text-emerald-600" /> {t('callStore')}
               </a>
               <a
                 href={waLink(
@@ -164,7 +164,7 @@ export function ProfileScreen({
                 rel="noreferrer"
                 className="min-h-[42px] px-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-xs font-bold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5"
               >
-                <MessageCircle size={14} /> WhatsApp
+                <MessageCircle size={14} /> {t('whatsappWholesaler')}
               </a>
             </>
           )}
@@ -174,15 +174,15 @@ export function ProfileScreen({
             onClick={() => setCardOpen(true)}
             className="min-h-[42px] text-xs font-bold"
           >
-            <QrCode size={14} /> {isMandi ? t('pedhi.cardTitle') : 'Business Card'}
+            <QrCode size={14} /> {isMandi ? t('pedhi.cardTitle') : t('shop.cardTitle')}
           </Button>
           <Button
             type="button"
             variant="ghost"
             onClick={() => onNavigateToTab('shop')}
-            className="min-h-[42px] ml-auto text-xs font-bold text-teal-700"
+            className="min-h-[42px] ml-auto text-xs font-bold text-teal-700 dark:text-teal-300"
           >
-            Browse Catalog <ArrowRight size={14} />
+            {t('browseCatalog')} <ArrowRight size={14} />
           </Button>
         </div>
       </Card>
@@ -192,7 +192,7 @@ export function ProfileScreen({
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
             <Globe size={15} className="text-teal-700 dark:text-teal-400" />
-            <span>{legacyT('language', lang)} / Language</span>
+            <span>{t('language')}</span>
           </div>
           <LanguageSwitcher />
         </div>

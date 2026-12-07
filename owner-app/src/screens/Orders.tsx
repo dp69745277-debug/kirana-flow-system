@@ -483,15 +483,15 @@ export default function Orders() {
       {toastNode}
 
       <MetricStrip>
-        <MetricTile label="All Orders" value={String(orders.length)} icon={<ShoppingCart size={14} />} tone="teal" />
-        <MetricTile label="Open / In-Flight" value={String(orders.filter((o) => ['placed', 'seen', 'packed', 'out_for_delivery', 'ready_for_pickup'].includes(o.status)).length)} icon={<RefreshCw size={14} />} tone="amber" />
-        <MetricTile label="Delivered" value={String(orders.filter((o) => o.status === 'delivered').length)} icon={<CheckCircle2 size={14} />} tone="green" />
-        <MetricTile label="Order Value (100)" value={formatINR(orders.reduce((s, o) => s + o.final_total, 0))} icon={<FileText size={14} />} tone="blue" />
+        <MetricTile label={t('ord.allOrders')} value={String(orders.length)} icon={<ShoppingCart size={14} />} tone="teal" />
+        <MetricTile label={t('ord.inFlight')} value={String(orders.filter((o) => ['placed', 'seen', 'packed', 'out_for_delivery', 'ready_for_pickup'].includes(o.status)).length)} icon={<RefreshCw size={14} />} tone="amber" />
+        <MetricTile label={t('ord.delivered')} value={String(orders.filter((o) => o.status === 'delivered').length)} icon={<CheckCircle2 size={14} />} tone="green" />
+        <MetricTile label={t('ord.orderValue')} value={formatINR(orders.reduce((s, o) => s + o.final_total, 0))} icon={<FileText size={14} />} tone="blue" />
       </MetricStrip>
 
       <div className="flex flex-wrap gap-2">
         <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-auto min-w-[150px]">
-          <option value="">All Statuses</option>
+          <option value="">{t('ord.allOrders')}</option>
           <option value="placed">Placed</option>
           <option value="seen">Seen</option>
           <option value="packed">Packed</option>
@@ -499,7 +499,7 @@ export default function Orders() {
           <option value="ready_for_pickup">Ready for Pickup</option>
           <option value="delivered">Delivered</option>
         </Select>
-        <Button onClick={() => setCreateModal(true)}><Plus size={16} /> Create Manual Order</Button>
+        <Button onClick={() => setCreateModal(true)}><Plus size={16} /> {t('ord.createManual')}</Button>
       </div>
 
       {filtered.length === 0 ? (
@@ -533,9 +533,9 @@ export default function Orders() {
 
                   <div className="flex flex-wrap gap-1.5 px-4 py-2.5 border-b border-slate-100 dark:border-[#22262f]">
                     <Button variant="ghost" className="!py-1.5 text-xs" onClick={() => { setExpanded(expanded === o.id ? null : o.id); if (!orderLines[o.id]) void loadLines(o.id); }}>
-                      {expanded === o.id ? 'Hide items' : 'View items'}
+                      {expanded === o.id ? t('ord.hideItems') : t('ord.viewItems')}
                     </Button>
-                    {customer && <a href={`tel:+91${customer.phone}`}><Button variant="ghost" className="!py-1.5 text-xs"><Phone size={13} /> Call</Button></a>}
+                    {customer && <a href={`tel:+91${customer.phone}`}><Button variant="ghost" className="!py-1.5 text-xs"><Phone size={13} /> {t('ord.call')}</Button></a>}
                     {o.status === 'delivered' && (
                       <>
                         <Button variant="ghost" className="!py-1.5 text-xs" onClick={() => {
@@ -628,7 +628,7 @@ export default function Orders() {
                       )}
                       {['out_for_delivery', 'ready_for_pickup'].includes(o.status) && (
                         <ClickSpark className="flex-1" sparkColor={['#10b981', '#34d399']}>
-                          <Button variant="amber" className="w-full !py-2 text-xs" onClick={() => openSettle(o)}>Complete / Settle</Button>
+                          <Button variant="amber" className="w-full !py-2 text-xs" onClick={() => openSettle(o)}>{t('ord.completeOrder')}</Button>
                         </ClickSpark>
                       )}
                     </div>

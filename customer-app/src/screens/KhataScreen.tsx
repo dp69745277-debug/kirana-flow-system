@@ -538,24 +538,24 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
           title={t('payKhataNow', lang)}
         >
           <div className="space-y-4 pt-1">
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between">
+            <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-3.5 flex items-center justify-between">
               <div>
-                <span className="text-xs font-semibold text-emerald-800 block">
+                <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 block">
                   {t('pendingBalance', lang)}
                 </span>
-                <span className="text-xl font-extrabold text-emerald-950">
+                <span className="text-xl font-extrabold text-emerald-950 dark:text-emerald-100 tabular-nums">
                   {formatINR(balance)}
                 </span>
               </div>
-              <Badge tone="green">Verified Ledger</Badge>
+              <Badge tone="green">{t('verifiedLedger', lang)}</Badge>
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                 {t('customAmount', lang)} (₹)
               </label>
               <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 font-extrabold text-base pointer-events-none">
+                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 dark:text-slate-400 font-extrabold text-base pointer-events-none">
                   ₹
                 </span>
                 <input
@@ -567,7 +567,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                     const val = parseFloat(e.target.value);
                     setPayAmount(isNaN(val) ? 0 : val);
                   }}
-                  className="w-full pl-9 pr-3 py-3 rounded-xl border border-slate-300 text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  className="w-full pl-9 pr-3 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-lg font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                   placeholder="Enter amount"
                 />
               </div>
@@ -576,7 +576,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             {/* Quick Amount Selection Chips */}
             <div>
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                Quick Select:
+                {t('quickSelect', lang)}:
               </span>
               <div className="grid grid-cols-4 gap-2">
                 {[500, 1000, 5000].map((amt) => {
@@ -590,7 +590,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                         'py-2 px-1 text-xs font-bold rounded-xl border transition-all cursor-pointer',
                         payAmount === amt
                           ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                          : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                          : 'bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
                       )}
                     >
                       ₹{amt.toLocaleString('en-IN')}
@@ -604,7 +604,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                     'py-2 px-1 text-xs font-bold rounded-xl border transition-all cursor-pointer',
                     payAmount === balance
                       ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                      : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
+                      : 'bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800'
                   )}
                 >
                   {t('fullDue', lang)}
@@ -632,12 +632,12 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                   {initiatingPay ? (
                     <div className="flex items-center gap-2">
                       <Spinner label="" />
-                      <span>Connecting Payment Gateway...</span>
+                      <span>{t('connectingGateway', lang)}</span>
                     </div>
                   ) : (
                     <div className="flex items-center justify-center gap-2">
                       <Zap size={18} />
-                      <span>Proceed to Pay {formatINR(payAmount)}</span>
+                      <span>{t('proceedToPay', lang)} {formatINR(payAmount)}</span>
                     </div>
                   )}
                 </Button>
@@ -655,9 +655,9 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
           title={t('scanAndPay', lang)}
         >
           <div className="space-y-4 text-center pt-1">
-            <div className="inline-block mx-auto bg-emerald-50 border border-emerald-200 px-4 py-1.5 rounded-full">
-              <span className="text-xs text-emerald-800 font-bold">
-                Payable Amount: <span className="text-sm font-black">{formatINR(activeTx.amount)}</span>
+            <div className="inline-block mx-auto bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-4 py-1.5 rounded-full">
+              <span className="text-xs text-emerald-800 dark:text-emerald-200 font-bold">
+                {t('payableAmount', lang)}: <span className="text-sm font-black">{formatINR(activeTx.amount)}</span>
               </span>
             </div>
 
@@ -673,12 +673,12 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             </div>
 
             {/* Waiting for Confirmation Animated Indicator */}
-            <div className="flex items-center justify-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50/80 py-2 px-3 rounded-xl border border-emerald-200/80">
+            <div className="flex items-center justify-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/40 py-2 px-3 rounded-xl border border-emerald-200/80 dark:border-emerald-800">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-ping" />
               <span>{t('waitingConfirmation', lang)}</span>
             </div>
 
-            <p className="text-xs text-slate-500 leading-relaxed px-2">
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed px-2">
               Scan with <strong>Google Pay, PhonePe, Paytm, BHIM</strong> or any UPI app. Your Ledger balance updates immediately on payment.
             </p>
 
@@ -701,9 +701,9 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                   download="Ledger_Payment_QR.png"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-xs transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-xs transition-colors"
                 >
-                  <Download size={14} className="text-emerald-600" />
+                  <Download size={14} className="text-emerald-600 dark:text-emerald-400" />
                   <span>{t('downloadQR', lang)}</span>
                 </a>
 
@@ -711,7 +711,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                   type="button"
                   onClick={() => handleManualStatusCheck(activeTx.id)}
                   disabled={checkingStatus}
-                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 text-xs font-bold shadow-xs transition-colors cursor-pointer"
                 >
                   <RefreshCw size={14} className={checkingStatus ? 'animate-spin' : ''} />
                   <span>{checkingStatus ? 'Checking...' : t('checkStatus', lang)}</span>
@@ -720,12 +720,12 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
 
               {/* Wholesaler Test Mode Simulation Button */}
               {(activeTx.mode === 'test' || gatewayMode?.mode === 'test') && (
-                <div className="pt-2 border-t border-slate-100">
-                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-left space-y-1.5">
-                    <p className="text-[11px] font-bold text-amber-900 flex items-center gap-1">
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-left space-y-1.5">
+                    <p className="text-[11px] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1">
                       <span>🧪</span> Wholesaler Test Mode Active
                     </p>
-                    <p className="text-[10px] text-amber-700 leading-snug">
+                    <p className="text-[10px] text-amber-700 dark:text-amber-300 leading-snug">
                       Tap below to simulate a verified UPI payment without spending real money.
                     </p>
                     <button
@@ -752,37 +752,37 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
           title={t('paymentReceipt', lang)}
         >
           <div className="text-center space-y-4 py-2">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-inner">
               <CheckCircle2 size={36} />
             </div>
 
             <div>
-              <h3 className="text-xl font-extrabold text-slate-900">Payment Successful!</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Your payment has been received and credited to your ledger.
+              <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">{t('paymentSuccessful', lang)}</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                {t('paymentCreditedDesc', lang)}
               </p>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs space-y-2.5 text-left">
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-xs space-y-2.5 text-left">
               <div className="flex justify-between items-center">
-                <span className="text-slate-500">Amount Paid</span>
-                <span className="text-base font-extrabold text-emerald-700">
+                <span className="text-slate-500 dark:text-slate-400">{t('amountPaidLabel', lang)}</span>
+                <span className="text-base font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
                   {formatINR(confirmedReceipt.amount)}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-500">Transaction / UTR</span>
-                <span className="font-mono font-bold text-slate-800 text-[11px]">
+                <span className="text-slate-500 dark:text-slate-400">{t('utrLabel', lang)}</span>
+                <span className="font-mono font-bold text-slate-800 dark:text-slate-100 text-[11px]">
                   {confirmedReceipt.utr}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-500">Time</span>
-                <span className="font-semibold text-slate-800">{confirmedReceipt.timestamp}</span>
+                <span className="text-slate-500 dark:text-slate-400">{t('timeLabel', lang)}</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-100">{confirmedReceipt.timestamp}</span>
               </div>
-              <div className="pt-2 border-t border-slate-200 flex justify-between items-center">
-                <span className="text-slate-700 font-bold">Remaining Due</span>
-                <span className="font-extrabold text-slate-900">{formatINR(balance)}</span>
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                <span className="text-slate-700 dark:text-slate-200 font-bold">{t('remainingDue', lang)}</span>
+                <span className="font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(balance)}</span>
               </div>
             </div>
 
@@ -790,7 +790,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               onClick={() => setConfirmedReceipt(null)}
               className="w-full font-bold py-3 text-sm"
             >
-              Done / View Passbook
+              {t('doneViewPassbook', lang)}
             </Button>
           </div>
         </Modal>
@@ -805,9 +805,9 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
           wide
         >
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs text-slate-500 pb-2 border-b">
+            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pb-2 border-b border-slate-200 dark:border-slate-800">
               <span>Date: {formatDateTime(selectedOrderForBill.created_at)}</span>
-              <span className="font-bold text-slate-800 uppercase">
+              <span className="font-bold text-slate-800 dark:text-slate-100 uppercase">
                 {selectedOrderForBill.fulfillment_type}
               </span>
             </div>
@@ -815,35 +815,35 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             {loadingLines ? (
               <Spinner label="Loading items..." />
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {selectedOrderLines.map((l) => (
                   <div key={l.id} className="py-2 flex justify-between items-center text-xs">
                     <div>
-                      <p className="font-bold text-slate-900">{l.item_name_snapshot}</p>
-                      <p className="text-slate-500">
+                      <p className="font-bold text-slate-900 dark:text-slate-100">{l.item_name_snapshot}</p>
+                      <p className="text-slate-500 dark:text-slate-400">
                         {l.quantity} units × {formatINR(l.final_unit_price)}
                       </p>
                     </div>
-                    <span className="font-bold text-slate-900">{formatINR(l.line_total)}</span>
+                    <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(l.line_total)}</span>
                   </div>
                 ))}
               </div>
             )}
 
-            <div className="pt-3 border-t border-slate-200 space-y-1 text-xs">
-              <div className="flex justify-between text-slate-600">
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1 text-xs">
+              <div className="flex justify-between text-slate-600 dark:text-slate-400">
                 <span>Subtotal</span>
                 <span>{formatINR(selectedOrderForBill.subtotal)}</span>
               </div>
               {selectedOrderForBill.discount_amount > 0 && (
-                <div className="flex justify-between text-emerald-700 font-semibold">
+                <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
                   <span>Discount</span>
                   <span>- {formatINR(selectedOrderForBill.discount_amount)}</span>
                 </div>
               )}
-              <div className="flex justify-between font-extrabold text-sm text-slate-900 pt-1">
+              <div className="flex justify-between font-extrabold text-sm text-slate-900 dark:text-slate-100 pt-1">
                 <span>Total Amount</span>
-                <span className="text-emerald-800">{formatINR(selectedOrderForBill.final_total)}</span>
+                <span className="text-emerald-800 dark:text-emerald-400">{formatINR(selectedOrderForBill.final_total)}</span>
               </div>
             </div>
           </div>
@@ -1022,7 +1022,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                     {formatINR(ch.amount)} • {ch.driver_name}
                   </div>
                   <div className="text-xs text-slate-500">
-                    OTP: <span className="font-mono font-extrabold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">{ch.otp_code}</span> •{' '}
+                    OTP: <span className="font-mono font-extrabold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded">{ch.otp_code}</span> •{' '}
                     {formatDateTime(ch.created_at)}
                   </div>
                 </div>
@@ -1090,7 +1090,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
           <form onSubmit={(e) => void handleCreateCashHandover(e)} className="space-y-3">
             {dispatches.length > 0 && (
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Select Dispatch (Optional)</label>
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Select Dispatch (Optional)</label>
                 <select
                   value={handoverDispatchId}
                   onChange={(e) => {
@@ -1098,7 +1098,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                     const found = dispatches.find((d) => d.id === e.target.value);
                     if (found?.driver_name) setHandoverDriver(found.driver_name);
                   }}
-                  className="w-full min-h-[46px] rounded-xl border border-slate-300 px-3 text-sm bg-white"
+                  className="w-full min-h-[46px] rounded-xl border border-slate-300 dark:border-slate-700 px-3 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
                 >
                   <option value="">-- Direct Driver Cash Handover --</option>
                   {dispatches.map((d) => (
@@ -1110,18 +1110,18 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               </div>
             )}
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Driver Name</label>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Driver Name</label>
               <input
                 type="text"
                 required
                 placeholder="e.g. Raju Driver"
                 value={handoverDriver}
                 onChange={(e) => setHandoverDriver(e.target.value)}
-                className="w-full min-h-[48px] rounded-xl border border-slate-300 px-3 text-sm"
+                className="w-full min-h-[48px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Cash Handed to Driver (₹)</label>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Cash Handed to Driver (₹)</label>
               <input
                 type="number"
                 required
@@ -1129,17 +1129,17 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                 placeholder="Enter amount"
                 value={handoverAmount}
                 onChange={(e) => setHandoverAmount(e.target.value)}
-                className="w-full min-h-[48px] rounded-xl border border-slate-300 px-3 text-lg font-bold"
+                className="w-full min-h-[48px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 text-lg font-bold"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Notes (Optional)</label>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Notes (Optional)</label>
               <input
                 type="text"
                 placeholder="e.g. Cash against bill..."
                 value={handoverNotes}
                 onChange={(e) => setHandoverNotes(e.target.value)}
-                className="w-full min-h-[46px] rounded-xl border border-slate-300 px-3 text-sm"
+                className="w-full min-h-[46px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 text-sm"
               />
             </div>
             <Button
@@ -1156,15 +1156,15 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
       {/* 5. Passbook Heading & Statement Download */}
       <div className="flex items-center justify-between pt-1">
         <div>
-          <h3 className="text-base font-bold text-slate-900">{t('passbook', lang)}</h3>
+          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">{t('passbook', lang)}</h3>
         </div>
 
         <button
           onClick={handleDownloadStatement}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs transition-colors cursor-pointer"
         >
-          <FileDown size={14} className="text-emerald-600" />
-          <span>Statement PDF</span>
+          <FileDown size={14} className="text-emerald-600 dark:text-emerald-400" />
+          <span>{t('statementPdf', lang)}</span>
         </button>
       </div>
 
@@ -1176,8 +1176,8 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             className={cn(
               'px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0',
               typeFilter === 'all'
-                ? 'bg-slate-800 text-white'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                ? 'bg-slate-800 dark:bg-slate-700 text-white'
+                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
           >
             {t('filterAll', lang)} ({transactions.length})
@@ -1188,7 +1188,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               'px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0',
               typeFilter === 'debit'
                 ? 'bg-red-600 text-white'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
           >
             {t('filterDebit', lang)}
@@ -1199,13 +1199,13 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               'px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0',
               typeFilter === 'credit'
                 ? 'bg-emerald-600 text-white'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
           >
             {t('filterCredit', lang)}
           </button>
 
-          <div className="h-4 w-px bg-slate-300 mx-1 self-center shrink-0" />
+          <div className="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1 self-center shrink-0" />
 
           <button
             onClick={() => setDateFilter('month')}
@@ -1213,7 +1213,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               'px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0',
               dateFilter === 'month'
                 ? 'bg-teal-700 text-white'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
           >
             {t('filterMonth', lang)}
@@ -1224,7 +1224,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               'px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0',
               dateFilter === 'three_months'
                 ? 'bg-teal-700 text-white'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
           >
             {t('filterThreeMonths', lang)}
@@ -1236,8 +1236,8 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
       {filteredTransactions.length === 0 ? (
         <EmptyState
           icon={<Clock size={36} />}
-          title="No transactions found"
-          message="Ledger entries and payments recorded by your supplier will appear here."
+          title={t('noTransactions', lang)}
+          message={t('noTransactionsSub', lang)}
         />
       ) : (
         <div className="space-y-2.5">
@@ -1254,14 +1254,14 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                 }}
                 className={cn(
                   'p-3.5 flex items-center justify-between gap-3 transition-colors',
-                  tx.order_id ? 'cursor-pointer hover:bg-slate-50/80' : ''
+                  tx.order_id ? 'cursor-pointer hover:bg-slate-50/80 dark:hover:bg-slate-800/60' : ''
                 )}
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <div
                     className={cn(
                       'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5',
-                      isCredit ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'
+                      isCredit ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400'
                     )}
                   >
                     {isCredit ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
@@ -1269,12 +1269,12 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900 truncate">
-                        {ord ? `Order #${ord.order_number}` : isCredit ? 'Payment Received' : 'Manual Debit'}
+                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                        {ord ? `Order #${ord.order_number}` : isCredit ? t('paymentReceived', lang) : t('manualDebit', lang)}
                       </span>
                       {ord && (
-                        <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-1 rounded shrink-0">
-                          View Bill
+                        <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-1 rounded shrink-0">
+                          {t('viewBill', lang)}
                         </span>
                       )}
                     </div>
@@ -1283,7 +1283,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                       {staffName && ` • by ${staffName}`}
                       {tx.payment_mode && ` • ${tx.payment_mode}`}
                     </p>
-                    {tx.notes && <p className="text-[11px] text-slate-500 italic mt-0.5 truncate">{tx.notes}</p>}
+                    {tx.notes && <p className="text-[11px] text-slate-500 dark:text-slate-400 italic mt-0.5 truncate">{tx.notes}</p>}
                   </div>
                 </div>
 
@@ -1291,13 +1291,13 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                   <p
                     className={cn(
                       'text-sm font-extrabold tabular-nums',
-                      isCredit ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'
+                      isCredit ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
                     )}
                   >
                     {isCredit ? `- ${formatINR(tx.amount)}` : `+ ${formatINR(tx.amount)}`}
                   </p>
                   <p className="text-[10px] text-slate-400 font-medium tabular-nums">
-                    Bal: {formatINR(tx.balance_after)}
+                    {t('balShort', lang)}: {formatINR(tx.balance_after)}
                   </p>
                 </div>
               </Card>
@@ -1307,33 +1307,33 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
       )}
 
       {/* 8. Profile & Wholesaler Info Card */}
-      <div className="pt-4 border-t border-slate-200 space-y-3">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Account & Store Details
+      <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          {t('accountStoreDetails', lang)}
         </h4>
 
         {/* Customer Details */}
         <Card className="p-4 space-y-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-            <User size={15} className="text-emerald-600" />
-            <span>Customer Profile</span>
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+            <User size={15} className="text-emerald-600 dark:text-emerald-400" />
+            <span>{t('myProfile', lang)}</span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs pt-1">
             <div>
-              <span className="text-slate-400 block text-[10px]">Shop Name</span>
-              <span className="font-semibold text-slate-800 truncate block">{customer?.shop_name}</span>
+              <span className="text-slate-400 block text-[10px]">{t('shopNameLabel', lang)}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100 truncate block">{customer?.shop_name}</span>
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px]">Owner Name</span>
-              <span className="font-semibold text-slate-800 truncate block">{customer?.name}</span>
+              <span className="text-slate-400 block text-[10px]">{t('ownerNameLabel', lang)}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100 truncate block">{customer?.name}</span>
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px]">Mobile</span>
-              <span className="font-semibold text-slate-800">+91 {customer?.phone}</span>
+              <span className="text-slate-400 block text-[10px]">{t('mobileLabel', lang)}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100">+91 {customer?.phone}</span>
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px]">Address</span>
-              <span className="font-semibold text-slate-800 truncate block">
+              <span className="text-slate-400 block text-[10px]">{t('addressLabel', lang)}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100 truncate block">
                 {customer?.address || '—'}
               </span>
             </div>
@@ -1343,37 +1343,37 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
         {/* Wholesaler Details */}
         <Card className="p-4 space-y-2">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-              <Store size={15} className="text-emerald-600" />
-              <span>Wholesaler Details</span>
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+              <Store size={15} className="text-emerald-600 dark:text-emerald-400" />
+              <span>{t('wholesalerDetails', lang)}</span>
             </div>
             {store?.phone && (
               <a
                 href={telLink(store.phone)}
-                className="text-xs font-bold text-emerald-700 flex items-center gap-1 hover:underline"
+                className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 hover:underline"
               >
                 <Phone size={12} />
-                <span>Call Store</span>
+                <span>{t('callStore', lang)}</span>
               </a>
             )}
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs pt-1">
             <div>
-              <span className="text-slate-400 block text-[10px]">Store Name</span>
-              <span className="font-semibold text-slate-800 truncate block">{store?.shop_name}</span>
+              <span className="text-slate-400 block text-[10px]">{t('storeNameLabel', lang)}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100 truncate block">{store?.shop_name}</span>
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px]">Store Code</span>
-              <span className="font-semibold text-slate-800">{store?.store_code}</span>
+              <span className="text-slate-400 block text-[10px]">{t('storeCodeLabel', lang)}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100">{store?.store_code}</span>
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px]">Owner</span>
-              <span className="font-semibold text-slate-800 truncate block">{store?.owner_name}</span>
+              <span className="text-slate-400 block text-[10px]">{t('ownerLabel', lang)}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100 truncate block">{store?.owner_name}</span>
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px]">UPI ID</span>
-              <span className="font-semibold text-slate-800 truncate block">
-                {store?.upi_id || 'Not Set'}
+              <span className="text-slate-400 block text-[10px]">{t('upiIdLabel', lang)}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100 truncate block">
+                {store?.upi_id || t('notSetLabel', lang)}
               </span>
             </div>
           </div>
@@ -1387,7 +1387,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               onClick={() => setPedhiCardOpen(true)}
               className="w-full min-h-[48px] rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-extrabold flex items-center justify-center gap-2 tactile-btn"
             >
-              <QrIcon size={16} /> View Supplier Business Card
+              <QrIcon size={16} /> {t('viewSupplierCard', lang)}
             </button>
           )}
 
@@ -1403,7 +1403,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             <Button
               variant="secondary"
               onClick={signOut}
-              className="w-full min-h-[48px] text-red-600 border-red-200 hover:bg-red-50"
+              className="w-full min-h-[48px] text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/60 hover:bg-red-50 dark:hover:bg-red-950/40"
             >
               <LogOut size={16} />
               <span>{t('logout', lang)}</span>

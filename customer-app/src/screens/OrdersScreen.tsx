@@ -292,12 +292,12 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
       )}
 
       {/* Sub Tabs Toggle (Active Orders vs Order History) */}
-      <div className="flex bg-slate-200/80 p-1 rounded-xl">
+      <div className="flex bg-slate-200/80 dark:bg-slate-800 p-1 rounded-xl">
         <button
           onClick={() => setSubTab('active')}
           className={cn(
             'flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-2',
-            subTab === 'active' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            subTab === 'active' ? 'bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
           )}
         >
           <span>{t('activeOrders', lang)}</span>
@@ -312,7 +312,7 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
           onClick={() => setSubTab('history')}
           className={cn(
             'flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-2',
-            subTab === 'history' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            subTab === 'history' ? 'bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
           )}
         >
           <span>{t('orderHistory', lang)}</span>
@@ -324,11 +324,11 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
       {displayedOrders.length === 0 ? (
         <EmptyState
           icon={<Package size={40} />}
-          title={subTab === 'active' ? 'No active orders' : 'No past orders yet'}
+          title={subTab === 'active' ? t('noActiveOrders', lang) : t('noPastOrders', lang)}
           message={
             subTab === 'active'
-              ? 'All your orders are either completed or you haven’t placed one yet.'
-              : 'Completed and cancelled orders will appear here.'
+              ? t('noActiveOrdersSub', lang)
+              : t('noPastOrdersSub', lang)
           }
           action={
             subTab === 'active' ? (
@@ -354,7 +354,7 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                 key={order.id}
                 className={cn(
                   'overflow-hidden transition-all border',
-                  subTab === 'active' ? 'border-emerald-200/90 shadow-sm' : 'border-slate-200'
+                  subTab === 'active' ? 'border-emerald-200/90 dark:border-emerald-800/70 shadow-sm' : 'border-slate-200 dark:border-slate-800'
                 )}
               >
                 {/* Header Summary Row */}
@@ -367,22 +367,22 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                       void loadOrderLines(order.id);
                     }
                   }}
-                  className="p-4 cursor-pointer hover:bg-slate-50/70 transition-colors"
+                  className="p-4 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-extrabold text-slate-900">
+                        <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                           #{order.order_number}
                         </span>
                         <span
                           className={cn(
                             'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider',
                             isCancelled
-                              ? 'bg-red-100 text-red-700'
+                              ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
                               : order.status === 'delivered'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-900 animate-pulse'
+                              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                              : 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 animate-pulse'
                           )}
                         >
                           {order.status.replace(/_/g, ' ')}
@@ -390,18 +390,18 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                       </div>
                       <p className="text-xs text-slate-400 mt-0.5">
                         {formatDateTime(order.created_at)} •{' '}
-                        <span className="font-semibold text-slate-600">
-                          {isPickup ? 'Counter Pickup' : 'Shop Delivery'}
+                        <span className="font-semibold text-slate-600 dark:text-slate-300">
+                          {isPickup ? t('counterPickup', lang) : t('shopDelivery', lang)}
                         </span>
                       </p>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <p className="text-base font-extrabold text-slate-900">
+                      <p className="text-base font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                         {formatINR(order.final_total)}
                       </p>
                       <div className="flex items-center justify-end text-xs text-slate-400 gap-1 mt-0.5">
-                        <span>{isExpanded ? 'Hide' : 'Details'}</span>
+                        <span>{isExpanded ? t('hideLabel', lang) : t('detailsLabel', lang)}</span>
                         {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                       </div>
                     </div>
@@ -409,19 +409,19 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
 
                   {/* Quick Realtime Mini Bar for Active Orders if collapsed */}
                   {!isExpanded && !isCancelled && subTab === 'active' && (
-                    <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="text-slate-500 font-medium">Status:</span>
-                      <span className="font-bold text-emerald-700 flex items-center gap-1.5">
+                    <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                      <span className="text-slate-500 dark:text-slate-400 font-medium">{t('statusLabel', lang)}:</span>
+                      <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-emerald-600 animate-ping" />
                         {order.status === 'out_for_delivery'
-                          ? '🚚 Out for Delivery'
+                          ? `🚚 ${t('stepOutForDelivery', lang)}`
                           : order.status === 'ready_for_pickup'
-                          ? '🏪 Ready for Pickup'
+                          ? `🏪 ${t('stepReadyForPickup', lang)}`
                           : order.status === 'packed'
-                          ? '📦 Packed'
+                          ? `📦 ${t('stepPacked', lang)}`
                           : order.status === 'seen'
-                          ? '👀 Seen by Wholesaler'
-                          : '📝 Order Placed'}
+                          ? `👀 ${t('stepSeen', lang)}`
+                          : `📝 ${t('stepPlaced', lang)}`}
                       </span>
                     </div>
                   )}
@@ -429,17 +429,17 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
 
                 {/* Expanded Detailed View */}
                 {isExpanded && (
-                  <div className="border-t border-slate-100 bg-slate-50/50 p-4 space-y-4 animate-fade-in">
+                  <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 p-4 space-y-4 animate-fade-in">
                     {/* 1. Flipkart-Style Live Progress Stepper (Only if not cancelled) */}
                     {!isCancelled && (
-                      <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-xs overflow-x-auto no-scrollbar">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">
+                      <div className="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto no-scrollbar">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">
                           {t('liveStatus', lang)}
                         </h4>
 
                         <div className="relative flex items-center justify-between min-w-[280px]">
                           {/* Connecting Line */}
-                          <div className="absolute top-4 left-3 right-3 h-0.5 bg-slate-200 -z-0" />
+                          <div className="absolute top-4 left-3 right-3 h-0.5 bg-slate-200 dark:bg-slate-700 -z-0" />
                           <div
                             className="absolute top-4 left-3 h-0.5 bg-emerald-600 transition-all duration-500 -z-0"
                             style={{
@@ -462,8 +462,8 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                                     'w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all shadow-xs',
                                     isCompleted
                                       ? 'bg-emerald-600 text-white'
-                                      : 'bg-white border-2 border-slate-300 text-slate-400',
-                                    isCurrent && 'ring-4 ring-emerald-100 scale-110'
+                                      : 'bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 text-slate-400',
+                                    isCurrent && 'ring-4 ring-emerald-100 dark:ring-emerald-900/60 scale-110'
                                   )}
                                 >
                                   {isCompleted ? <CheckCircle2 size={16} /> : idx + 1}
@@ -471,7 +471,7 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                                 <span
                                   className={cn(
                                     'text-[10px] mt-2 font-bold line-clamp-1',
-                                    isCompleted ? 'text-slate-900' : 'text-slate-400'
+                                    isCompleted ? 'text-slate-900 dark:text-slate-100' : 'text-slate-400 dark:text-slate-500'
                                   )}
                                 >
                                   {step.label}
@@ -494,7 +494,7 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                         <Button
                           variant="secondary"
                           onClick={() => onNavigateToTab('shop')}
-                          className="flex-1 text-xs font-bold border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100"
+                          className="flex-1 text-xs font-bold border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70"
                         >
                           <PlusCircle size={15} />
                           <span>{t('addMoreItems', lang)}</span>
@@ -511,18 +511,18 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                     )}
 
                     {/* 3. Itemized Bill with Price Adjustment Transparency */}
-                    <div className="bg-white rounded-2xl p-4 border border-slate-200">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
                       <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                          Itemized Order List
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                          {t('itemizedOrderList', lang)}
                         </h4>
-                        <span className="text-xs text-slate-400 font-semibold">{lines.length} items</span>
+                        <span className="text-xs text-slate-400 font-semibold">{lines.length} {t('itemsLabel', lang)}</span>
                       </div>
 
                       {lines.length === 0 ? (
-                        <div className="py-4 text-center text-xs text-slate-400">Loading order items...</div>
+                        <div className="py-4 text-center text-xs text-slate-400">{t('loadingOrderItems', lang)}</div>
                       ) : (
-                        <div className="divide-y divide-slate-100">
+                        <div className="divide-y divide-slate-100 dark:divide-slate-800">
                           {lines.map((l) => {
                             const isRateAdjusted =
                               l.original_unit_price > 0 && l.original_unit_price !== l.final_unit_price;
@@ -530,15 +530,15 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                             return (
                               <div key={l.id} className="py-2.5 flex items-start justify-between gap-3 text-xs">
                                 <div className="min-w-0">
-                                  <p className="font-bold text-slate-900">{l.item_name_snapshot}</p>
-                                  <p className="text-slate-500 mt-0.5">
-                                    Qty: <strong className="text-slate-800">{l.quantity}</strong> ×{' '}
+                                  <p className="font-bold text-slate-900 dark:text-slate-100">{l.item_name_snapshot}</p>
+                                  <p className="text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Qty: <strong className="text-slate-800 dark:text-slate-200">{l.quantity}</strong> ×{' '}
                                     {isRateAdjusted ? (
                                       <span>
                                         <span className="line-through text-slate-400">
                                           {formatINR(l.original_unit_price)}
                                         </span>{' '}
-                                        <strong className="text-emerald-700">
+                                        <strong className="text-emerald-700 dark:text-emerald-400">
                                           {formatINR(l.final_unit_price)}
                                         </strong>
                                       </span>
@@ -548,10 +548,10 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                                   </p>
                                 </div>
                                 <div className="text-right shrink-0">
-                                  <p className="font-bold text-slate-900">{formatINR(l.line_total)}</p>
+                                  <p className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(l.line_total)}</p>
                                   {isRateAdjusted && (
-                                    <span className="text-[10px] font-semibold text-emerald-600">
-                                      Rate Adjusted by Wholesaler
+                                    <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                      {t('rateAdjustedByWholesaler', lang)}
                                     </span>
                                   )}
                                 </div>
@@ -562,55 +562,55 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                       )}
 
                       {/* Pricing Summary */}
-                      <div className="mt-3 pt-3 border-t border-slate-200 space-y-1.5 text-xs">
-                        <div className="flex justify-between text-slate-600">
-                          <span>Subtotal</span>
-                          <span className="font-semibold text-slate-800">{formatINR(order.subtotal)}</span>
+                      <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+                        <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                          <span>{t('subtotalLabel', lang)}</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">{formatINR(order.subtotal)}</span>
                         </div>
                         {order.discount_amount > 0 && (
-                          <div className="flex justify-between text-emerald-700 font-semibold">
+                          <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
                             <span>{t('discountGiven', lang)}</span>
                             <span>- {formatINR(order.discount_amount)}</span>
                           </div>
                         )}
-                        <div className="pt-1.5 border-t border-slate-200 flex justify-between font-extrabold text-sm text-slate-900">
-                          <span>Final Total</span>
-                          <span className="text-emerald-800 text-base">{formatINR(order.final_total)}</span>
+                        <div className="pt-1.5 border-t border-slate-200 dark:border-slate-800 flex justify-between font-extrabold text-sm text-slate-900 dark:text-slate-100">
+                          <span>{t('finalTotalLabel', lang)}</span>
+                          <span className="text-emerald-800 dark:text-emerald-400 text-base tabular-nums">{formatINR(order.final_total)}</span>
                         </div>
                       </div>
                     </div>
 
                     {/* 4. Payment Settlement Summary & Delivery Proof (if completed) */}
                     {(order.status === 'delivered' || order.paid_amount > 0 || order.khata_amount > 0) && (
-                      <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-2">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                           {t('paymentBreakdown', lang)}
                         </h4>
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700">
                             <span className="text-slate-400 block text-[10px] font-semibold uppercase">
-                              Payment Mode
+                              {t('paymentModeLabel', lang)}
                             </span>
-                            <span className="font-bold text-slate-800 uppercase">
-                              {order.payment_mode || 'Pending Settlement'}
+                            <span className="font-bold text-slate-800 dark:text-slate-100 uppercase">
+                              {order.payment_mode || t('pendingSettlement', lang)}
                             </span>
                           </div>
 
-                          <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
-                            <span className="text-emerald-700 block text-[10px] font-semibold uppercase">
-                              Amount Paid
+                          <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/60">
+                            <span className="text-emerald-700 dark:text-emerald-400 block text-[10px] font-semibold uppercase">
+                              {t('amountPaidLabel', lang)}
                             </span>
-                            <span className="font-bold text-emerald-950">
+                            <span className="font-bold text-emerald-950 dark:text-emerald-200 tabular-nums">
                               {formatINR(order.paid_amount)}
                             </span>
                           </div>
 
-                          <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-100">
-                            <span className="text-amber-700 block text-[10px] font-semibold uppercase">
-                              Added to Ledger
+                          <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-800/60">
+                            <span className="text-amber-700 dark:text-amber-400 block text-[10px] font-semibold uppercase">
+                              {t('addedToKhata', lang)}
                             </span>
-                            <span className="font-bold text-amber-950">
+                            <span className="font-bold text-amber-950 dark:text-amber-200 tabular-nums">
                               {formatINR(order.khata_amount)}
                             </span>
                           </div>
@@ -621,7 +621,7 @@ export function OrdersScreen({ onNavigateToTab, selectedOrderIdFromShop }: Order
                           <div className="pt-2">
                             <button
                               onClick={() => setProofPhotoModal(order.delivery_proof_url)}
-                              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 cursor-pointer"
                             >
                               <Camera size={14} />
                               <span>{t('proofPhoto', lang)} (Tap to view)</span>

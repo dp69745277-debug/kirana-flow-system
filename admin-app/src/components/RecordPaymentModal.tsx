@@ -155,7 +155,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               type="button"
               onClick={() => handleDaysPreset(30, 'monthly')}
               className={`text-xs px-3 py-1.5 rounded-lg border font-semibold transition-colors ${
-                daysToAdd === 30 ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-600'
+                daysToAdd === 30 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
               }`}
             >
               +30 Days (1 Month)
@@ -164,7 +164,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               type="button"
               onClick={() => handleDaysPreset(90, 'quarterly')}
               className={`text-xs px-3 py-1.5 rounded-lg border font-semibold transition-colors ${
-                daysToAdd === 90 ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-600'
+                daysToAdd === 90 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
               }`}
             >
               +90 Days (Quarterly)
@@ -173,7 +173,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               type="button"
               onClick={() => handleDaysPreset(365, 'yearly')}
               className={`text-xs px-3 py-1.5 rounded-lg border font-semibold transition-colors ${
-                daysToAdd === 365 ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-600'
+                daysToAdd === 365 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
               }`}
             >
               +365 Days (1 Year)

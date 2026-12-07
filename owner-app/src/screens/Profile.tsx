@@ -193,15 +193,15 @@ export default function Profile() {
     <div className="space-y-4 max-w-2xl">
       {toastNode}
       <MetricStrip>
-        <MetricTile label="Store ID" value={store.store_code} icon={<Copy size={14} />} tone="slate" accentHex={personality.hex} />
-        <MetricTile label="Store Type" value={TYPE_LABEL[store.store_type?.toLowerCase() || 'retail'] ?? store.store_type} icon={<ShieldCheck size={14} />} tone="teal" accentHex={personality.hex} />
-        <MetricTile label="GSTIN" value={form.gstin || 'Not set'} icon={<ShieldCheck size={14} />} tone={form.gstin ? 'green' : 'amber'} accentHex={personality.hex} />
-        <MetricTile label="UPI ID" value={form.upi_id || 'Not set'} icon={<CreditCard size={14} />} tone={form.upi_id ? 'green' : 'amber'} accentHex={personality.hex} />
+        <MetricTile label={t('profile.storeId')} value={store.store_code} raw icon={<Copy size={14} />} tone="slate" accentHex={personality.hex} />
+        <MetricTile label={t('profile.storeType')} value={TYPE_LABEL[store.store_type?.toLowerCase() || 'retail'] ?? store.store_type} raw icon={<ShieldCheck size={14} />} tone="teal" accentHex={personality.hex} />
+        <MetricTile label={t('profile.gstin')} value={form.gstin || t('profile.notSet')} raw icon={<ShieldCheck size={14} />} tone={form.gstin ? 'green' : 'amber'} accentHex={personality.hex} />
+        <MetricTile label={t('profile.upiId')} value={form.upi_id || t('profile.notSet')} raw icon={<CreditCard size={14} />} tone={form.upi_id ? 'green' : 'amber'} accentHex={personality.hex} />
       </MetricStrip>
       <Card className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-slate-500">Store ID (read-only)</p>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('profile.storeIdReadonly')}</p>
             <p className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               {store.store_code}
               <button onClick={copyCode} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-emerald-600">
@@ -209,7 +209,7 @@ export default function Profile() {
               </button>
             </p>
             <p className="text-[11px] text-slate-400">
-              {isMandi ? 'Share this Store ID with buyers to connect' : 'Share this Store ID with suppliers or support'}
+              {isMandi ? t('profile.shareMandiHint') : t('profile.shareSupportHint')}
             </p>
           </div>
           <div className="text-right flex flex-col items-end gap-2">
@@ -234,7 +234,7 @@ export default function Profile() {
             </h3>
             <label className="min-h-[42px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
               <Upload size={14} className="text-teal-700 dark:text-teal-400" />
-              <span>{uploadingPhoto ? 'Uploading…' : 'Upload Photo'}</span>
+              <span>{uploadingPhoto ? t('profile.uploading') : t('profile.uploadPhoto')}</span>
               <input type="file" accept="image/*" className="hidden" onChange={(e) => void handlePhotoUpload(e)} disabled={uploadingPhoto} />
             </label>
           </div>
@@ -242,26 +242,26 @@ export default function Profile() {
           {form.photo_url && (
             <div className="flex items-center gap-3">
               <img src={form.photo_url} alt={form.shop_name} className="h-14 w-14 rounded-xl object-cover border border-slate-200 dark:border-slate-700 bg-white" />
-              <span className="text-xs text-slate-500 dark:text-slate-400">Shown on your Digital Card & buyer catalog</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">{t('profile.photoHint')}</span>
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div><Label>Owner Name</Label><Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} /></div>
-            <div><Label>Store Name</Label><Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} /></div>
+            <div><Label>{t('profile.ownerName')}</Label><Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} /></div>
+            <div><Label>{t('profile.storeName')}</Label><Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} /></div>
             {isMandi && (
               <>
-                <div><Label>Market / Warehouse</Label><Input placeholder="e.g. Central Wholesale Market" value={form.market_yard} onChange={(e) => setForm({ ...form, market_yard: e.target.value })} /></div>
-                <div><Label>Unit / Shop No.</Label><Input placeholder="e.g. Unit No. 142" value={form.gala_number} onChange={(e) => setForm({ ...form, gala_number: e.target.value })} /></div>
+                <div><Label>{t('pedhi.marketYard')}</Label><Input placeholder="e.g. Central Wholesale Market" value={form.market_yard} onChange={(e) => setForm({ ...form, market_yard: e.target.value })} /></div>
+                <div><Label>{t('pedhi.galaNumber')}</Label><Input placeholder="e.g. Unit No. 142" value={form.gala_number} onChange={(e) => setForm({ ...form, gala_number: e.target.value })} /></div>
               </>
             )}
-            <div><Label>City</Label><Input placeholder="e.g. Pune" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></div>
-            <div><Label>State</Label><Input placeholder="e.g. Maharashtra" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} /></div>
-            <div><Label>Mobile Number</Label><Input inputMode="numeric" maxLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') })} /></div>
-            <div><Label>WhatsApp Business No.</Label><Input inputMode="numeric" maxLength={12} value={form.whatsapp_number} onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value.replace(/\D/g, '') })} /></div>
-            <div><Label>Business UPI ID</Label><Input value={form.upi_id} onChange={(e) => setForm({ ...form, upi_id: e.target.value })} placeholder="store@upi" /></div>
+            <div><Label>{t('profile.city')}</Label><Input placeholder="e.g. Pune" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></div>
+            <div><Label>{t('profile.state')}</Label><Input placeholder="e.g. Maharashtra" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} /></div>
+            <div><Label>{t('profile.mobileNumber')}</Label><Input inputMode="numeric" maxLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') })} /></div>
+            <div><Label>{t('profile.whatsappNo')}</Label><Input inputMode="numeric" maxLength={12} value={form.whatsapp_number} onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value.replace(/\D/g, '') })} /></div>
+            <div><Label>{t('profile.businessUpi')}</Label><Input value={form.upi_id} onChange={(e) => setForm({ ...form, upi_id: e.target.value })} placeholder="store@upi" /></div>
             <div>
-              <Label>Google Maps Pin</Label>
+              <Label>{t('profile.mapsPin')}</Label>
               <div className="flex gap-1.5">
                 <Input value={form.maps_url} onChange={(e) => setForm({ ...form, maps_url: e.target.value })} placeholder="https://maps.google.com/..." />
                 <Button type="button" variant="secondary" onClick={handlePinCurrentGps} title="Use current GPS location" className="shrink-0 px-2.5">
@@ -270,7 +270,7 @@ export default function Profile() {
               </div>
             </div>
             <div className="sm:col-span-2">
-              <Label>{isMandi ? 'Full Address' : 'Shop Address'}</Label>
+              <Label>{isMandi ? t('profile.fullAddress') : t('profile.shopAddress')}</Label>
               <Input
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -287,23 +287,23 @@ export default function Profile() {
               className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline py-1"
             >
               {showMoreDetails ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-              {showMoreDetails ? t('cta.lessDetails') : `${t('cta.moreDetails')} (GSTIN & Alert Settings)`}
+              {showMoreDetails ? t('cta.lessDetails') : `${t('cta.moreDetails')} (${t('profile.moreGstinHint')})`}
             </button>
 
             {showMoreDetails && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 p-3 rounded-xl bg-[#FAF9F6] dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
                 <div><Label>{t('pedhi.gstin')}</Label><Input value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} placeholder="27AAAAA0000A1Z5" /></div>
-                <div><Label>Default Dead Stock Days</Label><Input type="number" value={form.dead_stock_days} onChange={(e) => setForm({ ...form, dead_stock_days: Number(e.target.value) })} /></div>
+                <div><Label>{t('profile.deadStockDays')}</Label><Input type="number" value={form.dead_stock_days} onChange={(e) => setForm({ ...form, dead_stock_days: Number(e.target.value) })} /></div>
               </div>
             )}
           </div>
 
           <Button className="min-h-[48px] px-5 bg-brand text-white font-bold" onClick={() => void save()} disabled={busy}>
-            <Save size={16} /> {busy ? 'Saving…' : t('cta.save')}
+            <Save size={16} /> {busy ? t('cta.saving') : t('cta.save')}
           </Button>
         </Card>
       ) : (
-        <Card className="p-4 text-sm text-slate-500">Only the owner can edit shop details.</Card>
+        <Card className="p-4 text-sm text-slate-500 dark:text-slate-400">{t('profile.ownerOnlyEdit')}</Card>
       )}
 
       {isOwner && (
@@ -312,11 +312,11 @@ export default function Profile() {
             <div>
               <h3 className="font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <CreditCard size={18} className="text-emerald-600" />
-                Payment Gateway Settings
+                {t('profile.gatewayTitle')}
               </h3>
             </div>
             <Badge tone={gatewayForm.is_enabled ? 'green' : 'slate'}>
-              {gatewayForm.is_enabled ? (gatewayForm.mode === 'live' ? 'Live' : 'Test Mode') : 'Disabled'}
+              {gatewayForm.is_enabled ? (gatewayForm.mode === 'live' ? t('profile.gatewayEnabled') : t('profile.gatewayTest')) : t('profile.gatewayDisabled')}
             </Badge>
           </div>
 
@@ -324,7 +324,7 @@ export default function Profile() {
             {/* Provider and Mode selection */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <Label>Gateway Provider</Label>
+                <Label>{t('profile.gatewayProvider')}</Label>
                 <Select
                   value={gatewayForm.provider}
                   onChange={(e) => setGatewayForm({ ...gatewayForm, provider: e.target.value as PaymentGatewayProvider })}
@@ -336,7 +336,7 @@ export default function Profile() {
               </div>
 
               <div>
-                <Label>Gateway Status</Label>
+                <Label>{t('profile.gatewayTitle')}</Label>
                 <Select
                   value={gatewayForm.is_enabled ? '1' : '0'}
                   onChange={(e) => setGatewayForm({ ...gatewayForm, is_enabled: e.target.value === '1' })}
@@ -347,7 +347,7 @@ export default function Profile() {
               </div>
 
               <div>
-                <Label>Environment Mode</Label>
+                <Label>{t('profile.gatewayMode')}</Label>
                 <Select
                   value={gatewayForm.mode}
                   onChange={(e) => setGatewayForm({ ...gatewayForm, mode: e.target.value as PaymentGatewayMode })}
@@ -363,11 +363,10 @@ export default function Profile() {
             {gatewayForm.provider === 'manual_upi' && (
               <div className="rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/60 p-3 text-xs text-emerald-800 dark:text-emerald-200 space-y-1">
                 <p className="font-semibold flex items-center gap-1.5">
-                  <QrCode size={14} /> Manual UPI Mode
+                  <QrCode size={14} /> {t('profile.manualUpiTitle')}
                 </p>
                 <p>
-                  Staff and Customers will pay directly to your shop UPI ID ({form.upi_id || 'store@upi'}).
-                  Payments are verified manually by staff before order completion.
+                  {t('profile.manualUpiDesc').replace('{upi}', form.upi_id || 'store@upi')}
                 </p>
               </div>
             )}
@@ -376,7 +375,7 @@ export default function Profile() {
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 p-3.5 space-y-3">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                   <ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400" />
-                  Custom Gateway API Credentials
+                  {t('profile.customCreds')}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -509,7 +508,7 @@ export default function Profile() {
 
             {/* Read-only Webhook URL */}
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-1.5">
-              <Label>Webhook Callback URL (Paste in your Gateway Dashboard)</Label>
+              <Label>{t('profile.webhookLabel')}</Label>
               <div className="flex items-center gap-2">
                 <input
                   readOnly
@@ -518,28 +517,28 @@ export default function Profile() {
                 />
                 <Button variant="secondary" className="!py-2 !px-3 shrink-0 text-xs" onClick={copyWebhookUrl}>
                   {webhookCopied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                  {webhookCopied ? 'Copied' : 'Copy'}
+                  {webhookCopied ? t('cta.copied') : t('cta.copy')}
                 </Button>
               </div>
-              <p className="text-[11px] text-slate-400">Receives instant confirmation for UPI QR and payment links.</p>
+              <p className="text-[11px] text-slate-400">{t('profile.webhookHint')}</p>
             </div>
 
             <Button onClick={saveGateway} disabled={gatewaySaving}>
-              <Save size={15} /> {gatewaySaving ? 'Saving…' : 'Save Gateway Settings'}
+              <Save size={15} /> {gatewaySaving ? t('cta.saving') : t('profile.saveGateway')}
             </Button>
           </div>
         </Card>
       )}
 
       <Card className="p-4">
-        <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Language</h3>
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('profile.language')}</h3>
         <LanguageSwitcher />
       </Card>
 
       <Card className="p-4">
-        <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-2">Your Account</h3>
-        <p className="text-sm text-slate-500">{user.name} · +91 {user.phone} · {user.role === 'owner' ? 'Owner' : 'Staff'}</p>
-        <p className="text-xs text-slate-400 mt-1">Logged in with mobile number + password</p>
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-2">{t('profile.yourAccount')}</h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{user.name} · +91 {user.phone} · {user.role === 'owner' ? t('profile.owner') : t('profile.staff')}</p>
+        <p className="text-xs text-slate-400 mt-1">{t('profile.loginMethod')}</p>
       </Card>
 
       {isOwner && (
@@ -549,9 +548,9 @@ export default function Profile() {
               <AlertTriangle size={18} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Danger Zone</h3>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t('profile.dangerZone')}</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-                Permanently delete this store, all orders, inventory, ledger entries, staff accounts, and login credentials. Your phone number can be re-registered immediately afterwards.
+                {t('profile.dangerDesc')}
               </p>
             </div>
           </div>
@@ -564,7 +563,7 @@ export default function Profile() {
             }}
             className="min-h-[42px] px-4 text-xs font-semibold"
           >
-            <Trash2 size={15} /> Delete Store Permanently
+            <Trash2 size={15} /> {t('profile.deleteStore')}
           </Button>
         </Card>
       )}

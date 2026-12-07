@@ -128,7 +128,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
   }, [store, wholesale]);
 
   if (!store) return null;
-  if (loading) return <Spinner label="Loading dashboard…" />;
+  if (loading) return <Spinner label={t('dash.loading')} />;
 
   const godownValue = items.reduce((s, i) => s + i.current_stock * (i.avg_base_price || 0), 0);
   const itemPriceMap = new Map<string, number>(items.map((i) => [i.id, i.avg_base_price || i.retail_price || 0]));
@@ -256,7 +256,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
           <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${personality.dotClass}`} />
           <div className="min-w-0">
             <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: personality.hex }}>
-              {personality.label} Workspace
+              {t(`storeType.${storeTypeLower === 'hybrid' ? 'mix' : storeTypeLower}`, personality.label)} {t('header.workspace')}
             </span>
           </div>
         </div>
@@ -267,7 +267,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
             className="text-xs font-bold hover:underline shrink-0"
             style={{ color: personality.hex }}
           >
-            My Plan &rarr;
+            {t('nav.plan')} &rarr;
           </button>
         )}
       </div>
@@ -276,7 +276,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
       {showDispatch && pendingOtpCount > 0 && (
         <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm font-bold text-amber-900 dark:text-amber-200">
-            {pendingOtpCount} Cash-in-Transit Handover OTP{pendingOtpCount > 1 ? 's' : ''} waiting for your confirmation
+            {pendingOtpCount} {t('dash.otpWaiting')}
           </div>
           <Button onClick={() => setPage('dispatches')} className="min-h-[44px] bg-brand text-white text-xs font-bold">
             {t('cta.confirmOtp')}
@@ -317,15 +317,15 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {showGodown && (
           <ExecutiveKpiCard
-            label="Inventory Value"
+            label={t('dash.inventoryValue')}
             value={godownValue}
             prefix="₹"
             sparkline={valueSpark}
             sparkColor={personality.hex}
             accentHex={personality.hex}
-            pillLabel={`${items.length} active SKUs`}
+            pillLabel={`${items.length} ${t('dash.activeSkus')}`}
             pillTone={lowStock.length > 0 ? 'amber' : 'emerald'}
-            subtext={lowStock.length > 0 ? `${lowStock.length} low stock` : 'All stock healthy'}
+            subtext={lowStock.length > 0 ? `${lowStock.length} ${t('dash.lowStock')}` : t('dash.allHealthy')}
             icon={<Wallet size={14} />}
             onClick={() => setPage('inventory')}
           />
@@ -333,15 +333,15 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
 
         {showGodown && (
           <ExecutiveKpiCard
-            label="Stock In Today"
+            label={t('dash.stockInToday')}
             value={todayIn.reduce((s, entry) => s + entry.quantity, 0)}
             prefix="+"
             sparkline={stockInSpark}
             sparkColor="#10b981"
             accentHex={personality.hex}
-            pillLabel={`${todayIn.length} entries`}
+            pillLabel={`${todayIn.length} ${t('dash.entries')}`}
             pillTone="emerald"
-            subtext={`Out today: -${todayOut.reduce((s, entry) => s + entry.quantity, 0).toLocaleString('en-IN')}`}
+            subtext={`${t('dash.outToday')}: -${todayOut.reduce((s, entry) => s + entry.quantity, 0).toLocaleString('en-IN')}`}
             icon={<ArrowDownToLine size={14} />}
             onClick={() => setPage('inventory')}
           />
@@ -349,28 +349,28 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
 
         {wholesale && showBilling ? (
           <ExecutiveKpiCard
-            label="Sales Trend"
+            label={t('dash.salesTrend')}
             value={chartDays.reduce((s, d) => s + d.sales, 0)}
             prefix="₹"
             sparkline={salesSpark}
             sparkColor="#0ea5e9"
             accentHex={personality.hex}
-            pillLabel={`${pendingOrders} pending orders`}
+            pillLabel={`${pendingOrders} ${t('dash.pendingOrders')}`}
             pillTone={pendingOrders > 0 ? 'amber' : 'emerald'}
-            subtext={`Last ${range} days`}
+            subtext={t('dash.lastDays').replace('{n}', String(range))}
             icon={<ShoppingCart size={14} />}
             onClick={() => setPage('orders')}
           />
         ) : (
           <ExecutiveKpiCard
-            label="Stock Out Today"
+            label={t('dash.stockOutToday')}
             value={todayOut.reduce((s, entry) => s + entry.quantity, 0)}
             sparkline={stockOutSpark}
             sparkColor="#f59e0b"
             accentHex={personality.hex}
-            pillLabel={`${todayOut.length} entries`}
+            pillLabel={`${todayOut.length} ${t('dash.entries')}`}
             pillTone="amber"
-            subtext={`${lowStock.length} low stock items`}
+            subtext={`${lowStock.length} ${t('dash.lowStockItems')}`}
             icon={<ArrowUpFromLine size={14} />}
             onClick={() => setPage('inventory')}
           />
@@ -378,29 +378,29 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
 
         {wholesale && showKhata ? (
           <ExecutiveKpiCard
-            label="Credit Ledger"
+            label={t('dash.creditLedger')}
             value={totalKhata}
             prefix="₹"
             sparkline={salesSpark}
             sparkColor={overdueCustomers > 0 ? '#ef4444' : '#f59e0b'}
             accentHex={personality.hex}
-            pillLabel={overdueCustomers > 0 ? `${overdueCustomers} overdue` : 'Within limits'}
+            pillLabel={overdueCustomers > 0 ? `${overdueCustomers} ${t('dash.overdue')}` : t('dash.withinLimits')}
             pillTone={overdueCustomers > 0 ? 'rose' : 'slate'}
-            subtext={`${customers.length} accounts`}
+            subtext={`${customers.length} ${t('dash.accounts')}`}
             icon={<BookOpen size={14} />}
             onClick={() => setPage('customers')}
           />
         ) : (
           <ExecutiveKpiCard
-            label="Supplier Payable"
+            label={t('dash.supplierPayable')}
             value={agencyPayable}
             prefix="₹"
             sparkline={stockInSpark}
             sparkColor="#ef4444"
             accentHex={personality.hex}
-            pillLabel={`${agencies.length} suppliers`}
+            pillLabel={`${agencies.length} ${t('dash.suppliers')}`}
             pillTone={agencyPayable > 0 ? 'amber' : 'emerald'}
-            subtext={agencyPayable > 0 ? 'Balance due' : 'Settled'}
+            subtext={agencyPayable > 0 ? t('dash.balanceDue') : t('dash.settled')}
             icon={<Truck size={14} />}
             onClick={() => setPage('agencies')}
           />
@@ -423,7 +423,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
                     onClick={() => setPage('hisaab')}
                     className="text-[11px] font-bold text-teal-700 dark:text-teal-400 hover:underline"
                   >
-                    + Daily Summary
+                    {t('dash.addDailySummary')}
                   </button>
                 ) : undefined
               }
@@ -443,9 +443,9 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
       {/* Operational Widgets */}
       <div className="grid lg:grid-cols-3 gap-4">
         {/* Today's activity */}
-        <Panel title="Today's Activity" className="rounded-xl border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]" bodyClassName="p-0">
+        <Panel title={t('dash.todaysActivity')} className="rounded-xl border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]" bodyClassName="p-0">
           {audit.length === 0 ? (
-            <p className="text-sm text-slate-400 py-6 text-center">No activity yet today</p>
+            <p className="text-sm text-slate-400 py-6 text-center">{t('dash.noActivity')}</p>
           ) : (
             <ul className="divide-y divide-slate-100 dark:divide-white/[0.06] max-h-64 overflow-y-auto">
               {audit.map((a) => (
@@ -461,13 +461,13 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
         {/* Low stock */}
         {showGodown && (
           <Panel
-            title="Low Stock Alerts"
+            title={t('dash.lowStockAlerts')}
             className="rounded-xl border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]"
             bodyClassName="p-0"
             actions={<StatusPill tone={lowStock.length ? 'amber' : 'green'} dot>{lowStock.length}</StatusPill>}
           >
             {lowStock.length === 0 ? (
-              <p className="text-sm text-slate-400 py-6 text-center">All items healthy</p>
+              <p className="text-sm text-slate-400 py-6 text-center">{t('dash.allItemsHealthy')}</p>
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-white/[0.06] max-h-56 overflow-y-auto">
                 {lowStock.slice(0, 8).map((i) => (
@@ -483,9 +483,9 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
 
         {/* Quick inventory snapshot */}
         {showGodown && (
-          <Panel title="Inventory Snapshot" className="rounded-xl border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]" bodyClassName="p-0">
+          <Panel title={t('dash.inventorySnapshot')} className="rounded-xl border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]" bodyClassName="p-0">
             {items.length === 0 ? (
-              <EmptyState icon={<Package size={24} />} title="No items yet" message="Add items in Inventory." />
+              <EmptyState icon={<Package size={24} />} title={t('dash.noItemsYet')} message={t('dash.addItemsHint')} />
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-white/[0.06] max-h-56 overflow-y-auto">
                 {items.slice(0, 8).map((i) => (
@@ -505,9 +505,9 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
         {/* Wholesale Khata widgets */}
         {wholesale && showKhata && (
           <div className="space-y-4 lg:col-span-3 grid lg:grid-cols-2 gap-4">
-            <Panel title="Top Buying Customers" className="rounded-xl border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]" bodyClassName="p-0">
+            <Panel title={t('dash.topCustomers')} className="rounded-xl border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]" bodyClassName="p-0">
               {topCustomers.length === 0 ? (
-                <p className="text-sm text-slate-400 py-6 text-center">No customers yet</p>
+                <p className="text-sm text-slate-400 py-6 text-center">{t('dash.noCustomersYet')}</p>
               ) : (
                 <table className="w-full text-sm">
                   <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -521,16 +521,16 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
                 </table>
               )}
             </Panel>
-            <Panel title="Longest Overdue" className="rounded-xl border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]" bodyClassName="p-0">
+            <Panel title={t('dash.longestOverdue')} className="rounded-xl border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]" bodyClassName="p-0">
               {overdueList.length === 0 ? (
-                <p className="text-sm text-slate-400 py-6 text-center">No outstanding ledger</p>
+                <p className="text-sm text-slate-400 py-6 text-center">{t('dash.noOutstandingLedger')}</p>
               ) : (
                 <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                   {overdueList.map(({ c, days }) => (
                     <li key={c.id} className="flex items-center justify-between px-4 py-2 text-sm">
                       <span className="truncate text-slate-700 dark:text-slate-200">{c.shop_name}</span>
                       <StatusPill tone={days > 30 ? 'red' : days > 7 ? 'amber' : 'slate'}>
-                        {formatINR(c.current_khata_balance)} · {days === 999 ? 'no orders' : `${days}d`}
+                        {formatINR(c.current_khata_balance)} · {days === 999 ? t('dash.noOrders') : `${days}d`}
                       </StatusPill>
                     </li>
                   ))}

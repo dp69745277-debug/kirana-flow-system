@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CountUp, cn } from '@/components/ui';
+import { useLanguage } from '@/context/LanguageContext';
 import { formatINR } from '@/lib/format';
 
 /* ============================================================================
@@ -182,6 +183,7 @@ export function SalesStockAreaChart({
   accentHex?: string;
   ctaAction?: ReactNode;
 }) {
+  const { t } = useLanguage();
   const uid = useId().replace(/:/g, '');
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
@@ -240,18 +242,18 @@ export function SalesStockAreaChart({
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-              Sales &amp; Stock Flow
+              {t('dash.salesStockFlow')}
             </h3>
             <span className="text-[11px] font-semibold text-slate-400">({range}d)</span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs tabular-nums">
             <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-semibold">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: accentHex }} />
-              Sales: <strong className="text-slate-900 dark:text-white">{formatINR(totalSales)}</strong>
+              {t('dash.sales')}: <strong className="text-slate-900 dark:text-white">{formatINR(totalSales)}</strong>
             </span>
             <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-semibold">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
-              Stock Flow: <strong className="text-slate-900 dark:text-white">{formatINR(totalStockFlow)}</strong>
+              {t('dash.stockFlow')}: <strong className="text-slate-900 dark:text-white">{formatINR(totalStockFlow)}</strong>
             </span>
           </div>
         </div>
@@ -288,11 +290,11 @@ export function SalesStockAreaChart({
           >
             <div className="font-bold text-slate-300 mb-1">{activePoint.date}</div>
             <div className="flex items-center justify-between gap-4 tabular-nums">
-              <span className="text-emerald-400">Sales</span>
+              <span className="text-emerald-400">{t('dash.sales')}</span>
               <span className="font-bold">{formatINR(activePoint.sales)}</span>
             </div>
             <div className="flex items-center justify-between gap-4 tabular-nums">
-              <span className="text-amber-400">Stock Flow</span>
+              <span className="text-amber-400">{t('dash.stockFlow')}</span>
               <span className="font-bold">
                 {formatINR(activePoint.stockFlow)} ({activePoint.stockUnits}u)
               </span>
@@ -414,6 +416,7 @@ export function LedgerVsCashBar({
   onOpenHisaab?: () => void;
   onOpenCustomers?: () => void;
 }) {
+  const { t } = useLanguage();
   const [hoverPart, setHoverPart] = useState<'paid' | 'credit' | null>(null);
   const total = Math.max(0, paidCollected) + Math.max(0, pendingCredit);
   const paidPct = total > 0 ? Math.round((Math.max(0, paidCollected) / total) * 100) : 50;
@@ -424,9 +427,9 @@ export function LedgerVsCashBar({
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-            Ledger vs Cash Collection
+            {t('dash.ledgerVsCash')}
           </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">Paid receipts vs open credit dues</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{t('dash.ledgerVsCashSub')}</p>
         </div>
         <span className="text-xs font-extrabold tabular-nums text-slate-700 dark:text-slate-200">
           {formatINR(total)}
@@ -438,7 +441,7 @@ export function LedgerVsCashBar({
         {hoverPart && (
           <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between">
             <span>
-              {hoverPart === 'paid' ? 'Paid Collection (Cash & UPI)' : 'Pending Credit Ledger'}
+              {hoverPart === 'paid' ? t('dash.paidCollectionLabel') : t('dash.pendingCreditLabel')}
             </span>
             <span className="tabular-nums">
               {hoverPart === 'paid' ? `${formatINR(paidCollected)} (${paidPct}%)` : `${formatINR(pendingCredit)} (${creditPct}%)`}
@@ -464,11 +467,11 @@ export function LedgerVsCashBar({
         <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            Paid {total > 0 ? `${paidPct}%` : '0%'}
+            {t('dash.paidShort')} {total > 0 ? `${paidPct}%` : '0%'}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-amber-500" />
-            Credit {total > 0 ? `${creditPct}%` : '0%'}
+            {t('dash.creditShort')} {total > 0 ? `${creditPct}%` : '0%'}
           </span>
         </div>
       </div>
@@ -480,7 +483,7 @@ export function LedgerVsCashBar({
           onClick={onOpenHisaab}
           className="rounded-lg border border-slate-200/80 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] p-2.5 text-left hover:border-emerald-300 dark:hover:border-emerald-800 transition-colors"
         >
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Paid Cash &amp; UPI</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('dash.paidCashUpi')}</p>
           <p className="mt-1 text-sm font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
             {formatINR(paidCollected)}
           </p>
@@ -491,14 +494,14 @@ export function LedgerVsCashBar({
           onClick={onOpenCustomers}
           className="rounded-lg border border-slate-200/80 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] p-2.5 text-left hover:border-amber-300 dark:hover:border-amber-800 transition-colors"
         >
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pending Credit</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('dash.pendingCredit')}</p>
           <p className="mt-1 text-sm font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">
             {formatINR(pendingCredit)}
           </p>
         </button>
 
         <div className="rounded-lg border border-slate-200/80 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] p-2.5 text-left">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Supplier Payable</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('dash.supplierPayable')}</p>
           <p className="mt-1 text-sm font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">
             {formatINR(agencyPayable)}
           </p>

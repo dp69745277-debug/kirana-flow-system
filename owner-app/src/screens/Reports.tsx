@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
 import { Card, StatCard, Input, EmptyState, Spinner, cn } from '@/components/ui';
 import { formatINR, todayISO } from '@/lib/format';
@@ -11,6 +12,7 @@ type RangeKey = 'week' | 'month' | 'custom';
 
 export default function Reports() {
   const { store, isOwner, hasFeature, isModuleEnabled } = useApp();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [reportTab, setReportTab] = useState<'analytics' | 'deadstock'>('analytics');
   const [range, setRange] = useState<RangeKey>('week');
@@ -121,7 +123,7 @@ export default function Reports() {
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
           >
-            Analytics &amp; Aging
+            {t('rep.analyticsTab')}
           </button>
           <button
             type="button"
@@ -133,7 +135,7 @@ export default function Reports() {
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             )}
           >
-            Dead Stock
+            {t('inv.deadStock')}
           </button>
         </div>
       )}
@@ -146,7 +148,7 @@ export default function Reports() {
             {(['week', 'month', 'custom'] as RangeKey[]).map((r) => (
               <button key={r} onClick={() => setRange(r)}
                 className={cn('rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors', range === r ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}>
-                {r === 'week' ? 'This Week' : r === 'month' ? 'This Month' : 'Custom Range'}
+                {r === 'week' ? t('rep.thisWeek') : r === 'month' ? t('rep.thisMonth') : t('rep.customRange')}
               </button>
             ))}
             {range === 'custom' && (
@@ -158,15 +160,15 @@ export default function Reports() {
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <StatCard label="Inventory Value" value={formatINR(godownValue)} tone="green" />
-            <StatCard label="Total Dispatched Value" value={formatINR(dispatchedValue)} tone="amber" />
-            <StatCard label="Total Collections" value={formatINR(collections)} tone="teal" />
-            <StatCard label="Net Ledger Change" value={formatINR(khataChange)} tone={khataChange > 0 ? 'red' : 'green'} />
+            <StatCard label={t('inv.inventoryValue')} value={formatINR(godownValue)} tone="green" />
+            <StatCard label={t('rep.totalDispatched')} value={formatINR(dispatchedValue)} tone="amber" />
+            <StatCard label={t('rep.totalCollections')} value={formatINR(collections)} tone="teal" />
+            <StatCard label={t('rep.netLedgerChange')} value={formatINR(khataChange)} tone={khataChange > 0 ? 'red' : 'green'} />
           </div>
 
           <Card className="p-4">
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Per-Item Consumption Ranking</h3>
-            <Input placeholder="Search items…" value={search} onChange={(e) => setSearch(e.target.value)} className="mb-3" />
+            <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('rep.consumptionRanking')}</h3>
+            <Input placeholder={t('inv.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} className="mb-3" />
             {consumption.length === 0 ? (
               <EmptyState icon={<BarChart3 size={28} />} title="No dispatches in this range" />
             ) : (
@@ -188,7 +190,7 @@ export default function Reports() {
           {wholesale && (
             <div className="grid lg:grid-cols-2 gap-4">
               <Card className="p-4">
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Customer Leaderboard</h3>
+                <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('rep.customerLeaderboard')}</h3>
                 {leaderboard.length === 0 ? <p className="text-sm text-slate-400">No delivered orders in range</p> : (
                   <ul className="space-y-1.5">
                     {leaderboard.map((r, idx) => (
@@ -201,7 +203,7 @@ export default function Reports() {
                 )}
               </Card>
               <Card className="p-4">
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Overdue Ledger Aging</h3>
+                <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('rep.overdueAging')}</h3>
                 {aging.length === 0 ? <p className="text-sm text-slate-400">No outstanding ledger</p> : (
                   <ul className="space-y-1.5">
                     {aging.map(({ c, days }) => (

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { usePartnerAuth } from '@/context/PartnerAuthContext';
 import { useBrand } from '@/context/BrandContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { Badge, Button, Card, useToast } from '@/components/ui';
 import type { PartnerTab } from '@/components/Navbar';
@@ -24,6 +25,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
 }) => {
   const { partner, commissions, defaults, metrics, dataLoading, refreshData } = usePartnerAuth();
   const { brand } = useBrand();
+  const { t } = useLanguage();
   const { toast } = useToast();
 
   const [copiedCode, setCopiedCode] = useState(false);
@@ -74,7 +76,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Overview
+            {t('nav.overview')}
           </h1>
         </div>
 
@@ -85,7 +87,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
           onClick={() => void refreshData()}
           icon={<RefreshCw className="w-3.5 h-3.5" />}
         >
-          Refresh
+          {t('cta.refresh')}
         </Button>
       </div>
 
@@ -103,10 +105,10 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Your Active Commission Plan
+              {t('dash.commissionPlan')}
             </p>
             <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
-              Invite Stores &amp; Earn {effectiveType === 'flat' ? `₹${effectiveValue}` : `${effectiveValue}%`}
+              {t('dash.inviteEarn')} {effectiveType === 'flat' ? `₹${effectiveValue}` : `${effectiveValue}%`}
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -121,7 +123,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
           {/* Code Box */}
           <div className="lg:col-span-4 space-y-1.5">
             <span className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Your Referral Code
+              {t('dash.yourCode')}
             </span>
             <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
               <span className="font-mono text-base font-extrabold tracking-wider text-teal-800 dark:text-teal-300 select-all">
@@ -130,10 +132,10 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
               <button
                 type="button"
                 onClick={() => void copyText(partner.referral_code, 'code')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedCode ? 'Copied' : 'Copy'}
+                {copiedCode ? t('cta.copied') : t('cta.copy')}
               </button>
             </div>
           </div>
@@ -141,7 +143,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
           {/* Share Link Box */}
           <div className="lg:col-span-5 space-y-1.5">
             <span className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Shareable Store Signup Link
+              {t('dash.shareLink')}
             </span>
             <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
               <span className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate select-all">
@@ -150,10 +152,10 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
               <button
                 type="button"
                 onClick={() => void copyText(referralLink, 'link')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
               >
                 {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedLink ? 'Copied' : 'Copy Link'}
+                {copiedLink ? t('cta.copied') : t('cta.copyLink')}
               </button>
             </div>
           </div>
@@ -168,7 +170,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
               disabled={!partner.is_active}
               icon={<Share2 className="w-4 h-4" />}
             >
-              Share on WhatsApp
+              {t('cta.shareWa')}
             </Button>
           </div>
         </div>
@@ -179,12 +181,12 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
         <Card className="p-4 sm:p-5 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Total Referred Stores
+              {t('dash.totalReferred')}
             </p>
             <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
               {metrics.totalReferred}
             </p>
-            <p className="text-[11px] text-slate-400 mt-1">Signed up with your code</p>
+            <p className="text-[11px] text-slate-400 mt-1">{t('dash.signedUpCode')}</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
             <Store className="w-5 h-5" />
@@ -194,12 +196,12 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
         <Card className="p-4 sm:p-5 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Paid Active Stores
+              {t('dash.paidActive')}
             </p>
             <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
               {metrics.paidStores}
             </p>
-            <p className="text-[11px] text-slate-400 mt-1">Converted subscriptions</p>
+            <p className="text-[11px] text-slate-400 mt-1">{t('dash.convertedSubs')}</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-5 h-5" />
@@ -209,7 +211,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
         <Card className="p-4 sm:p-5 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Total Commission Earned
+              {t('dash.totalEarned')}
             </p>
             <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
               {formatCurrency(metrics.totalEarned)}
@@ -226,7 +228,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
         <Card className="p-4 sm:p-5 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Available Wallet Balance
+              {t('dash.availableWallet')}
             </p>
             <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
               {formatCurrency(metrics.availableBalance)}
@@ -236,7 +238,7 @@ export const DashboardScreen: React.FC<{ onNavigate: (tab: PartnerTab) => void }
               onClick={() => onNavigate('wallet')}
               className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 dark:text-teal-400 hover:underline mt-1"
             >
-              Withdraw to UPI <ArrowRight className="w-3 h-3" />
+              {t('cta.withdrawUpi')} <ArrowRight className="w-3 h-3" />
             </button>
           </div>
           <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 flex items-center justify-center shrink-0">

@@ -111,15 +111,15 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
       {/* Confirmation Modal on Successful Order */}
       {confirmationOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-fade-in">
-          <Card className="max-w-md w-full p-6 text-center shadow-2xl border-emerald-300">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+          <Card className="max-w-md w-full p-6 text-center shadow-2xl border-emerald-300 dark:border-emerald-800">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-3">
               <CheckCircle2 size={36} />
             </div>
-            <h2 className="text-xl font-extrabold text-slate-900">
-              {mergeWithActiveOrder && activeOpenOrder ? 'Order Updated!' : t('orderPlacedSuccess', lang)}
+            <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
+              {mergeWithActiveOrder && activeOpenOrder ? t('orderUpdatedSuccess', lang) : t('orderPlacedSuccess', lang)}
             </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Order <strong className="text-emerald-700">#{placedOrderNumber}</strong> has been received by{' '}
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Order <strong className="text-emerald-700 dark:text-emerald-400">#{placedOrderNumber}</strong> has been received by{' '}
               <strong>{store?.shop_name}</strong>.
             </p>
             <p className="text-xs text-slate-400 mt-1">
@@ -134,7 +134,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
                 }}
                 className="w-full font-bold py-3"
               >
-                <span>Track Order Live</span>
+                <span>{t('trackOrderLiveBtn', lang)}</span>
                 <ArrowRight size={16} />
               </Button>
               <Button
@@ -145,7 +145,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
                 }}
                 className="w-full"
               >
-                Continue Shopping
+                {t('continueShopping', lang)}
               </Button>
             </div>
           </Card>
@@ -155,9 +155,9 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
       {/* Top Heading */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{t('myCart', lang)}</h2>
-          <p className="text-xs text-slate-500">
-            {totalItemsCount} items ({totalUnitsCount} units)
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">{t('myCart', lang)}</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {totalItemsCount} {t('itemsLabel', lang)} ({totalUnitsCount} {t('unitsLabel', lang)})
           </p>
         </div>
         <button
@@ -165,7 +165,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
           className="text-xs font-semibold text-red-600 hover:text-red-700 flex items-center gap-1 cursor-pointer"
         >
           <Trash2 size={13} />
-          <span>Clear All</span>
+          <span>{t('clearAll', lang)}</span>
         </button>
       </div>
 
@@ -178,15 +178,15 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                   {t('activeOrderDetected', lang)}
                 </span>
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-200 text-emerald-900">
+                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-200 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200">
                   #{activeOpenOrder.order_number} ({activeOpenOrder.status})
                 </span>
               </div>
-              <p className="text-xs text-slate-600 mt-1">
-                Merge these items into your active order or place a separate one.
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                {t('mergeNotice', lang)}
               </p>
 
               {/* Radio Toggle between Merge vs Separate */}
@@ -196,7 +196,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
                     'flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-all',
                     mergeWithActiveOrder
                       ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                   )}
                 >
                   <input
@@ -209,7 +209,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
                   <div
                     className={cn(
                       'w-4 h-4 rounded-full border flex items-center justify-center shrink-0',
-                      mergeWithActiveOrder ? 'border-white bg-white text-emerald-600' : 'border-slate-300'
+                      mergeWithActiveOrder ? 'border-white bg-white text-emerald-600' : 'border-slate-300 dark:border-slate-600'
                     )}
                   >
                     {mergeWithActiveOrder && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
@@ -222,7 +222,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
                     'flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-all',
                     !mergeWithActiveOrder
                       ? 'bg-slate-800 text-white border-slate-800 shadow-xs'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                   )}
                 >
                   <input
@@ -235,7 +235,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
                   <div
                     className={cn(
                       'w-4 h-4 rounded-full border flex items-center justify-center shrink-0',
-                      !mergeWithActiveOrder ? 'border-white bg-white text-slate-800' : 'border-slate-300'
+                      !mergeWithActiveOrder ? 'border-white bg-white text-slate-800' : 'border-slate-300 dark:border-slate-600'
                     )}
                   >
                     {!mergeWithActiveOrder && <span className="w-2 h-2 rounded-full bg-slate-800" />}
@@ -265,17 +265,17 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
 
               {/* Stepper & Line Total */}
               <div className="flex items-center gap-3 shrink-0">
-                <div className="flex items-center bg-slate-50 border border-slate-200 rounded-xl p-0.5">
+                <div className="flex items-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-0.5">
                   <button
                     onClick={() => updateQty(item.id, quantity - 1)}
-                    className="w-7 h-7 rounded-lg text-slate-600 hover:bg-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-7 h-7 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center cursor-pointer transition-colors"
                   >
                     <Minus size={13} />
                   </button>
-                  <span className="w-8 text-center text-xs font-extrabold text-slate-900">{quantity}</span>
+                  <span className="w-8 text-center text-xs font-extrabold text-slate-900 dark:text-slate-100">{quantity}</span>
                   <button
                     onClick={() => updateQty(item.id, quantity + 1)}
-                    className="w-7 h-7 rounded-lg text-slate-600 hover:bg-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-7 h-7 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center cursor-pointer transition-colors"
                   >
                     <Plus size={13} />
                   </button>
@@ -287,7 +287,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
                     onClick={() => removeFromCart(item.id)}
                     className="text-[11px] text-red-500 hover:text-red-700 font-semibold cursor-pointer"
                   >
-                    Remove
+                    {t('removeLabel', lang)}
                   </button>
                 </div>
               </div>
@@ -298,7 +298,7 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
 
       {/* Fulfillment Mode Selection (Required — Radio Cards) */}
       <Card className="p-4 space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
           {t('fulfillmentMode', lang)}
         </h3>
 
@@ -309,25 +309,25 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
             className={cn(
               'p-3.5 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3',
               fulfillmentType === 'delivery'
-                ? 'border-emerald-600 bg-emerald-50/70 shadow-xs'
-                : 'border-slate-200 bg-white hover:border-slate-300'
+                ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40 shadow-xs'
+                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-600'
             )}
           >
             <div
               className={cn(
                 'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5',
-                fulfillmentType === 'delivery' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'
+                fulfillmentType === 'delivery' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
               )}
             >
               <Truck size={17} />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-900">{t('staffDelivery', lang)}</p>
-              <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
+              <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{t('staffDelivery', lang)}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
                 {t('staffDeliveryDesc', lang)}
               </p>
               {customer?.address && (
-                <p className="text-[11px] text-emerald-800 font-semibold mt-1.5 bg-emerald-100/60 px-2 py-0.5 rounded-md truncate">
+                <p className="text-[11px] text-emerald-800 dark:text-emerald-200 font-semibold mt-1.5 bg-emerald-100/60 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md truncate">
                   📍 {customer.address}
                 </p>
               )}
@@ -340,24 +340,24 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
             className={cn(
               'p-3.5 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3',
               fulfillmentType === 'pickup'
-                ? 'border-teal-600 bg-teal-50/70 shadow-xs'
-                : 'border-slate-200 bg-white hover:border-slate-300'
+                ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/40 shadow-xs'
+                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-600'
             )}
           >
             <div
               className={cn(
                 'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5',
-                fulfillmentType === 'pickup' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-500'
+                fulfillmentType === 'pickup' ? 'bg-teal-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
               )}
             >
               <Store size={17} />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-900">{t('selfPickup', lang)}</p>
-              <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
+              <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{t('selfPickup', lang)}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
                 {t('selfPickupDesc', lang)}
               </p>
-              <p className="text-[11px] text-teal-800 font-semibold mt-1.5 bg-teal-100/60 px-2 py-0.5 rounded-md truncate">
+              <p className="text-[11px] text-teal-800 dark:text-teal-200 font-semibold mt-1.5 bg-teal-100/60 dark:bg-teal-950/60 px-2 py-0.5 rounded-md truncate">
                 🏪 {store?.address || store?.shop_name}
               </p>
             </div>
@@ -398,19 +398,19 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
       </Card>
 
       {/* Bill Summary Card */}
-      <Card className="p-4 bg-slate-50/80 border-slate-200">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">
+      <Card className="p-4 bg-slate-50/80 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">
           {t('billSummary', lang)}
         </h3>
 
         <div className="space-y-2 text-sm">
-          <div className="flex justify-between text-slate-600">
+          <div className="flex justify-between text-slate-600 dark:text-slate-400">
             <span>{t('totalItems', lang)}</span>
-            <span className="font-semibold text-slate-800">{totalItemsCount}</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-100">{totalItemsCount}</span>
           </div>
-          <div className="flex justify-between text-slate-600">
+          <div className="flex justify-between text-slate-600 dark:text-slate-400">
             <span>{t('totalUnits', lang)}</span>
-            <span className="font-semibold text-slate-800">{totalUnitsCount} units</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-100">{totalUnitsCount} {t('unitsLabel', lang)}</span>
           </div>
           <div className="pt-2 border-t border-slate-200 dark:border-[#262b36] flex justify-between items-baseline">
             <span className="font-bold text-slate-900 dark:text-slate-100">{t('estimatedTotal', lang)}</span>
@@ -434,18 +434,18 @@ export function CartScreen({ onNavigateToTab, onOrderCompleted }: CartScreenProp
             {busy ? (
               <div className="flex items-center gap-2">
                 <Spinner label="" />
-                <span>Processing Order...</span>
+                <span>{t('processingOrder', lang)}</span>
               </div>
             ) : (
               <div className="flex items-center justify-between w-full px-2">
                 <div className="text-left">
                   <span className="block text-xs font-normal text-emerald-100">
-                    {mergeWithActiveOrder && activeOpenOrder ? 'Merge into Active Order' : 'Total Payable'}
+                    {mergeWithActiveOrder && activeOpenOrder ? t('mergeActiveOrderBtn', lang) : t('totalPayable', lang)}
                   </span>
                   <span className="text-base font-extrabold">{formatINR(estimatedTotal)}</span>
                 </div>
                 <div className="flex items-center gap-1.5 font-extrabold">
-                  <span>{mergeWithActiveOrder && activeOpenOrder ? 'Update Order' : t('placeOrder', lang)}</span>
+                  <span>{mergeWithActiveOrder && activeOpenOrder ? t('updateOrderBtn', lang) : t('placeOrder', lang)}</span>
                   <ArrowRight size={18} />
                 </div>
               </div>

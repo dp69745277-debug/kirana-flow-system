@@ -461,7 +461,7 @@ export const PartnersScreen: React.FC = () => {
                             size="xs"
                             variant="outline"
                             onClick={() => void handleRejectPayout(po)}
-                            className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                            className="text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                             icon={<XCircle className="w-3.5 h-3.5" />}
                           >
                             Reject
