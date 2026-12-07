@@ -21,7 +21,7 @@ import { Button, Input, Label, useToast, Spinner, BlurText } from '@/components/
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { LegalFooter } from '@/components/LegalPages';
-import { sendOtp, verifyOtp, sendResetOtp, verifyResetOtp, MODE as OTP_MODE } from '@/services/otp';
+import { sendOtp, verifyOtp, sendResetOtp, verifyResetOtp, type ServiceMode } from '@/services/otp';
 import {
   defaultModulesForStoreType,
   normalizeEnabledModules,
@@ -64,11 +64,16 @@ export default function AuthScreen({
   const [resetIdentifier, setResetIdentifier] = useState('');
   const [resetOtpInput, setResetOtpInput] = useState('');
   const [resetOtpBanner, setResetOtpBanner] = useState('');
+  const [resetOtpMode, setResetOtpMode] = useState<ServiceMode | ''>('');
+  const [resetOtpStatus, setResetOtpStatus] = useState('');
   const [resetNewPassword, setResetNewPassword] = useState('');
   const [resetConfirmPassword, setResetConfirmPassword] = useState('');
   const [resetError, setResetError] = useState('');
 
-  // OTP Dev helper state
+  // OTP state
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpMode, setOtpMode] = useState<ServiceMode | ''>('');
+  const [otpStatusMsg, setOtpStatusMsg] = useState('');
   const [otpBanner, setOtpBanner] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [otpVerified, setOtpVerified] = useState(false);
@@ -232,14 +237,23 @@ export default function AuthScreen({
     if (result.exists) {
       return show('This email or mobile number is already registered.', true);
     }
-    const res = await sendOtp(phone, 'whatsapp');
+    const res = await sendOtp(phone, 'whatsapp', 'signup');
     if (!res.sent) return show(res.message, true);
-    setOtpBanner(res.devOtp ? `${t('auth.devOtpBanner')}: ${res.devOtp}` : res.message);
+    setOtpSent(true);
+    setOtpVerified(false);
+    setOtpMode(res.mode);
+    if (res.mode === 'dev' && res.devOtp) {
+      setOtpBanner(`${t('auth.devOtpBanner')}: ${res.devOtp}`);
+      setOtpStatusMsg('');
+    } else {
+      setOtpBanner('');
+      setOtpStatusMsg(res.message || `OTP sent to +91 ${phone}`);
+    }
     show(res.message);
   }
 
   async function handleVerifyOtpCode() {
-    const res = await verifyOtp(phone, otpInput);
+    const res = await verifyOtp(phone, otpInput, 'signup');
     if (!res.valid) return show(res.message || 'Invalid OTP', true);
     setOtpVerified(true);
     show('Mobile verified via OTP!');
@@ -492,6 +506,8 @@ export default function AuthScreen({
     setResetIdentifier(phone);
     setResetOtpInput('');
     setResetOtpBanner('');
+    setResetOtpMode('');
+    setResetOtpStatus('');
     setResetNewPassword('');
     setResetConfirmPassword('');
     setForgotStep('identifier');
@@ -527,7 +543,14 @@ export default function AuthScreen({
         setResetError(otpRes.message || 'Could not send OTP.');
         return;
       }
-      setResetOtpBanner(otpRes.devOtp ? `Test OTP: ${otpRes.devOtp}` : otpRes.message);
+      setResetOtpMode(otpRes.mode);
+      if (otpRes.mode === 'dev' && otpRes.devOtp) {
+        setResetOtpBanner(`Test OTP: ${otpRes.devOtp}`);
+        setResetOtpStatus('');
+      } else {
+        setResetOtpBanner('');
+        setResetOtpStatus(otpRes.message || 'Verification OTP sent.');
+      }
       setResetOtpInput('');
       setForgotStep('otp');
     } catch (err: unknown) {
@@ -837,12 +860,16 @@ export default function AuthScreen({
 
               {forgotStep === 'otp' && (
                 <div className="space-y-3">
-                  {resetOtpBanner && (
+                  {resetOtpMode === 'dev' && resetOtpBanner ? (
                     <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-3 flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200">
                       <span>{resetOtpBanner}</span>
-                      <span className="uppercase text-[10px] opacity-75">{OTP_MODE}</span>
+                      <span className="uppercase text-[10px] opacity-75">DEV</span>
                     </div>
-                  )}
+                  ) : resetOtpStatus ? (
+                    <div className="rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 p-3 text-xs font-semibold text-teal-800 dark:text-teal-200">
+                      {resetOtpStatus}
+                    </div>
+                  ) : null}
                   <div>
                     <Label required>Enter 6-Digit OTP</Label>
                     <Input
@@ -925,7 +952,20 @@ export default function AuthScreen({
                 <div>
                   <Label required>Mobile Number</Label>
                   <div className="flex gap-2">
-                    <Input inputMode="numeric" maxLength={10} placeholder="10-digit mobile" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} />
+                    <Input
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="10-digit mobile"
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(e.target.value.replace(/\D/g, ''));
+                        setOtpSent(false);
+                        setOtpVerified(false);
+                        setOtpBanner('');
+                        setOtpStatusMsg('');
+                        setOtpInput('');
+                      }}
+                    />
                     <Button
                       type="button"
                       variant="secondary"
@@ -966,10 +1006,26 @@ export default function AuthScreen({
                   </div>
                 )}
 
-                {!duplicateExists && otpBanner && (
-                  <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-3 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200">
-                      <span>{otpBanner} ({OTP_MODE.toUpperCase()})</span>
+                {!duplicateExists && otpSent && (
+                  <div
+                    className={`rounded-xl border p-3 space-y-2 ${
+                      otpMode === 'dev' && otpBanner
+                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700'
+                        : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <div
+                      className={`flex items-center justify-between text-xs font-bold ${
+                        otpMode === 'dev' && otpBanner
+                          ? 'text-amber-900 dark:text-amber-200'
+                          : 'text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <span>
+                        {otpMode === 'dev' && otpBanner
+                          ? `${otpBanner} (DEV)`
+                          : otpStatusMsg || 'Enter the 6-digit verification OTP'}
+                      </span>
                       {otpVerified && <span className="text-emerald-700 inline-flex items-center gap-1"><ShieldCheck size={13} /> Verified</span>}
                     </div>
                     {!otpVerified && (

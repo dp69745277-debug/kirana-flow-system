@@ -20,7 +20,7 @@ import { supabase } from '@/lib/supabase';
 import { usePartnerAuth } from '@/context/PartnerAuthContext';
 import { useBrand } from '@/context/BrandContext';
 import { normalizePhone10 } from '@/lib/format';
-import { sendResetOtp, verifyResetOtp, MODE, DEV_TEST_OTP } from '@/services/otp';
+import { sendResetOtp, verifyResetOtp, type ServiceMode } from '@/services/otp';
 import { Button, Card, Input, Label, Badge, useToast } from '@/components/ui';
 import { LegalFooter } from '@/components/LegalPages';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
@@ -66,6 +66,8 @@ export const AuthScreen: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
+  const [otpMode, setOtpMode] = useState<ServiceMode | ''>('');
+  const [otpStatusMsg, setOtpStatusMsg] = useState('');
 
   useEffect(() => {
     supabase.rpc('get_partner_program_defaults').then(({ data, error }) => {
@@ -90,6 +92,8 @@ export const AuthScreen: React.FC = () => {
       setNewPassword('');
       setConfirmPassword('');
       setDevOtpHint(null);
+      setOtpMode('');
+      setOtpStatusMsg('');
     }
   };
 
@@ -198,7 +202,14 @@ export const AuthScreen: React.FC = () => {
         return;
       }
 
-      setDevOtpHint(otpRes.mode === 'dev' ? otpRes.devOtp || DEV_TEST_OTP : null);
+      setOtpMode(otpRes.mode);
+      if (otpRes.mode === 'dev' && otpRes.devOtp) {
+        setDevOtpHint(otpRes.devOtp);
+        setOtpStatusMsg('');
+      } else {
+        setDevOtpHint(null);
+        setOtpStatusMsg(otpRes.message || 'Verification OTP sent to your mobile.');
+      }
       setForgotStep(2);
       toast(otpRes.message, 'info');
     } finally {
@@ -607,19 +618,26 @@ export const AuthScreen: React.FC = () => {
 
               {forgotStep === 2 && (
                 <form onSubmit={handleVerifyResetOtp} className="space-y-3.5">
-                  {MODE === 'dev' && (
-                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 font-medium">
-                      Dev Test OTP Mode active — use OTP:{' '}
-                      <strong className="font-mono">{devOtpHint || DEV_TEST_OTP}</strong>
+                  {otpMode === 'dev' && devOtpHint ? (
+                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 font-medium flex items-center justify-between gap-2">
+                      <span>
+                        Dev Test OTP Mode active — use OTP:{' '}
+                        <strong className="font-mono">{devOtpHint}</strong>
+                      </span>
+                      <span className="uppercase text-[10px] font-bold opacity-80">DEV</span>
                     </div>
-                  )}
+                  ) : otpStatusMsg ? (
+                    <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-xs text-teal-800 dark:text-teal-200 font-semibold">
+                      {otpStatusMsg}
+                    </div>
+                  ) : null}
                   <div>
                     <Label required>Enter 6-Digit OTP</Label>
                     <Input
                       type="text"
                       inputMode="numeric"
                       maxLength={6}
-                      placeholder="123456"
+                      placeholder="Enter 6-digit OTP"
                       value={forgotOtp}
                       onChange={(e) => setForgotOtp(e.target.value)}
                       className="font-mono text-center tracking-widest text-base"

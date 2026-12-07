@@ -13,7 +13,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { useBrand } from '@/context/BrandContext';
-import { sendResetOtp, verifyResetOtp, MODE as OTP_MODE } from '@/services/otp';
+import { sendResetOtp, verifyResetOtp, type ServiceMode } from '@/services/otp';
 import { Button, Input, Label, Card, Badge, BlurText } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
@@ -37,6 +37,8 @@ export const LoginScreen: React.FC = () => {
   const [resetIdentifier, setResetIdentifier] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [otpBanner, setOtpBanner] = useState('');
+  const [otpServerMode, setOtpServerMode] = useState<ServiceMode | ''>('');
+  const [otpStatusText, setOtpStatusText] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -50,6 +52,8 @@ export const LoginScreen: React.FC = () => {
     setResetIdentifier(identifier.trim());
     setOtpInput('');
     setOtpBanner('');
+    setOtpServerMode('');
+    setOtpStatusText('');
     setNewPassword('');
     setConfirmPassword('');
     setForgotStep('identifier');
@@ -107,7 +111,14 @@ export const LoginScreen: React.FC = () => {
         return;
       }
 
-      setOtpBanner(otpRes.devOtp ? `Test OTP: ${otpRes.devOtp}` : otpRes.message);
+      setOtpServerMode(otpRes.mode);
+      if (otpRes.mode === 'dev' && otpRes.devOtp) {
+        setOtpBanner(`Test OTP: ${otpRes.devOtp}`);
+        setOtpStatusText('');
+      } else {
+        setOtpBanner('');
+        setOtpStatusText(otpRes.message || 'Verification OTP sent to your registered mobile.');
+      }
       setOtpInput('');
       setForgotStep('otp');
     } catch (err: unknown) {
@@ -356,12 +367,16 @@ export const LoginScreen: React.FC = () => {
 
               {forgotStep === 'otp' && (
                 <form onSubmit={handleVerifyResetOtp} className="space-y-4">
-                  {otpBanner && (
+                  {otpServerMode === 'dev' && otpBanner ? (
                     <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
                       <span>{otpBanner}</span>
-                      <span className="uppercase text-[10px] opacity-80">{OTP_MODE}</span>
+                      <span className="uppercase text-[10px] opacity-80">DEV</span>
                     </div>
-                  )}
+                  ) : otpStatusText ? (
+                    <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-xs font-semibold text-teal-800 dark:text-teal-200">
+                      {otpStatusText}
+                    </div>
+                  ) : null}
 
                   <div>
                     <Label required>Enter 6-Digit OTP</Label>

@@ -10,17 +10,23 @@ import {
   ShoppingBag,
   Clock,
   ShieldCheck,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Smartphone,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { useBrand } from '@/context/BrandContext';
 import { DefaultModulesCard } from '@/components/DefaultModulesCard';
 import { AdminsScreen } from '@/screens/Admins';
+import type { OtpProvider } from '@/lib/types';
 import {
   Card,
   Button,
   Input,
   Label,
+  Select,
   Textarea,
   Badge,
   ClickSpark,
@@ -61,16 +67,32 @@ export const SettingsScreen: React.FC = () => {
   );
   const [maintenanceEta, setMaintenanceEta] = useState('30 mins');
 
+  // OTP Gateway Settings state (API key stays write-only; never pulled to client)
+  const [otpProvider, setOtpProvider] = useState<OtpProvider>('dev');
+  const [otpGatewayUrl, setOtpGatewayUrl] = useState('');
+  const [otpGatewayApiKey, setOtpGatewayApiKey] = useState('');
+  const [showOtpApiKey, setShowOtpApiKey] = useState(false);
+  const [hasOtpApiKey, setHasOtpApiKey] = useState(false);
+  const [otpApiKeyHint, setOtpApiKeyHint] = useState<string | null>(null);
+  const [clearOtpKey, setClearOtpKey] = useState(false);
+  const [savingOtp, setSavingOtp] = useState(false);
+
   const fetchSettings = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('platform_settings')
-        .select('*')
-        .order('updated_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const [settingsRes, otpRes] = await Promise.all([
+        supabase
+          .from('platform_settings')
+          .select(
+            'id, app_name, brand_name, tagline, logo_url, primary_color, accent_color, support_phone, support_whatsapp, support_email, office_address, default_trial_days, maintenance_owner, maintenance_customer, maintenance_message, maintenance_eta, updated_at'
+          )
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        supabase.rpc('admin_get_otp_settings'),
+      ]);
 
+      const { data, error } = settingsRes;
       if (error && error.code !== 'PGRST116') throw error;
 
       if (data) {
@@ -93,6 +115,26 @@ export const SettingsScreen: React.FC = () => {
             'We are upgrading our servers to make your billing & wholesale experience even faster. All your data is 100% safe!'
         );
         setMaintenanceEta(data.maintenance_eta || '30 mins');
+      }
+
+      if (!otpRes.error && otpRes.data && typeof otpRes.data === 'object') {
+        const cfg = otpRes.data as {
+          settings_id?: string | null;
+          otp_provider?: string | null;
+          otp_gateway_url?: string | null;
+          has_api_key?: boolean;
+          api_key_hint?: string | null;
+        };
+        if (cfg.settings_id) setId(cfg.settings_id);
+        const prov = cfg.otp_provider;
+        setOtpProvider(
+          prov === 'sms_gateway' || prov === 'whatsapp_cloud' ? prov : 'dev'
+        );
+        setOtpGatewayUrl(cfg.otp_gateway_url || '');
+        setHasOtpApiKey(Boolean(cfg.has_api_key));
+        setOtpApiKeyHint(cfg.api_key_hint || null);
+        setOtpGatewayApiKey('');
+        setClearOtpKey(false);
       }
     } catch (err: unknown) {
       toast((err as Error).message || 'Failed to load platform settings', 'error');
@@ -215,6 +257,64 @@ export const SettingsScreen: React.FC = () => {
       toast((err as Error).message || 'Failed to save system settings', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveOtpSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isSuperAdmin) {
+      toast('Only Super Admin can update OTP Gateway Settings', 'error');
+      return;
+    }
+
+    const cleanUrl = otpGatewayUrl.trim();
+    if (otpProvider === 'sms_gateway' && !/^https?:\/\/.+/i.test(cleanUrl)) {
+      toast('Enter a valid http:// or https:// Gateway Endpoint URL for SMS Gateway', 'error');
+      return;
+    }
+    if (otpProvider === 'whatsapp_cloud' && cleanUrl && !/^https?:\/\/.+/i.test(cleanUrl)) {
+      toast('Enter a valid https:// WhatsApp Cloud API endpoint URL', 'error');
+      return;
+    }
+
+    try {
+      setSavingOtp(true);
+      const { data, error } = await supabase.rpc('admin_save_otp_settings', {
+        p_otp_provider: otpProvider,
+        p_otp_gateway_url: cleanUrl || null,
+        p_otp_gateway_api_key: otpGatewayApiKey.trim() || null,
+        p_clear_api_key: clearOtpKey && !otpGatewayApiKey.trim(),
+      });
+
+      if (error) throw error;
+
+      if (data && typeof data === 'object') {
+        const cfg = data as {
+          settings_id?: string | null;
+          otp_provider?: string | null;
+          otp_gateway_url?: string | null;
+          has_api_key?: boolean;
+          api_key_hint?: string | null;
+        };
+        if (cfg.settings_id) setId(cfg.settings_id);
+        setOtpProvider(
+          cfg.otp_provider === 'sms_gateway' || cfg.otp_provider === 'whatsapp_cloud'
+            ? cfg.otp_provider
+            : 'dev'
+        );
+        setOtpGatewayUrl(cfg.otp_gateway_url || '');
+        setHasOtpApiKey(Boolean(cfg.has_api_key));
+        setOtpApiKeyHint(cfg.api_key_hint || null);
+      }
+
+      setOtpGatewayApiKey('');
+      setClearOtpKey(false);
+      setShowOtpApiKey(false);
+      toast('OTP Gateway settings saved securely!', 'success');
+    } catch (err: unknown) {
+      toast((err as Error).message || 'Failed to save OTP settings', 'error');
+    } finally {
+      setSavingOtp(false);
     }
   };
 
@@ -598,7 +698,148 @@ export const SettingsScreen: React.FC = () => {
           </Card>
         </form>
 
-        {/* 3. Default Modules by Type */}
+        {/* 3. OTP Gateway Settings */}
+        <form onSubmit={handleSaveOtpSettings}>
+          <Card className="p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center">
+                  <Smartphone className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    OTP Gateway Settings
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Controls live server-side OTP delivery across Owner, Customer, Partner &amp; Admin portals
+                  </p>
+                </div>
+              </div>
+
+              <Badge
+                variant={
+                  otpProvider === 'sms_gateway'
+                    ? 'emerald'
+                    : otpProvider === 'whatsapp_cloud'
+                    ? 'blue'
+                    : 'amber'
+                }
+                size="xs"
+              >
+                {otpProvider === 'sms_gateway'
+                  ? 'Custom SMS Gateway'
+                  : otpProvider === 'whatsapp_cloud'
+                  ? 'WhatsApp Cloud API'
+                  : 'Dev Mode (In-App)'}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label required>OTP Provider</Label>
+                <Select
+                  value={otpProvider}
+                  onChange={(e) => setOtpProvider(e.target.value as OtpProvider)}
+                  disabled={!isSuperAdmin}
+                >
+                  <option value="dev">Dev Mode (In-App)</option>
+                  <option value="sms_gateway">Custom SMS Gateway</option>
+                  <option value="whatsapp_cloud">WhatsApp Cloud API</option>
+                </Select>
+              </div>
+
+              <div>
+                <Label required={otpProvider === 'sms_gateway'}>
+                  Gateway Endpoint URL
+                </Label>
+                <Input
+                  type="url"
+                  value={otpGatewayUrl}
+                  onChange={(e) => setOtpGatewayUrl(e.target.value)}
+                  disabled={!isSuperAdmin}
+                  placeholder={
+                    otpProvider === 'whatsapp_cloud'
+                      ? 'https://graph.facebook.com/v21.0/PHONE_ID/messages'
+                      : 'https://xxxx.trycloudflare.com/send-sms'
+                  }
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1">
+                    <KeyRound className="w-3 h-3 text-slate-400" />
+                    <span>Gateway API Key</span>
+                  </label>
+                  {hasOtpApiKey && !clearOtpKey && (
+                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      Saved {otpApiKeyHint ? `(${otpApiKeyHint})` : ''}
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <Input
+                    type={showOtpApiKey ? 'text' : 'password'}
+                    value={otpGatewayApiKey}
+                    onChange={(e) => {
+                      setOtpGatewayApiKey(e.target.value);
+                      if (e.target.value.trim()) setClearOtpKey(false);
+                    }}
+                    disabled={!isSuperAdmin}
+                    className="pr-10"
+                    autoComplete="new-password"
+                    placeholder={
+                      clearOtpKey
+                        ? 'Saved key will be cleared on Save'
+                        : hasOtpApiKey
+                        ? `Stored (${otpApiKeyHint || '••••'}) — leave blank to keep`
+                        : 'Enter gateway secret / Bearer token'
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowOtpApiKey((s) => !s)}
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    aria-label="Toggle API key visibility"
+                  >
+                    {showOtpApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {hasOtpApiKey && !otpGatewayApiKey.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setClearOtpKey((v) => !v)}
+                    className="mt-1 text-[11px] font-semibold text-slate-500 hover:text-rose-600"
+                  >
+                    {clearOtpKey ? 'Undo clear saved API key' : 'Clear saved API key'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                API keys are stored write-only inside admin-protected{' '}
+                <code className="font-mono text-[10px]">platform_settings</code> and never sent to client browsers.
+              </span>
+              <ClickSpark>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  loading={savingOtp}
+                  disabled={!isSuperAdmin}
+                  icon={<Save className="w-3.5 h-3.5" />}
+                >
+                  Save OTP Settings
+                </Button>
+              </ClickSpark>
+            </div>
+          </Card>
+        </form>
+
+        {/* 4. Default Modules by Type */}
         <DefaultModulesCard
           settingsId={id}
           isSuperAdmin={isSuperAdmin}

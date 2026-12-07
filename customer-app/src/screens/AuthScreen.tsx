@@ -8,7 +8,7 @@ import { Button, Input, Label, useToast, Spinner } from '@/components/ui';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { LegalFooter } from '@/components/LegalPages';
-import { sendOtp, verifyOtp, sendResetOtp, verifyResetOtp, MODE as OTP_MODE } from '@/services/otp';
+import { sendOtp, verifyOtp, sendResetOtp, verifyResetOtp, type ServiceMode } from '@/services/otp';
 
 export function AuthScreen() {
   const { login } = useCustomerAuth();
@@ -19,7 +19,10 @@ export function AuthScreen() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpMode, setOtpMode] = useState<ServiceMode | ''>('');
   const [otpBanner, setOtpBanner] = useState('');
+  const [otpStatusMsg, setOtpStatusMsg] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [otpVerified, setOtpVerified] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
@@ -29,20 +32,31 @@ export function AuthScreen() {
   const [forgotStep, setForgotStep] = useState<'identifier' | 'otp' | 'password'>('identifier');
   const [resetPhone, setResetPhone] = useState('');
   const [resetOtpInput, setResetOtpInput] = useState('');
+  const [resetOtpMode, setResetOtpMode] = useState<ServiceMode | ''>('');
   const [resetOtpBanner, setResetOtpBanner] = useState('');
+  const [resetOtpStatus, setResetOtpStatus] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetError, setResetError] = useState('');
 
   async function handleSendOtp() {
-    const res = await sendOtp(phone, 'whatsapp');
+    const res = await sendOtp(phone, 'whatsapp', 'login');
     if (!res.sent) return show(res.message, true);
-    setOtpBanner(res.devOtp ? `${t('auth.devOtpBanner')}: ${res.devOtp}` : res.message);
+    setOtpSent(true);
+    setOtpVerified(false);
+    setOtpMode(res.mode);
+    if (res.mode === 'dev' && res.devOtp) {
+      setOtpBanner(`${t('auth.devOtpBanner')}: ${res.devOtp}`);
+      setOtpStatusMsg('');
+    } else {
+      setOtpBanner('');
+      setOtpStatusMsg(res.message || `OTP sent to +91 ${phone}`);
+    }
     show(res.message);
   }
 
   async function handleVerifyOtp() {
-    const res = await verifyOtp(phone, otpInput);
+    const res = await verifyOtp(phone, otpInput, 'login');
     if (!res.valid) return show(res.message || 'Invalid OTP', true);
     setOtpVerified(true);
     show('OTP Verified!');
@@ -74,7 +88,9 @@ export function AuthScreen() {
     setSuccessMsg('');
     setResetPhone(phone);
     setResetOtpInput('');
+    setResetOtpMode('');
     setResetOtpBanner('');
+    setResetOtpStatus('');
     setNewPassword('');
     setConfirmPassword('');
     setForgotStep('identifier');
@@ -109,7 +125,14 @@ export function AuthScreen() {
         return;
       }
 
-      setResetOtpBanner(otpRes.devOtp ? `${t('auth.devOtpBanner')}: ${otpRes.devOtp}` : otpRes.message);
+      setResetOtpMode(otpRes.mode);
+      if (otpRes.mode === 'dev' && otpRes.devOtp) {
+        setResetOtpBanner(`${t('auth.devOtpBanner')}: ${otpRes.devOtp}`);
+        setResetOtpStatus('');
+      } else {
+        setResetOtpBanner('');
+        setResetOtpStatus(otpRes.message || `OTP sent to +91 ${digits}`);
+      }
       setResetOtpInput('');
       setForgotStep('otp');
     } catch (err: unknown) {
@@ -285,7 +308,14 @@ export function AuthScreen() {
                         placeholder="e.g. 9811122233"
                         className="pl-10 min-h-[48px]"
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                        onChange={(e) => {
+                          setPhone(e.target.value.replace(/\D/g, ''));
+                          setOtpSent(false);
+                          setOtpVerified(false);
+                          setOtpBanner('');
+                          setOtpStatusMsg('');
+                          setOtpInput('');
+                        }}
                         disabled={busy}
                         autoFocus
                       />
@@ -301,10 +331,26 @@ export function AuthScreen() {
                   </div>
                 </div>
 
-                {otpBanner && (
-                  <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-3 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200">
-                      <span>{otpBanner} ({OTP_MODE.toUpperCase()})</span>
+                {otpSent && (
+                  <div
+                    className={`rounded-xl border p-3 space-y-2 ${
+                      otpMode === 'dev' && otpBanner
+                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700'
+                        : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <div
+                      className={`flex items-center justify-between text-xs font-bold ${
+                        otpMode === 'dev' && otpBanner
+                          ? 'text-amber-900 dark:text-amber-200'
+                          : 'text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <span>
+                        {otpMode === 'dev' && otpBanner
+                          ? `${otpBanner} (DEV)`
+                          : otpStatusMsg || 'Enter the 6-digit verification OTP'}
+                      </span>
                       {otpVerified && (
                         <span className="text-emerald-700 inline-flex items-center gap-1">
                           <ShieldCheck size={13} /> Verified
@@ -440,12 +486,16 @@ export function AuthScreen() {
 
               {forgotStep === 'otp' && (
                 <form onSubmit={handleResetVerifyOtp} className="space-y-4">
-                  {resetOtpBanner && (
+                  {resetOtpMode === 'dev' && resetOtpBanner ? (
                     <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-3 flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200">
                       <span>{resetOtpBanner}</span>
-                      <span className="uppercase text-[10px] opacity-75">{OTP_MODE}</span>
+                      <span className="uppercase text-[10px] opacity-75">DEV</span>
                     </div>
-                  )}
+                  ) : resetOtpStatus ? (
+                    <div className="rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 p-3 text-xs font-semibold text-teal-800 dark:text-teal-200">
+                      {resetOtpStatus}
+                    </div>
+                  ) : null}
                   <div>
                     <Label required>Enter 6-Digit OTP</Label>
                     <Input

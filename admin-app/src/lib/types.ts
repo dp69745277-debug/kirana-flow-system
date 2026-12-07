@@ -6,6 +6,7 @@ export type PaymentStatus = 'pending' | 'success' | 'failed';
 export type AdminRole = 'super_admin' | 'admin' | 'support';
 export type GatewayProvider = 'manual_upi' | 'custom_upi' | 'razorpay' | 'cashfree';
 export type GatewayMode = 'test' | 'live';
+export type OtpProvider = 'dev' | 'sms_gateway' | 'whatsapp_cloud';
 export type PricingPlanStoreType = 'retail' | 'wholesale' | 'hybrid' | 'mandi';
 export type DefaultModulesTarget = PricingPlanStoreType | 'customer_app';
 
