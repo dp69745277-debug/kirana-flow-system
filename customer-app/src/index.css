@@ -37,6 +37,68 @@
   animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Page enter (tab switch) */
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-page-enter {
+  animation: pageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered card / item entrance */
+@keyframes itemEntrance {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.stagger-item {
+  animation: itemEntrance 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 { animation-delay: 30ms; }
+.stagger-2 { animation-delay: 60ms; }
+.stagger-3 { animation-delay: 90ms; }
+.stagger-4 { animation-delay: 120ms; }
+.stagger-5 { animation-delay: 150ms; }
+.stagger-6 { animation-delay: 180ms; }
+
+/* Modern card hover lift (21st.dev style micro-interaction) */
+.hover-lift {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 150ms ease;
+  will-change: transform;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
+}
+
+.dark .hover-lift:hover {
+  box-shadow: 0 4px 16px -2px rgb(0 0 0 / 0.5);
+}
+
+/* Drawer slide-in */
+@keyframes slideInLeft {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Toast pop */
+@keyframes toastPop {
+  from { opacity: 0; transform: translate(-50%, 12px) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.animate-toast-pop {
+  animation: toastPop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 :root {
   --brand-primary: #0F766E;
   --brand-accent: #D97706;
@@ -108,9 +170,17 @@ html.dark body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .animate-fade-in {
+  .animate-fade-in,
+  .animate-page-enter,
+  .stagger-item,
+  .animate-slide-in-left,
+  .animate-toast-pop {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;
+  }
+  .hover-lift:hover {
+    transform: none;
+    box-shadow: none;
   }
 }

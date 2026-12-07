@@ -88,14 +88,14 @@ export function BottomNav({ activeTab, onSelectTab, activeOrderCount }: BottomNa
                 key={item.id}
                 onClick={() => onSelectTab(item.id)}
                 className={cn(
-                  'w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer',
+                  'relative w-full flex items-center justify-between px-4 py-3 text-sm font-semibold transition-all duration-150 cursor-pointer hover-lift',
                   isActive
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                    : 'text-slate-600 dark:text-slate-300 border border-transparent hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <Icon size={19} className={isActive ? 'text-emerald-600' : 'text-slate-500'} />
+                  <Icon size={19} className={isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'} />
                   <span>{item.label}</span>
                 </div>
                 {item.badge > 0 && (

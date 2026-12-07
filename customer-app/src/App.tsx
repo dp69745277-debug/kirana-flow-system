@@ -139,7 +139,7 @@ function MainApp() {
         />
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 max-w-5xl w-full overflow-x-hidden">
+        <main key={activeTab} className="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 max-w-5xl w-full overflow-x-hidden animate-page-enter">
           {activeTab === 'shop' && (
             <ShopScreen
               onNavigateToTab={(tab) => setActiveTab(tab as typeof activeTab)}

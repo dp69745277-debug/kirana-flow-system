@@ -429,7 +429,7 @@ export function ShopScreen({ onNavigateToTab, onOpenOrderTracker }: ShopScreenPr
               <div
                 key={item.id}
                 className={cn(
-                  'bg-white dark:bg-[#161920] border p-4 flex flex-col justify-between transition-all',
+                  'bg-white dark:bg-[#161920] border p-4 flex flex-col justify-between transition-all hover-lift',
                   qty > 0 ? 'border-emerald-500' : 'border-slate-200 dark:border-[#262b36]'
                 )}
               >
