@@ -15,6 +15,8 @@ import {
 
 interface CustomerAuthState {
   loading: boolean;
+  authLoading: boolean;
+  storeLoading: boolean;
   customer: WholesaleCustomer | null;
   store: Store | null;
   lang: Lang;
@@ -34,7 +36,8 @@ const CustomerAuthContext = createContext<CustomerAuthState | null>(null);
 const STORAGE_PHONE_KEY = 'kirana_customer_session_phone';
 
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
-  const [loading, setLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [storeLoading, setStoreLoading] = useState(true);
   const [customer, setCustomer] = useState<WholesaleCustomer | null>(null);
   const [store, setStore] = useState<Store | null>(null);
   const { brand } = useBrand();
@@ -97,12 +100,14 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const savedPhone = localStorage.getItem(STORAGE_PHONE_KEY);
     if (!savedPhone) {
-      setLoading(false);
+      setStoreLoading(false);
+      setAuthLoading(false);
       return;
     }
 
     loadCustomerData(savedPhone).finally(() => {
-      setLoading(false);
+      setStoreLoading(false);
+      setAuthLoading(false);
     });
   }, [loadCustomerData]);
 
@@ -223,6 +228,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         new Date(store.subscription_ends_at).getTime() < Date.now()))
   );
   const isCustomerInactive = !!customer && customer.is_active === false;
+  const loading = authLoading || storeLoading;
   const rawType = store?.store_type?.toString().trim().toLowerCase() ?? '';
   const isStoreTypeMismatch = !!store && !['retail', 'wholesale', 'mix', 'hybrid', 'mandi'].includes(rawType);
   const customerDefaults = useMemo(
@@ -258,6 +264,8 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     <CustomerAuthContext.Provider
       value={{
         loading,
+        authLoading,
+        storeLoading,
         customer,
         store,
         lang,

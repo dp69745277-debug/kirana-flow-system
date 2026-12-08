@@ -240,8 +240,19 @@ export default function AuthScreen({
   async function handleCompleteSignup(type: StoreType) {
     const raw = (type ?? '').toString().toLowerCase().trim();
     const cleanType: StoreType = (raw === 'hybrid' ? 'mix' : raw) as StoreType;
+    const requiredFields: Array<[string, string]> = [
+      ['phone', phone.trim()],
+      ['owner_name', ownerName.trim()],
+      ['shop_name', shopName.trim()],
+      ['store_type', raw],
+      ['city', city.trim()],
+      ['state', state.trim()],
+    ];
+    const missingField = requiredFields.find(([, value]) => !value)?.[0];
+    if (missingField) return show(`Missing required field: ${missingField}`, true);
+    if (!/^\d{10}$/.test(phone.trim())) return show('phone must be exactly 10 digits', true);
     if (!['retail', 'wholesale', 'mix', 'mandi'].includes(cleanType)) {
-      return show('Invalid store type selected', true);
+      return show('Invalid store_type selected', true);
     }
 
     setBusy(true);

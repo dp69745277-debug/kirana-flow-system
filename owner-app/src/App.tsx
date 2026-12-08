@@ -26,7 +26,8 @@ import Staff from '@/screens/Staff';
 import MyPlanScreen from '@/screens/MyPlan';
 import Profile from '@/screens/Profile';
 import BackupExport from '@/screens/BackupExport';
-import { Button, Card, Spinner } from '@/components/ui';
+import { Button, Card } from '@/components/ui';
+import WorkspaceLoadingScreen from '@/components/WorkspaceLoadingScreen';
 
 function clearLocalSessionStorage() {
   try {
@@ -43,7 +44,7 @@ function clearLocalSessionStorage() {
 }
 
 function Router() {
-  const { loading, session, store, completingSignup, hasFeature, isOwner, isModuleEnabled, signOut } = useApp();
+  const { loading, storeLoading, storeLookupComplete, storeLoadError, refresh, session, store, completingSignup, hasFeature, isOwner, isModuleEnabled, signOut } = useApp();
   const { brand } = useBrand();
   const [legalRoute, navigateLegal] = useLegalRoute();
   const [page, setPage] = useState<PageKey>('dashboard');
@@ -65,13 +66,7 @@ function Router() {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#090d16] flex items-center justify-center">
-        <Spinner label={`Loading ${brand.app_name}…`} />
-      </div>
-    );
-  }
+  if (loading || storeLoading) return <WorkspaceLoadingScreen appName={brand.app_name} logoUrl={brand.logo_url} primaryColor={brand.primary_color} />;
   if (brand.maintenance_owner) return <MaintenanceScreen />;
   if (!session || completingSignup) return <AuthScreen initialMode={authStartMode} />;
   const hasCfOrderId =
@@ -88,6 +83,21 @@ function Router() {
   if (isBlockedOrExpired || (store && hasCfOrderId)) {
     return <SuspendedScreen onUnlocked={() => setCfReturnPending(false)} />;
   }
+
+  if (session && storeLoadError) {
+    return (
+      <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#090d16] flex items-center justify-center p-4">
+        <Card className="w-full max-w-md space-y-4 p-6 text-center">
+          <AlertCircle size={28} className="mx-auto text-amber-600" />
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">Could not load your workspace</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{storeLoadError}</p>
+          <Button onClick={() => void refresh()} className="w-full">Try again</Button>
+        </Card>
+      </div>
+    );
+  }
+
+  if (session && !storeLookupComplete) return <WorkspaceLoadingScreen appName={brand.app_name} logoUrl={brand.logo_url} primaryColor={brand.primary_color} />;
 
   const handleSignOutAndReset = async (targetMode: 'login' | 'register') => {
     setSigningOutOrphan(true);

@@ -15,7 +15,8 @@ import { PartnersScreen } from '@/screens/Partners';
 import { BroadcastsScreen } from '@/screens/Broadcasts';
 import { SettingsScreen } from '@/screens/Settings';
 import type { Store as StoreModel } from '@/lib/types';
-import { Loader2, Search, Store } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { WorkspaceLoadingScreen } from '@/components/WorkspaceLoadingScreen';
 
 function AppContent() {
   const { user, admin, loading } = useAdminAuth();
@@ -37,25 +38,7 @@ function AppContent() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#FAF9F6] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-        {brand.logo_url ? (
-          <img
-            src={brand.logo_url}
-            alt={brand.app_name}
-            className="w-14 h-14 rounded-2xl object-cover shadow-lg mb-4"
-          />
-        ) : (
-          <div className="w-12 h-12 rounded-2xl bg-brand text-white flex items-center justify-center shadow-lg mb-4 animate-bounce">
-            <Store className="w-6 h-6" />
-          </div>
-        )}
-        <p className="text-sm font-bold tracking-tight">{brand.app_name} Control Panel</p>
-        <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Verifying Super Admin Privileges...
-        </p>
-      </div>
-    );
+    return <WorkspaceLoadingScreen appName={brand.app_name} logoUrl={brand.logo_url} primaryColor={brand.primary_color} />;
   }
 
   if (!user || !admin) {

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
-import { BrandProvider } from '@/context/BrandContext';
+import { BrandProvider, useBrand } from '@/context/BrandContext';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { PartnerAuthProvider, usePartnerAuth } from '@/context/PartnerAuthContext';
 import { ToastProvider } from '@/components/ui';
@@ -12,9 +11,11 @@ import { DashboardScreen } from '@/screens/DashboardScreen';
 import { ReferralsScreen } from '@/screens/ReferralsScreen';
 import { WalletScreen } from '@/screens/WalletScreen';
 import { LegalFooter, LegalPageScreen, useLegalRoute } from '@/components/LegalPages';
+import { WorkspaceLoadingScreen } from '@/components/WorkspaceLoadingScreen';
 
 const PartnerAppContent: React.FC = () => {
   const { session, partner, loading } = usePartnerAuth();
+  const { brand } = useBrand();
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<PartnerTab>('overview');
   const [legalRoute, navigateLegal] = useLegalRoute();
@@ -30,14 +31,7 @@ const PartnerAppContent: React.FC = () => {
   }
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0F172A] flex items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400">
-          <Loader2 className="w-7 h-7 animate-spin text-teal-600" />
-          <p className="text-xs font-semibold">Loading Partner Portal...</p>
-        </div>
-      </div>
-    );
+    return <WorkspaceLoadingScreen appName={brand.app_name} logoUrl={brand.logo_url} primaryColor={brand.primary_color} />;
   }
 
   if (!session || !partner) {

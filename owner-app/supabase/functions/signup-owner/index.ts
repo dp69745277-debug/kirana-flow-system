@@ -24,11 +24,11 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const action = String(body.action ?? "signup").trim().toLowerCase();
     const phone = (body.phone ?? "").toString().replace(/\D/g, "");
+    if (!phone) {
+      return jsonResponse({ error: "Missing required field: phone", field: "phone" }, 400);
+    }
     if (!/^\d{10}$/.test(phone)) {
-      return new Response(JSON.stringify({ error: "Mobile number must be exactly 10 digits" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "phone must be exactly 10 digits", field: "phone" }, 400);
     }
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -36,31 +36,27 @@ Deno.serve(async (req: Request) => {
     );
 
     if (action === "otp_login") {
+      const ownerUser = await findOwnerAuthUser(admin, phone);
+      if (!ownerUser?.email) {
+        return jsonResponse({ error: "No owner account is linked to this mobile number." }, 404);
+      }
+
       const { data: consumed, error: consumeError } = await admin.rpc("consume_verified_otp", {
         p_phone: phone,
         p_purpose: "login",
       });
       if (consumeError || !consumed) {
-        return new Response(JSON.stringify({ error: "Please verify a fresh login OTP first." }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonResponse({ error: consumeError?.message ?? "Please verify a fresh login OTP first." }, 401);
       }
       const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
         type: "magiclink",
-        email: `${phone}@kirana.app`,
+        email: ownerUser.email,
       });
       const tokenHash = linkData?.properties?.hashed_token;
       if (linkError || !tokenHash) {
-        return new Response(JSON.stringify({ error: linkError?.message ?? "Could not create login session." }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonResponse({ error: linkError?.message ?? "Could not create login session." }, 400);
       }
-      return new Response(JSON.stringify({ token_hash: tokenHash, type: "magiclink" }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ token_hash: tokenHash, type: "magiclink" }, 200);
     }
     if (action !== "signup") {
       return new Response(JSON.stringify({ error: "Unsupported signup action" }), {
@@ -69,19 +65,28 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const shopName = (body.shopName ?? "").toString().trim();
-    const ownerName = (body.ownerName ?? "").toString().trim();
+    const shopName = (body.shopName ?? body.shop_name ?? "").toString().trim();
+    const ownerName = (body.ownerName ?? body.owner_name ?? "").toString().trim();
     const password = (body.password ?? "").toString() || randomPassword();
     const city = (body.city ?? "").toString().trim() || null;
     const state = (body.state ?? "").toString().trim() || null;
     const address = (body.address ?? [city, state].filter(Boolean).join(", ")).toString().trim() || null;
-    const referralCode = (body.referralCode ?? "").toString().trim().toUpperCase();
+    const referralCode = (body.referralCode ?? body.referral_code ?? "").toString().trim().toUpperCase();
     const rawType = (body.storeType ?? body.store_type ?? body.type ?? "").toString().trim().toLowerCase();
+    const requiredFields: Array<[string, unknown]> = [
+      ["phone", phone],
+      ["owner_name", ownerName],
+      ["shop_name", shopName],
+      ["store_type", rawType],
+      ["city", city],
+      ["state", state],
+    ];
+    const missingField = requiredFields.find(([, value]) => !String(value ?? "").trim())?.[0];
+    if (missingField) {
+      return jsonResponse({ error: `Missing required field: ${missingField}`, field: missingField }, 400);
+    }
     if (!["retail", "wholesale", "mix", "hybrid", "mandi"].includes(rawType)) {
-      return new Response(JSON.stringify({ error: `Invalid or missing store_type: "${rawType}"` }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: `Invalid store_type: "${rawType}"`, field: "store_type" }, 400);
     }
     const storeType = rawType === "hybrid" ? "mix" : rawType;
     const rawModulesInput = body.enabledModules ?? body.enabled_modules;
@@ -96,18 +101,6 @@ Deno.serve(async (req: Request) => {
     const gstin = (body.gstin ?? "").toString().trim() || null;
     const whatsappNumber = (body.whatsappNumber ?? "").toString().trim() || phone;
 
-    if (!shopName || !ownerName || !city || !state) {
-      return new Response(JSON.stringify({ error: "Shop name, owner name, city, and state are required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    if (!/^\d{10}$/.test(phone)) {
-      return new Response(JSON.stringify({ error: "Mobile number must be exactly 10 digits" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
     if (body.password && (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))) {
       return new Response(JSON.stringify({ error: "Password must be at least 8 characters, with a letter and a number" }), {
         status: 400,
@@ -219,16 +212,67 @@ Deno.serve(async (req: Request) => {
       whatsappNumber,
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: (err as Error).message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ error: err instanceof Error ? err.message : String(err || "Unexpected signup error") }, 500);
   }
 });
 
 function randomPassword(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return Array.from(bytes, (value) => (value % 36).toString(36)).join("") + "A7";
+  return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("") + "A7";
+}
+
+function jsonResponse(body: Record<string, unknown>, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+async function findOwnerAuthUser(admin: ReturnType<typeof createClient>, phone: string) {
+  const derivedEmail = `${phone}@kirana.app`;
+
+  // The store record is the canonical phone link for owner accounts. Resolve its active
+  // store_users row first so older auth accounts with a different email still work.
+  const { data: storeRow } = await admin
+    .from("stores")
+    .select("id")
+    .in("phone", [phone, `+91${phone}`, `91${phone}`, `0${phone}`])
+    .limit(1)
+    .maybeSingle();
+  if (storeRow?.id) {
+    const { data: storeUser } = await admin
+      .from("store_users")
+      .select("auth_user_id")
+      .eq("store_id", storeRow.id)
+      .eq("is_active", true)
+      .not("auth_user_id", "is", null)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (storeUser?.auth_user_id) {
+      const { data } = await admin.auth.admin.getUserById(storeUser.auth_user_id);
+      if (data.user?.email) return data.user;
+    }
+  }
+
+  // Auth Admin does not expose a phone filter, so page through users as a fallback.
+  // This also finds accounts created with phone auth or with the derived mobile email.
+  for (let page = 1; page <= 100; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const users = data.users ?? [];
+    const match = users.find((candidate) => {
+      const candidateEmail = (candidate.email ?? "").toLowerCase();
+      const phoneValues = [candidate.phone, candidate.user_metadata?.phone]
+        .filter((value): value is string => typeof value === "string")
+        .map((value) => value.replace(/\D/g, ""));
+      return candidateEmail === derivedEmail || phoneValues.some((value) => value.slice(-10) === phone);
+    });
+    if (match?.email) return match;
+    if (users.length < 1000) break;
+  }
+
+  return null;
 }
 
 function defaultModulesForStoreType(storeType: string): Record<string, boolean> {

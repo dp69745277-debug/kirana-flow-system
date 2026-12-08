@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import type { FormEvent } from 'react';
 import {
   CreditCard,
   QrCode,
@@ -80,6 +81,11 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
   const [handoverSaving, setHandoverSaving] = useState(false);
   const [latestOtpHandover, setLatestOtpHandover] = useState<CashHandover | null>(null);
   const [pedhiCardOpen, setPedhiCardOpen] = useState(false);
+  const [directPaymentModalOpen, setDirectPaymentModalOpen] = useState(false);
+  const [directPaidAmount, setDirectPaidAmount] = useState('');
+  const [directPaidMethod, setDirectPaidMethod] = useState<'cash' | 'bank_transfer'>('cash');
+  const [directPaidReference, setDirectPaidReference] = useState('');
+  const [directPaymentSending, setDirectPaymentSending] = useState(false);
 
   // Gateway mode from wholesaler
   const [gatewayMode, setGatewayMode] = useState<StorePaymentMode | null>(null);
@@ -351,6 +357,46 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
     setTimeout(() => setCopiedUpi(false), 2500);
   }
 
+  async function handleNotifyDirectPayment(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const amount = Number(directPaidAmount);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > balance) {
+      show(`Enter an amount between ₹1 and ${formatINR(balance)}`, true);
+      return;
+    }
+    if (!store || !customer) return;
+
+    setDirectPaymentSending(true);
+    try {
+      const methodLabel = directPaidMethod === 'cash' ? 'Cash' : 'Bank transfer';
+      const message = [
+        `*Paid Directly — Ledger Update Request*`,
+        `Buyer: ${customer.shop_name || customer.name} (${customer.phone})`,
+        `Store: ${store.shop_name}`,
+        `Amount paid: *${formatINR(amount)}*`,
+        `Payment method: ${methodLabel}`,
+        directPaidReference.trim() ? `Reference / UTR: ${directPaidReference.trim()}` : '',
+        `Please verify receipt and record this payment in my ledger. Current pending balance shown: ${formatINR(balance)}.`,
+      ].filter(Boolean).join('\n');
+      await sendWhatsAppMessage({ phone: store.whatsapp_number || store.phone, text: message });
+      setDirectPaymentModalOpen(false);
+      setDirectPaidReference('');
+      show('WhatsApp opened with your payment confirmation. Your ledger updates after the store records it.');
+    } catch (err: unknown) {
+      show(err instanceof Error ? err.message : 'Could not open the store payment confirmation.', true);
+    } finally {
+      setDirectPaymentSending(false);
+    }
+  }
+
+  function handleAskStoreForUpi() {
+    if (!store || !customer) return;
+    void sendWhatsAppMessage({
+      phone: store.whatsapp_number || store.phone,
+      text: `Hello ${store.owner_name || store.shop_name}, please add your UPI ID so I can pay my ledger balance of ${formatINR(balance)} online.\nBuyer: ${customer.shop_name || customer.name} (${customer.phone})`,
+    });
+  }
+
   // Initiate Online Khata Payment
   async function handleProceedPayment() {
     if (!customer?.id || !customer.store_id) return;
@@ -521,6 +567,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
 
   const isOnlinePaymentEnabled =
     gatewayMode?.is_enabled && gatewayMode.provider !== 'manual_upi';
+  const isPriorityHandover = store?.store_type?.toLowerCase() === 'mandi' || isModuleEnabled('truck_dispatch');
 
   if (loading) {
     return <Spinner label="Loading Ledger..." />;
@@ -644,6 +691,62 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
               </ClickSpark>
             </div>
           </div>
+        </Modal>
+      )}
+
+      {directPaymentModalOpen && (
+        <Modal
+          open={true}
+          onClose={() => setDirectPaymentModalOpen(false)}
+          title="Paid Directly / Notify Store"
+        >
+          <form onSubmit={(e) => void handleNotifyDirectPayment(e)} className="space-y-4">
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs leading-relaxed text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">
+              Tell the store about cash or a bank transfer you already made. The store will verify it and update your ledger.
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">Amount paid (₹)</label>
+              <input
+                type="number"
+                required
+                min="1"
+                max={balance}
+                step="0.01"
+                value={directPaidAmount}
+                onChange={(e) => setDirectPaidAmount(e.target.value)}
+                className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-lg font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">Pending balance: {formatINR(balance)}</p>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">Payment method</label>
+              <select
+                value={directPaidMethod}
+                onChange={(e) => setDirectPaidMethod(e.target.value as 'cash' | 'bank_transfer')}
+                className="min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              >
+                <option value="cash">Cash paid in person</option>
+                <option value="bank_transfer">Bank transfer</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">Reference / UTR (optional)</label>
+              <input
+                type="text"
+                value={directPaidReference}
+                onChange={(e) => setDirectPaidReference(e.target.value)}
+                placeholder="Bank transfer reference"
+                className="min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={directPaymentSending || Number(directPaidAmount) <= 0 || Number(directPaidAmount) > balance}
+              className="min-h-[48px] w-full bg-brand text-white font-bold"
+            >
+              <MessageCircle size={17} /> {directPaymentSending ? 'Opening WhatsApp…' : 'Open WhatsApp & Notify Store'}
+            </Button>
+          </form>
         </Modal>
       )}
 
@@ -920,7 +1023,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             </div>
           </div>
 
-          {/* High Visibility 1-Click Pay + Hand Cash to Driver OTP */}
+          {/* Pay online first; keep payment notification and driver cash as secondary choices. */}
           {balance > 0 && (
             <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
               {isOnlinePaymentEnabled ? (
@@ -930,14 +1033,14 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                       setPayAmount(balance);
                       setAmountModalOpen(true);
                     }}
-                    className="w-full min-h-[48px] flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-colors cursor-pointer"
+                    className="w-full min-h-[50px] rounded-xl flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-colors cursor-pointer"
                   >
                     <Zap size={18} className="fill-slate-950" />
-                    <span>{t('payKhataNow', lang)}</span>
+                    <span>Pay Online (UPI / QR)</span>
                   </button>
 
                   {store?.upi_id && (
-                    <div className="flex items-center justify-center gap-3 pt-1 text-[11px] text-slate-300">
+                    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-1 text-[11px] text-slate-300">
                       <button
                         onClick={handleCopyUpi}
                         className="hover:text-white underline underline-offset-2 flex items-center gap-1 cursor-pointer"
@@ -951,20 +1054,23 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                         className="hover:text-white underline underline-offset-2 flex items-center gap-1"
                       >
                         <QrCode size={12} />
-                        <span>Manual UPI App Link</span>
+                        <span>Pay with UPI ID</span>
                       </a>
+                      <button type="button" onClick={() => setPedhiCardOpen(true)} className="hover:text-white underline underline-offset-2 flex items-center gap-1">
+                        <QrCode size={12} /> Show QR
+                      </button>
                     </div>
                   )}
                 </>
               ) : (
-                store?.upi_id && (
+                store?.upi_id ? (
                   <div className="flex flex-wrap gap-2">
                     <a
                       href={upiPayLink(store.upi_id, store.shop_name, balance)}
-                      className="flex-1 min-w-[140px] min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs transition-colors"
+                      className="flex-1 min-w-[180px] min-h-[50px] rounded-xl inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-colors"
                     >
                       <QrCode size={16} />
-                      <span>{t('payViaUPI', lang)}</span>
+                      <span>Pay Online (UPI / QR)</span>
                     </a>
 
                     <button
@@ -974,13 +1080,49 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                       {copiedUpi ? <Check size={14} className="text-emerald-300" /> : <Copy size={14} />}
                       <span>{copiedUpi ? t('copied', lang) : t('copyUpiId', lang)}</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setPedhiCardOpen(true)}
+                      className="min-h-[48px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs transition-colors cursor-pointer"
+                    >
+                      <QrCode size={14} /> Show QR
+                    </button>
                   </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleAskStoreForUpi}
+                    className="w-full min-h-[48px] rounded-xl border border-emerald-300/40 bg-white/10 px-3 py-2 text-sm font-bold text-emerald-100 hover:bg-white/15 inline-flex items-center justify-center gap-2"
+                  >
+                    <MessageCircle size={16} /> Ask store to add UPI ID
+                  </button>
                 )
               )}
+
+              {isOnlinePaymentEnabled && !store?.upi_id && (
+                <button
+                  type="button"
+                  onClick={handleAskStoreForUpi}
+                  className="w-full min-h-[44px] rounded-xl border border-emerald-300/40 bg-white/10 px-3 py-2 text-xs font-bold text-emerald-100 hover:bg-white/15 inline-flex items-center justify-center gap-2"
+                >
+                  <MessageCircle size={15} /> Ask store to add UPI ID
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDirectPaidAmount(balance.toFixed(2));
+                  setDirectPaymentModalOpen(true);
+                }}
+                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <MessageCircle size={15} /> Paid Directly / Notify Store
+              </button>
             </div>
           )}
 
-          {isModuleEnabled('truck_dispatch') && (
+          {balance > 0 && (
             <button
               type="button"
               onClick={() => {
@@ -992,10 +1134,10 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                 }
                 setHandoverModalOpen(true);
               }}
-              className="mt-2.5 w-full min-h-[48px] bg-amber-500/95 hover:bg-amber-400 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 tactile-btn"
+              className={`mt-2.5 w-full ${isPriorityHandover ? 'min-h-[46px] bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-bold' : 'min-h-[40px] bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-medium'} rounded-xl text-xs inline-flex items-center justify-center gap-2 tactile-btn`}
             >
-              <KeyRound size={16} />
-              <span>{tr('otp.giveCash')} (4-Digit OTP)</span>
+              <KeyRound size={15} />
+              <span>Hand Cash to Driver (4-Digit OTP)</span>
             </button>
           )}
         </div>

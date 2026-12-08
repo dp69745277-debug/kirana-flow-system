@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
@@ -16,6 +16,10 @@ import {
 
 interface AppState {
   loading: boolean;
+  authLoading: boolean;
+  storeLoading: boolean;
+  storeLookupComplete: boolean;
+  storeLoadError: string | null;
   session: Session | null;
   store: Store | null;
   setStore: (s: Store | null) => void;
@@ -42,76 +46,120 @@ export function useApp(): AppState {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [loading, setLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [storeLoading, setStoreLoading] = useState(true);
+  const [storeLookupComplete, setStoreLookupComplete] = useState(false);
+  const [storeLoadError, setStoreLoadError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [store, setStore] = useState<Store | null>(null);
   const [user, setUser] = useState<StoreUser | null>(null);
   const [completingSignup, setCompletingSignup] = useState(false);
+  const authUserIdRef = useRef<string | null>(null);
+  const loadSequenceRef = useRef(0);
   const { lang, setLang: setGlobalLang } = useLanguage();
 
-  const loadForSession = useCallback(async (s: Session | null) => {
+  const loadForSession = useCallback(async (s: Session | null, force = false) => {
+    const sequence = ++loadSequenceRef.current;
+    const nextAuthUserId = s?.user.id ?? null;
+    const authUserChanged = nextAuthUserId !== authUserIdRef.current;
+    authUserIdRef.current = nextAuthUserId;
     setSession(s);
+    setAuthLoading(false);
     if (!s?.user) {
       setStore(null);
       setUser(null);
-      setLoading(false);
+      setStoreLoadError(null);
+      setStoreLookupComplete(true);
+      setStoreLoading(false);
       return;
     }
-    const { data: userRow } = await supabase
-      .from('store_users')
-      .select('*')
-      .eq('auth_user_id', s.user.id)
-      .eq('is_active', true)
-      .maybeSingle();
-    if (!userRow) {
+
+    if (authUserChanged || force) {
+      setStoreLoading(true);
+      setStoreLookupComplete(false);
+      setStoreLoadError(null);
       setStore(null);
       setUser(null);
-      setLoading(false);
-      return;
     }
-    const { data: storeRow } = await supabase
-      .from('stores')
-      .select('*')
-      .eq('id', userRow.store_id)
-      .maybeSingle();
 
-    if (storeRow) {
-      const rawType = (storeRow.store_type ?? 'retail').toString().trim().toLowerCase();
-      const mappedType = rawType === 'hybrid' ? 'mix' : rawType;
-      storeRow.store_type = (['retail', 'wholesale', 'mix', 'mandi'].includes(mappedType) ? mappedType : 'retail') as Store['store_type'];
-      const isWholesale =
-        storeRow.store_type === 'wholesale' ||
-        storeRow.store_type === 'mix' ||
-        storeRow.store_type === 'mandi';
-      if (isWholesale) {
-        storeRow.feature_flags = {
-          retail_module: true,
-          godown_inventory: true,
-          daily_hisaab: true,
-          agencies: true,
-          dead_stock_tracker: true,
-          reports: true,
-          staff_module: true,
-          wholesale_module: true,
-          wholesale_orders: true,
-          customer_directory: true,
-          khata_ledger: true,
-          whatsapp_reminders: true,
-          customer_app_accounts: true,
-          pdf_exports: true,
-          max_staff_limit: 10,
-          ...(storeRow.feature_flags ?? {}),
-        };
+    try {
+      const { data: userRow, error: userError } = await supabase
+        .from('store_users')
+        .select('*')
+        .eq('auth_user_id', s.user.id)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (sequence !== loadSequenceRef.current) return;
+      if (userError) throw userError;
+      if (!userRow) {
+        setStore(null);
+        setUser(null);
+        setStoreLookupComplete(true);
+        setStoreLoadError(null);
+        return;
       }
-      storeRow.enabled_modules = normalizeEnabledModules(storeRow.enabled_modules, storeRow.store_type);
-    }
 
-    setUser(userRow as StoreUser);
-    setStore((storeRow as Store) ?? null);
-    if (storeRow?.language && !localStorage.getItem('vf_lang')) {
-      setGlobalLang((storeRow.language as Lang) ?? 'en');
+      const { data: storeRow, error: storeError } = await supabase
+        .from('stores')
+        .select('*')
+        .eq('id', userRow.store_id)
+        .maybeSingle();
+      if (sequence !== loadSequenceRef.current) return;
+      if (storeError) throw storeError;
+
+      if (storeRow) {
+        const rawType = (storeRow.store_type ?? 'retail').toString().trim().toLowerCase();
+        const mappedType = rawType === 'hybrid' ? 'mix' : rawType;
+        storeRow.store_type = (['retail', 'wholesale', 'mix', 'mandi'].includes(mappedType) ? mappedType : 'retail') as Store['store_type'];
+        const isWholesale =
+          storeRow.store_type === 'wholesale' ||
+          storeRow.store_type === 'mix' ||
+          storeRow.store_type === 'mandi';
+        if (isWholesale) {
+          storeRow.feature_flags = {
+            retail_module: true,
+            godown_inventory: true,
+            daily_hisaab: true,
+            agencies: true,
+            dead_stock_tracker: true,
+            reports: true,
+            staff_module: true,
+            wholesale_module: true,
+            wholesale_orders: true,
+            customer_directory: true,
+            khata_ledger: true,
+            whatsapp_reminders: true,
+            customer_app_accounts: true,
+            pdf_exports: true,
+            max_staff_limit: 10,
+            ...(storeRow.feature_flags ?? {}),
+          };
+        }
+        storeRow.enabled_modules = normalizeEnabledModules(storeRow.enabled_modules, storeRow.store_type);
+      }
+
+      setUser((storeRow ? userRow : null) as StoreUser | null);
+      setStore((storeRow as Store) ?? null);
+      setStoreLookupComplete(true);
+      setStoreLoadError(null);
+      if (storeRow?.language && !localStorage.getItem('vf_lang')) {
+        setGlobalLang((storeRow.language as Lang) ?? 'en');
+      }
+    } catch (err: unknown) {
+      if (sequence === loadSequenceRef.current) {
+        setStore(null);
+        setUser(null);
+        setStoreLookupComplete(false);
+        setStoreLoadError(err instanceof Error ? err.message : 'Could not load your store workspace.');
+      }
+    } finally {
+      if (sequence === loadSequenceRef.current) {
+        setStoreLoading(false);
+        setAuthLoading(false);
+      }
     }
-    setLoading(false);
   }, [setGlobalLang]);
 
   useEffect(() => {
@@ -139,7 +187,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
-    await loadForSession(data.session ?? null);
+    await loadForSession(data.session ?? null, true);
   }, [loadForSession]);
 
   const signOut = useCallback(async () => {
@@ -202,11 +250,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const isOwner = user?.role === 'owner';
+  const loading = authLoading || storeLoading;
 
   return (
     <AppContext.Provider
       value={{
         loading,
+        authLoading,
+        storeLoading,
+        storeLookupComplete,
+        storeLoadError,
         session,
         store,
         setStore,

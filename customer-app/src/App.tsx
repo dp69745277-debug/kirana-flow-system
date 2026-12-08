@@ -15,7 +15,7 @@ import { CartScreen } from '@/screens/CartScreen';
 import { OrdersScreen } from '@/screens/OrdersScreen';
 import { KhataScreen } from '@/screens/KhataScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
-import { Spinner } from '@/components/ui';
+import { WorkspaceLoadingScreen } from '@/components/WorkspaceLoadingScreen';
 import { supabase } from '@/lib/supabase';
 
 type CustomerTab = 'shop' | 'cart' | 'orders' | 'khata' | 'profile';
@@ -92,11 +92,7 @@ function MainApp() {
   }
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] dark:bg-[#090d16]">
-        <Spinner label={`Loading ${brand.app_name} Buyer Portal...`} />
-      </div>
-    );
+    return <WorkspaceLoadingScreen appName={brand.app_name} logoUrl={brand.logo_url} primaryColor={brand.primary_color} />;
   }
 
   // Live Super Admin Maintenance Mode Lock

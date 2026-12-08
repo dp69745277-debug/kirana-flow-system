@@ -100,6 +100,9 @@ Deno.serve(async (req: Request) => {
         400
       );
     }
+    if (!/^\d{6}$/.test(otp)) {
+      return jsonResponse({ verified: false, valid: false, error: "OTP must be exactly 6 digits." }, 400);
+    }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

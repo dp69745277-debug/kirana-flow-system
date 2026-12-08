@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { PlatformAdmin } from '@/lib/types';
@@ -21,6 +21,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [user, setUser] = useState<User | null>(null);
   const [admin, setAdmin] = useState<PlatformAdmin | null>(null);
   const [loading, setLoading] = useState(true);
+  const profileSequenceRef = useRef(0);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('kirana_admin_theme');
     if (saved === 'dark' || saved === 'light') return saved;
@@ -90,6 +91,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const verifyAndSetSession = async (currentUser: User | null) => {
+    const sequence = ++profileSequenceRef.current;
     if (!currentUser) {
       setUser(null);
       setAdmin(null);
@@ -97,7 +99,9 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return;
     }
 
+    setLoading(true);
     const adminProfile = await fetchAdminProfile(currentUser);
+    if (sequence !== profileSequenceRef.current) return;
     if (!adminProfile) {
       console.warn('Unauthorized login attempt by non-admin user:', currentUser.email);
       await supabase.auth.signOut();
@@ -114,7 +118,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
-      verifyAndSetSession(session?.user ?? null);
+      void verifyAndSetSession(session?.user ?? null);
     });
 
     const {

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { normalizePhone10 } from '@/lib/format';
@@ -64,9 +64,14 @@ export const PartnerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [payouts, setPayouts] = useState<PartnerPayout[]>([]);
   const [referredStores, setReferredStores] = useState<ReferredStoreRow[]>([]);
   const [defaults, setDefaults] = useState<PartnerProgramDefaults>(DEFAULT_PROGRAM);
-  const [loading, setLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [storeLoading, setStoreLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const loadSequenceRef = useRef(0);
+  const initializedRef = useRef(false);
+  const authUserIdRef = useRef<string | null>(null);
+  const activeWorkspaceLoadUserRef = useRef<string | null>(null);
 
   const clearPartnerState = useCallback(() => {
     setPartner(null);
@@ -75,7 +80,10 @@ export const PartnerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setReferredStores([]);
   }, []);
 
-  const loadPartnerWorkspace = useCallback(async (uid: string) => {
+  const loadPartnerWorkspace = useCallback(async (uid: string, showWorkspaceLoading = true) => {
+    const sequence = ++loadSequenceRef.current;
+    activeWorkspaceLoadUserRef.current = uid;
+    if (showWorkspaceLoading) setStoreLoading(true);
     setDataLoading(true);
     setError(null);
     try {
@@ -83,6 +91,7 @@ export const PartnerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
         supabase.from('partners').select('*').eq('auth_user_id', uid).maybeSingle(),
         supabase.rpc('get_partner_program_defaults'),
       ]);
+      if (sequence !== loadSequenceRef.current) return;
 
       if (!defRes.error && defRes.data && typeof defRes.data === 'object') {
         const d = defRes.data as Partial<PartnerProgramDefaults>;
@@ -122,6 +131,7 @@ export const PartnerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
           .order('requested_at', { ascending: false }),
         supabase.rpc('get_partner_referred_stores'),
       ]);
+      if (sequence !== loadSequenceRef.current) return;
 
       if (!cRes.error && cRes.data) {
         setCommissions(cRes.data as PartnerCommission[]);
@@ -133,9 +143,18 @@ export const PartnerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
         setReferredStores(storesRes.data as ReferredStoreRow[]);
       }
     } catch (err: unknown) {
-      setError((err as Error).message || 'Failed to load partner dashboard data');
+      if (sequence === loadSequenceRef.current) {
+        setError((err as Error).message || 'Failed to load partner dashboard data');
+      }
     } finally {
-      setDataLoading(false);
+      if (sequence === loadSequenceRef.current) {
+        activeWorkspaceLoadUserRef.current = null;
+        setDataLoading(false);
+        if (showWorkspaceLoading) {
+          setStoreLoading(false);
+          setAuthLoading(false);
+        }
+      }
     }
   }, [clearPartnerState]);
 
@@ -151,12 +170,19 @@ export const PartnerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
         if (!mounted) return;
         setSession(current);
         setUser(current?.user ?? null);
+        authUserIdRef.current = current?.user.id ?? null;
 
         if (current?.user) {
           await loadPartnerWorkspace(current.user.id);
+        } else {
+          clearPartnerState();
+          setStoreLoading(false);
         }
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          initializedRef.current = true;
+          setAuthLoading(false);
+        }
       }
     };
 
@@ -164,13 +190,24 @@ export const PartnerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return;
+      const nextUserId = nextSession?.user.id ?? null;
+      const authUserChanged = nextUserId !== authUserIdRef.current;
+      authUserIdRef.current = nextUserId;
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
 
       if (nextSession?.user) {
-        void loadPartnerWorkspace(nextSession.user.id);
+        if (authUserChanged || (initializedRef.current && activeWorkspaceLoadUserRef.current !== nextUserId)) {
+          void loadPartnerWorkspace(nextSession.user.id, authUserChanged);
+        }
       } else {
+        loadSequenceRef.current += 1;
+        activeWorkspaceLoadUserRef.current = null;
         clearPartnerState();
+        setError(null);
+        setDataLoading(false);
+        setStoreLoading(false);
+        if (initializedRef.current) setAuthLoading(false);
       }
     });
 
@@ -182,7 +219,7 @@ export const PartnerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const refreshData = useCallback(async () => {
     if (!user?.id) return;
-    await loadPartnerWorkspace(user.id);
+    await loadPartnerWorkspace(user.id, false);
   }, [user?.id, loadPartnerWorkspace]);
 
   const login = async (identifier: string, password: string) => {
@@ -394,7 +431,7 @@ export const PartnerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
         referredStores,
         defaults,
         metrics,
-        loading,
+        loading: authLoading || storeLoading,
         dataLoading,
         error,
         login,
