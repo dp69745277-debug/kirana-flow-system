@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Store as StoreIcon, LogOut, PlusCircle, AlertCircle } from 'lucide-react';
 import { AppProvider, useApp } from '@/context/AppContext';
 import { BrandProvider, useBrand } from '@/context/BrandContext';
@@ -54,6 +54,12 @@ function Router() {
   const [cfReturnPending, setCfReturnPending] = useState<boolean>(() =>
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('cf_order_id')
   );
+
+  useEffect(() => {
+    const openLedger = () => setPage('customers');
+    window.addEventListener('kiku:open-ledger', openLedger);
+    return () => window.removeEventListener('kiku:open-ledger', openLedger);
+  }, []);
 
   // Public no-login Legal & Policy routes (Privacy, Terms, Refund, Contact)
   if (legalRoute) {

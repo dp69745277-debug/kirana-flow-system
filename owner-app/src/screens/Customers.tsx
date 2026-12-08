@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, MessageCircle, FileText, Phone, Users, Search } from 'lucide-react';
+import { Plus, MessageCircle, FileText, Phone, Users, Search, Mic, Pencil } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
@@ -38,6 +38,11 @@ export default function Customers() {
   const [khataNotes, setKhataNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [deleteCustomer, setDeleteCustomer] = useState<WholesaleCustomer | null>(null);
+  const [voiceReviewEntry, setVoiceReviewEntry] = useState<KhataTransaction | null>(null);
+  const [voiceReviewAmount, setVoiceReviewAmount] = useState('');
+  const [voiceReviewNotes, setVoiceReviewNotes] = useState('');
+  const [editCustomer, setEditCustomer] = useState<WholesaleCustomer | null>(null);
+  const [editForm, setEditForm] = useState({ name: '', shop_name: '', phone: '', address: '', opening_balance: '' });
 
   const canViewKhata = isOwner || !!(user?.permissions as StaffPermissions)?.can_view_khata;
 
@@ -158,6 +163,64 @@ export default function Customers() {
     void load();
   }
 
+  function openVoiceReview(entry: KhataTransaction) {
+    setVoiceReviewEntry(entry);
+    setVoiceReviewAmount(String(entry.amount));
+    setVoiceReviewNotes(entry.notes === 'Voice draft awaiting review' ? '' : entry.notes || '');
+  }
+
+  async function confirmVoiceEntry() {
+    if (!voiceReviewEntry) return;
+    const amount = Number(voiceReviewAmount);
+    if (!Number.isFinite(amount) || amount <= 0) return show('Enter a valid amount', true);
+    setBusy(true);
+    const { data, error } = await supabase.rpc('review_kiku_voice_entry', {
+      p_entry_id: voiceReviewEntry.id,
+      p_amount: amount,
+      p_notes: voiceReviewNotes.trim() || null,
+      p_confirm: true,
+    });
+    setBusy(false);
+    if (error) return show(error.message, true);
+    setVoiceReviewEntry(null);
+    show((data as { confirmed?: boolean })?.confirmed ? 'Voice entry verified and added to the customer ledger.' : 'This voice entry was already reviewed.');
+    void load();
+  }
+
+  function startEditCustomer(customer: WholesaleCustomer) {
+    setEditCustomer(customer);
+    setEditForm({
+      name: customer.name,
+      shop_name: customer.shop_name,
+      phone: customer.phone,
+      address: customer.address || '',
+      opening_balance: String(customer.current_khata_balance),
+    });
+  }
+
+  async function saveCustomerSetup() {
+    if (!editCustomer) return;
+    if (!editForm.name.trim()) return show('Customer name is required', true);
+    if (!editForm.shop_name.trim()) return show('Customer shop name is required', true);
+    if (!/^\d{10}$/.test(editForm.phone)) return show('Phone must be exactly 10 digits', true);
+    const openingBalance = Number(editForm.opening_balance);
+    if (!Number.isFinite(openingBalance) || openingBalance < 0) return show('Enter a valid opening balance', true);
+    setBusy(true);
+    const { error } = await supabase.rpc('update_khata_customer_setup', {
+      p_customer_id: editCustomer.id,
+      p_name: editForm.name.trim(),
+      p_shop_name: editForm.shop_name.trim(),
+      p_phone: editForm.phone,
+      p_address: editForm.address.trim() || null,
+      p_opening_balance: openingBalance,
+    });
+    setBusy(false);
+    if (error) return show(error.message, true);
+    setEditCustomer(null);
+    show('Customer details and opening balance updated. Balance adjustment is recorded in the ledger.');
+    void load();
+  }
+
   function downloadStatement(rangeKey: 'all' | 'month' | 'custom', customStart?: string, customEnd?: string) {
     if (!store || !selected) return;
     let start: Date | null = null;
@@ -194,6 +257,7 @@ export default function Customers() {
 
   if (!store) return null;
   if (loading) return <Spinner label="Loading customers…" />;
+  const pendingVoiceEntries = khata.filter((entry) => entry.entry_source === 'kiku_voice' && entry.review_status === 'pending_review');
   if (!canViewKhata) {
     return <EmptyState icon={<Users size={32} />} title="No access" message="You don't have permission to view the customer directory." />;
   }
@@ -208,6 +272,26 @@ export default function Customers() {
         </div>
         <Button onClick={() => setAddModal(true)}><Plus size={16} /> {t('cust.addCustomer')}</Button>
       </div>
+
+      {pendingVoiceEntries.length > 0 && (
+        <Card className="space-y-3 border-amber-300/70 bg-amber-50/60 p-4 dark:border-amber-900/70 dark:bg-amber-950/20">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2"><Mic size={17} className="text-amber-700 dark:text-amber-300" /><h2 className="text-sm font-extrabold text-slate-900 dark:text-white">Voice Drafts (Pending Review)</h2></div>
+            <Badge tone="amber">{pendingVoiceEntries.length}</Badge>
+          </div>
+          <div className="space-y-2">
+            {pendingVoiceEntries.map((entry) => {
+              const customer = customers.find((row) => row.id === entry.customer_id);
+              return (
+                <button key={entry.id} type="button" onClick={() => openVoiceReview(entry)} className="flex min-h-[54px] w-full items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left dark:border-amber-900 dark:bg-slate-900">
+                  <span className="min-w-0"><span className="block truncate text-xs font-bold text-slate-900 dark:text-slate-100">{customer?.name || customer?.shop_name || 'Khata customer'} · {entry.created_by_name || 'Kiku'}</span><span className="block truncate text-[10px] text-slate-500">{entry.voice_transcript || 'Voice Khata entry'}{entry.notes ? ' · ' + entry.notes : ''}</span></span>
+                  <span className="shrink-0 text-xs font-extrabold text-amber-800 dark:text-amber-300">{formatINR(entry.amount)} · Review</span>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       {filtered.length === 0 ? (
         <EmptyState icon={<Users size={32} />} title="No wholesale customers" message="Add customers to manage orders and credit ledgers." />
@@ -235,6 +319,7 @@ export default function Customers() {
                     <Button variant="secondary" className="!py-2 text-xs flex-1" onClick={() => { setSelected(c); void load(); }}>
                       {t('cust.ledger')}
                     </Button>
+                    <Button variant="outline" className="!py-2 !px-2.5 text-xs" onClick={() => startEditCustomer(c)} aria-label={'Edit ' + c.shop_name}><Pencil size={14} /></Button>
                     <a href={waLink(c.phone, buildReminder(c, lastOrder ? formatDateTime(lastOrder.created_at) : ''))} target="_blank" rel="noreferrer">
                       <Button variant="secondary" className="!py-2 text-xs text-emerald-700 dark:text-emerald-300"><MessageCircle size={14} /></Button>
                     </a>
@@ -321,6 +406,18 @@ export default function Customers() {
         </div>
       </Modal>
 
+      <Modal open={!!editCustomer} onClose={() => setEditCustomer(null)} title="Edit Khata Customer" wide>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div><Label required>Customer Name</Label><Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
+          <div><Label required>Customer Shop Name</Label><Input value={editForm.shop_name} onChange={(e) => setEditForm({ ...editForm, shop_name: e.target.value })} /></div>
+          <div><Label required>Mobile Number</Label><Input inputMode="numeric" maxLength={10} value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value.replace(/\D/g, '') })} /></div>
+          <div><Label>Shop Address</Label><Input value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} /></div>
+          <div><Label required>Opening / Current Khata Balance (₹)</Label><Input type="number" min="0" step="0.01" value={editForm.opening_balance} onChange={(e) => setEditForm({ ...editForm, opening_balance: e.target.value })} /></div>
+        </div>
+        <p className="mt-2 text-[11px] text-slate-500">Changing the balance creates an adjustment entry so the ledger history remains traceable.</p>
+        <div className="mt-4 flex justify-end gap-2"><Button variant="secondary" onClick={() => setEditCustomer(null)}>Cancel</Button><Button disabled={busy} onClick={() => void saveCustomerSetup()}>{busy ? 'Saving…' : 'Save Customer'}</Button></div>
+      </Modal>
+
       {/* Khata entry */}
       <Modal open={khataModal} onClose={() => setKhataModal(false)} title={khataType === 'debit_manual' ? 'Add Debit (Credit Due)' : 'Payment Received (Credit)'}>
         <div className="space-y-3">
@@ -344,6 +441,24 @@ export default function Customers() {
             <Button className="w-full" onClick={() => submitKhataEntry()} disabled={busy}>{busy ? 'Saving…' : 'Save Entry'}</Button>
           </ClickSpark>
         </div>
+      </Modal>
+
+      <Modal open={!!voiceReviewEntry} onClose={() => setVoiceReviewEntry(null)} title="Review Kiku Voice Entry" wide>
+        {voiceReviewEntry && (() => {
+          const voiceCustomer = customers.find((row) => row.id === voiceReviewEntry.customer_id);
+          return (
+            <div className="space-y-3">
+              <div className="rounded-xl bg-amber-50 p-3 text-xs text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+                <b>{voiceCustomer?.name || voiceCustomer?.shop_name || 'Customer'}</b> · {voiceReviewEntry.type === 'credit_payment' ? 'Payment received' : 'Credit / Udhaar'} · {voiceReviewEntry.created_by_name || 'Kiku'}
+                {voiceReviewEntry.voice_transcript && <p className="mt-1">“{voiceReviewEntry.voice_transcript}”</p>}
+              </div>
+              <div><Label required>Correct amount (₹)</Label><Input type="number" min="0.01" step="0.01" value={voiceReviewAmount} onChange={(event) => setVoiceReviewAmount(event.target.value)} /></div>
+              <div><Label>Itemized bill details / notes</Label><textarea rows={4} value={voiceReviewNotes} onChange={(event) => setVoiceReviewNotes(event.target.value)} placeholder="For example: 2 rice bags ₹3,000; cooking oil ₹2,000" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" /></div>
+              <p className="text-[11px] text-slate-500">Customer balance changes only after you confirm. The entry will then appear in the Customer App ledger.</p>
+              <Button className="w-full" disabled={busy} onClick={() => void confirmVoiceEntry()}>{busy ? 'Verifying…' : 'Confirm & Mark Verified'}</Button>
+            </div>
+          );
+        })()}
       </Modal>
 
       <ConfirmDialog

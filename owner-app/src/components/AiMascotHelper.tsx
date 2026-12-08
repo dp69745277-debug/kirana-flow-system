@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { X, Send, MessageSquareText } from 'lucide-react';
 import { useBrand } from '../context/BrandContext';
+import { KikuVoiceKhata } from './KikuVoiceKhata';
 
 interface ChatMessage {
   id: string;
@@ -200,6 +201,8 @@ export function AiMascotHelper() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <KikuVoiceKhata visible={open} />
 
       {/* Floating Assistant Trigger Button */}
       <div className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-40">

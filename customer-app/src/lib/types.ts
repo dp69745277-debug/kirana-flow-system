@@ -187,6 +187,10 @@ export interface KhataTransaction {
   performed_by_user_id: string | null;
   notes: string | null;
   created_at: string;
+  entry_source?: string;
+  review_status?: 'pending_review' | 'verified' | 'voided';
+  voice_transcript?: string | null;
+  created_by_name?: string | null;
 }
 
 export interface StoreUser {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { X, Send, MessageSquareText } from 'lucide-react';
 import { useBrand } from '../context/BrandContext';
+import { KikuCustomerVoice } from './KikuCustomerVoice';
 
 interface ChatMessage {
   id: string;
@@ -170,6 +171,8 @@ export function AiMascotHelper() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <KikuCustomerVoice visible={open} />
 
       <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40">
         <button

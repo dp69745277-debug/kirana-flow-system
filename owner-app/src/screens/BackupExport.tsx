@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Download, FileSpreadsheet, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { supabase } from '@/lib/supabase';
@@ -50,9 +50,11 @@ function invoiceSummary(items: OrderItem[]) {
 }
 
 export default function BackupExport() {
-  const { store, user, isOwner, refresh } = useApp();
+  const { store, user, isOwner } = useApp();
+  const storeId = store?.id;
   const { show, node: toastNode } = useToast();
   const [loading, setLoading] = useState(true);
+  const hasLoadedOnce = useRef(false);
   const [bundles, setBundles] = useState<SheetBundle[]>([]);
   const [syncUrl, setSyncUrl] = useState('');
   const [syncToken, setSyncToken] = useState('');
@@ -63,25 +65,25 @@ export default function BackupExport() {
   const [clearingStaffLogs, setClearingStaffLogs] = useState(false);
   const [confirmClearStaffLogs, setConfirmClearStaffLogs] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!store || !user || !isOwner) return;
-    setLoading(true);
+  const load = useCallback(async (targetStoreId: string) => {
+    if (!user || !isOwner) return;
+    if (!hasLoadedOnce.current) setLoading(true);
     try {
       const [inventory, categories, orders, customers, khata, agencies, agencyPayments, stockTx, daily, staff, staffLogs, storeSettings, setup, staffLogCount] = await Promise.all([
-        fetchPages<InventoryItem>((from, to) => supabase.from('inventory_items').select('*').eq('store_id', store.id).order('id').range(from, to)),
-        fetchPages<Category>((from, to) => supabase.from('categories').select('*').eq('store_id', store.id).order('id').range(from, to)),
-        fetchPages<Order>((from, to) => supabase.from('orders').select('*').eq('store_id', store.id).order('id').range(from, to)),
-        fetchPages<WholesaleCustomer>((from, to) => supabase.from('wholesale_customers').select('id,store_id,name,shop_name,phone,address,credit_limit,current_khata_balance,is_active,created_at,is_demo').eq('store_id', store.id).order('id').range(from, to)),
-        fetchPages<KhataTransaction>((from, to) => supabase.from('khata_transactions').select('*').eq('store_id', store.id).order('id').range(from, to)),
-        fetchPages<Agency>((from, to) => supabase.from('agencies').select('*').eq('store_id', store.id).order('id').range(from, to)),
-        fetchPages<AgencyPayment>((from, to) => supabase.from('agency_payments').select('*').eq('store_id', store.id).order('id').range(from, to)),
-        fetchPages<StockTransaction>((from, to) => supabase.from('stock_transactions').select('*').eq('store_id', store.id).order('id').range(from, to)),
-        fetchPages<DailyHisaab>((from, to) => supabase.from('daily_hisaab').select('*').eq('store_id', store.id).order('id').range(from, to)),
-        fetchPages<StoreUser>((from, to) => supabase.from('store_users').select('id,store_id,name,phone,role,permissions,max_discount_pct,is_active,created_at').eq('store_id', store.id).order('id').range(from, to)),
-        fetchPages<AuditLog>((from, to) => supabase.from('audit_logs').select('id,store_id,actor_user_id,action,entity_type,entity_id,created_at').eq('store_id', store.id).eq('entity_type', 'store_user').order('id').range(from, to)),
-        supabase.from('stores').select('google_sheet_webhook_url,google_sheet_last_synced_at').eq('id', store.id).single(),
-        supabase.rpc('get_store_google_sheet_setup', { p_store_id: store.id }),
-        supabase.from('audit_logs').select('id', { count: 'exact', head: true }).eq('store_id', store.id).eq('entity_type', 'store_user').lt('created_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()),
+        fetchPages<InventoryItem>((from, to) => supabase.from('inventory_items').select('*').eq('store_id', targetStoreId).order('id').range(from, to)),
+        fetchPages<Category>((from, to) => supabase.from('categories').select('*').eq('store_id', targetStoreId).order('id').range(from, to)),
+        fetchPages<Order>((from, to) => supabase.from('orders').select('*').eq('store_id', targetStoreId).order('id').range(from, to)),
+        fetchPages<WholesaleCustomer>((from, to) => supabase.from('wholesale_customers').select('id,store_id,name,shop_name,phone,address,credit_limit,current_khata_balance,is_active,created_at,is_demo').eq('store_id', targetStoreId).order('id').range(from, to)),
+        fetchPages<KhataTransaction>((from, to) => supabase.from('khata_transactions').select('*').eq('store_id', targetStoreId).order('id').range(from, to)),
+        fetchPages<Agency>((from, to) => supabase.from('agencies').select('*').eq('store_id', targetStoreId).order('id').range(from, to)),
+        fetchPages<AgencyPayment>((from, to) => supabase.from('agency_payments').select('*').eq('store_id', targetStoreId).order('id').range(from, to)),
+        fetchPages<StockTransaction>((from, to) => supabase.from('stock_transactions').select('*').eq('store_id', targetStoreId).order('id').range(from, to)),
+        fetchPages<DailyHisaab>((from, to) => supabase.from('daily_hisaab').select('*').eq('store_id', targetStoreId).order('id').range(from, to)),
+        fetchPages<StoreUser>((from, to) => supabase.from('store_users').select('id,store_id,name,phone,role,permissions,max_discount_pct,is_active,created_at').eq('store_id', targetStoreId).order('id').range(from, to)),
+        fetchPages<AuditLog>((from, to) => supabase.from('audit_logs').select('id,store_id,actor_user_id,action,entity_type,entity_id,created_at').eq('store_id', targetStoreId).eq('entity_type', 'store_user').order('id').range(from, to)),
+        supabase.from('stores').select('google_sheet_webhook_url,google_sheet_last_synced_at').eq('id', targetStoreId).single(),
+        supabase.rpc('get_store_google_sheet_setup', { p_store_id: targetStoreId }),
+        supabase.from('audit_logs').select('id', { count: 'exact', head: true }).eq('store_id', targetStoreId).eq('entity_type', 'store_user').lt('created_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()),
       ]);
 
       if (storeSettings.error) throw new Error(storeSettings.error.message);
@@ -172,11 +174,16 @@ export default function BackupExport() {
     } catch (err: unknown) {
       show((err as Error).message || 'Could not prepare the business backup.', true);
     } finally {
+      hasLoadedOnce.current = true;
       setLoading(false);
     }
-  }, [isOwner, show, store, user]);
+  }, [isOwner, show, user]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (storeId) void load(storeId);
+    // Load only when the primitive store ID changes; context objects are refreshed frequently.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeId]);
 
   async function downloadBundles(sheetsToDownload: SheetBundle[]) {
     if (!store || sheetsToDownload.length === 0) return;
@@ -194,7 +201,7 @@ export default function BackupExport() {
     if (error) return show(error.message, true);
     show(syncUrl.trim() ? 'Google Sheets sync URL saved.' : 'Google Sheets sync disconnected.');
     await refresh();
-    void load();
+    if (storeId) void load(storeId);
   }
 
   async function copyAppsScript() {
@@ -218,7 +225,7 @@ export default function BackupExport() {
     setConfirmClearStaffLogs(false);
     if (error) return show(error.message, true);
     show(`${Number(data) || 0} old staff activity log${Number(data) === 1 ? '' : 's'} cleared. Staff accounts and business records were kept.`);
-    void load();
+    if (storeId) void load(storeId);
   }
 
   if (!store || !user || !isOwner) return null;
@@ -247,7 +254,7 @@ export default function BackupExport() {
             <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><FileSpreadsheet size={19} /></div>
             <div><h2 className="font-bold text-slate-900 dark:text-white">One-click Excel backup</h2><p className="mt-1 text-xs text-slate-500">Six tidy tabs. Each tab can also be downloaded separately.</p></div>
           </div>
-          <Button variant="secondary" size="sm" onClick={() => void load()} icon={<RefreshCw size={14} />}>Refresh data</Button>
+        <Button variant="secondary" size="sm" onClick={() => storeId && void load(storeId)} icon={<RefreshCw size={14} />}>Refresh data</Button>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {bundles.map((bundle) => (

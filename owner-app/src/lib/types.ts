@@ -333,6 +333,10 @@ export interface KhataTransaction {
   notes: string | null;
   created_at: string;
   is_demo?: boolean;
+  entry_source?: string;
+  review_status?: 'pending_review' | 'verified' | 'voided';
+  voice_transcript?: string | null;
+  created_by_name?: string | null;
 }
 
 export interface DailyHisaab {

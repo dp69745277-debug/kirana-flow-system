@@ -165,6 +165,8 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
           .from('khata_transactions')
           .select('*')
           .eq('customer_id', customer.id)
+          .neq('review_status', 'pending_review')
+          .neq('review_status', 'voided')
           .order('created_at', { ascending: false }),
         supabase.from('orders').select('*').eq('customer_id', customer.id),
         supabase.from('store_users').select('*').eq('store_id', customer.store_id),
@@ -1418,6 +1420,9 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
                         <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-1 rounded shrink-0">
                           {t('viewBill', lang)}
                         </span>
+                      )}
+                      {tx.entry_source === 'kiku_voice' && (
+                        <span className="shrink-0 rounded border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[9px] font-extrabold text-teal-800 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200">Kiku verified</span>
                       )}
                     </div>
                     <p className="text-[11px] text-slate-400 mt-0.5 truncate">
