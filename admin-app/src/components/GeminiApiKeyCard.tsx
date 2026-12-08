@@ -45,7 +45,7 @@ export function GeminiApiKeyCard({ isSuperAdmin }: { isSuperAdmin: boolean }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-violet-50 p-2.5 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300"><KeyRound size={18} /></div>
-          <div><h2 className="text-sm font-bold text-slate-900 dark:text-white">AI Purchase Bill Scanner</h2><p className="mt-1 text-[11px] text-slate-500">Set a Gemini API key for owner bill scans. The full key is write-only and never returned to the browser.</p></div>
+          <div><h2 className="text-sm font-bold text-slate-900 dark:text-white">Kiku AI (Gemini API)</h2><p className="mt-1 text-[11px] text-slate-500">Powers Kiku voice commands, business help, and purchase bill scans. The full key is write-only and never returned to the browser.</p></div>
         </div>
         <Badge variant={status.configured ? 'emerald' : 'amber'} size="xs">{loading ? 'Checking…' : status.configured ? `Configured · ••••${status.key_hint ?? ''}` : 'Not configured'}</Badge>
       </div>
@@ -70,7 +70,7 @@ export function GeminiApiKeyCard({ isSuperAdmin }: { isSuperAdmin: boolean }) {
         <Button onClick={() => void saveKey()} disabled={!key.trim() || loading} loading={saving} icon={<Save size={14} />}>Save key</Button>
         {status.configured && <Button variant="outline" onClick={() => void saveKey(true)} disabled={loading} loading={saving} icon={<Trash2 size={14} />}>Remove key</Button>}
       </div>
-      <p className="flex items-center gap-1.5 text-[11px] text-slate-500"><ShieldCheck size={13} className="text-emerald-600" /> Stored in a private server-only table; access is limited to this Super Admin screen and the scanner function.</p>
+      <p className="flex items-center gap-1.5 text-[11px] text-slate-500"><ShieldCheck size={13} className="text-emerald-600" /> Saved by a Super Admin only. Edge Functions read the key server-side; no app reads it into a browser.</p>
     </Card>
   );
 }

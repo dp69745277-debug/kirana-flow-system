@@ -36,7 +36,7 @@ export function KikuVoiceKhata({ visible, onOpen }: { visible: boolean; onOpen: 
   const { store, user, isModuleEnabled } = useApp();
   const { speechLang } = useLanguage();
   const storeId = store?.id;
-  const enabled = isModuleEnabled('khata');
+  const enabled = isModuleEnabled('khata') && isModuleEnabled('kiku_voice');
   const [voiceMode, setVoiceMode] = useState(false);
   const [listening, setListening] = useState(false);
   const [pendingDrafts, setPendingDrafts] = useState<PendingVoiceDraft[]>([]);
@@ -88,18 +88,48 @@ export function KikuVoiceKhata({ visible, onOpen }: { visible: boolean; onOpen: 
 
   const handleCommand = useCallback(async (transcript: string) => {
     if (!storeId || !user) return;
-    const parsed = parseKikuCommand(transcript);
-    if (!parsed) { setStatus('Command samajh nahi aaya. Customer, amount aur action ke saath phir bolein.'); return; }
-    const { data: customers, error: customerError } = await supabase.from('wholesale_customers').select('*')
-      .eq('store_id', storeId).eq('is_active', true);
-    if (customerError) { setStatus(customerError.message); return; }
-    const customer = matchKikuCustomer(parsed.customerQuery, (customers ?? []) as WholesaleCustomer[]);
-    if (!customer) { setStatus('Customer “' + parsed.customerQuery + '” clear match nahi hua. Naam dobara bolein.'); return; }
+    const [customerResult, inventoryResult, orderResult] = await Promise.all([
+      supabase.from('wholesale_customers').select('id,name,shop_name,phone,address,credit_limit,current_khata_balance,is_active,store_id,auth_user_id,created_at').eq('store_id', storeId).eq('is_active', true),
+      supabase.from('inventory_items').select('name,current_stock,low_stock_threshold').eq('store_id', storeId).limit(500),
+      supabase.from('orders').select('final_total,created_at,status').eq('store_id', storeId).gte('created_at', new Date(new Date().setHours(0, 0, 0, 0)).toISOString()).limit(1000),
+    ]);
+    if (customerResult.error) { setStatus(customerResult.error.message); return; }
+    const activeCustomers = (customerResult.data ?? []) as WholesaleCustomer[];
+    const lowStock = (inventoryResult.data ?? []).filter((item) => Number(item.current_stock) <= Number(item.low_stock_threshold)).slice(0, 15);
+    const validOrders = (orderResult.data ?? []).filter((order) => order.status !== 'cancelled');
+    const contextSummary = `Today sales: ${formatINR(validOrders.reduce((sum, order) => sum + Number(order.final_total || 0), 0))} across ${validOrders.length} orders. Low stock: ${lowStock.length ? lowStock.map((item) => `${item.name} (${item.current_stock} left)`).join(', ') : 'none found'}. Active Khata customers: ${activeCustomers.length}.`;
+    const { data: aiData, error: aiError } = await supabase.functions.invoke('kiku-ai', {
+      body: { store_id: storeId, transcript, actor_name: user.name, mode: 'voice', context_summary: contextSummary },
+    });
+    const ai = !aiError && aiData && typeof aiData === 'object'
+      ? aiData as { intent?: string; customer_id?: string; amount?: number; answer?: string }
+      : null;
+    if (ai?.intent === 'business_answer' || ai?.intent === 'unsupported') {
+      const answer = ai.answer || 'Kiku is abhi iska jawab nahi de pa raha. Dobara koshish karein.';
+      setStatus(answer);
+      announce(answer);
+      return;
+    }
+    const fallback = parseKikuCommand(transcript);
+    const customer = ai?.customer_id
+      ? activeCustomers.find((item) => item.id === ai.customer_id) ?? null
+      : fallback ? matchKikuCustomer(fallback.customerQuery, activeCustomers) : null;
+    if (!customer) {
+      const message = aiError?.message || (aiData as { error?: string } | null)?.error;
+      setStatus(fallback ? 'Customer “' + fallback.customerQuery + '” clear match nahi hua. Naam dobara bolein.' : message || 'Kiku command samajh nahi aaya. Customer, amount aur action ke saath phir bolein.');
+      return;
+    }
+    const amount = Number(ai?.amount ?? fallback?.amount);
+    const entryType = ai?.intent === 'khata_credit' ? 'credit_payment' : ai?.intent === 'khata_debit' ? 'debit_manual' : fallback?.type;
+    if (!Number.isFinite(amount) || amount <= 0 || !entryType) {
+      setStatus(aiError?.message || (aiData as { error?: string } | null)?.error || 'Command samajh nahi aaya. Amount aur action dobara bolein.');
+      return;
+    }
     const { data, error } = await supabase.rpc('add_kiku_voice_entry', {
       p_store_id: storeId,
       p_customer_id: customer.id,
-      p_amount: parsed.amount,
-      p_type: parsed.type,
+      p_amount: amount,
+      p_type: entryType,
       p_transcript: transcript.trim(),
       p_actor_name: user.name,
     });
@@ -111,7 +141,7 @@ export function KikuVoiceKhata({ visible, onOpen }: { visible: boolean; onOpen: 
       return;
     }
     if (!result?.entry_id) { setStatus('Voice entry could not be saved. Please try again.'); return; }
-    const text = `Added ${formatINR(parsed.amount)} to ${customer.name || customer.shop_name}'s khata — Pending Review`;
+    const text = `Added ${formatINR(amount)} to ${customer.name || customer.shop_name}'s khata — Pending Review`;
     setStatus(text);
     announce(text);
     if (undoTimer.current) window.clearTimeout(undoTimer.current);

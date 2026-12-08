@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Receipt, BookOpen, Warehouse, Truck, Store as StoreIcon, Mic } from 'lucide-react';
+import { Receipt, BookOpen, Warehouse, Truck, Store as StoreIcon, Mic, Users, BarChart3, TruckIcon, AudioLines } from 'lucide-react';
 import type { EnabledModules, ModuleKey, StoreType } from '../lib/types';
 
 export function SpringSwitch({
@@ -38,9 +38,14 @@ const ADMIN_MODULE_LABELS: { key: ModuleKey; label: string; desc: string; icon: 
   { key: 'billing', label: 'Billing & Invoices', desc: 'Thermal receipts, GST PDF & quick estimates', icon: Receipt },
   { key: 'khata', label: 'Credit Ledger', desc: 'Credit limits, ledger PDF & reminders', icon: BookOpen },
   { key: 'godown', label: 'Warehouse & Stock', desc: 'Inventory, units & dead stock tracking', icon: Warehouse },
+  { key: 'distributors', label: 'Distributors', desc: 'Connected Mandi workspaces', icon: TruckIcon },
+  { key: 'suppliers', label: 'Suppliers', desc: 'Offline supplier accounts', icon: StoreIcon },
+  { key: 'reports', label: 'Reports', desc: 'Business reports & insights', icon: BarChart3 },
+  { key: 'staff', label: 'Staff', desc: 'Staff users & permissions', icon: Users },
   { key: 'truck_dispatch', label: 'Dispatch & Delivery OTP', desc: 'Bags/units, freight, driver link & cash OTP', icon: Truck },
   { key: 'customer_catalog', label: 'Wholesale Buyer Catalog', desc: 'Buyer ordering & pricing portal', icon: StoreIcon },
   { key: 'voice_order', label: 'Voice-Note Ordering', desc: 'Marathi, Hindi & English speech input', icon: Mic },
+  { key: 'kiku_voice', label: 'Kiku Voice Khata', desc: 'Hands-free voice khata assistant', icon: AudioLines },
 ];
 
 export function AdminModuleToggles({
@@ -54,10 +59,8 @@ export function AdminModuleToggles({
   disabled?: boolean;
   storeType?: StoreType;
 }) {
-  const visible = ADMIN_MODULE_LABELS.filter(({ key }) => {
-    if (key === 'truck_dispatch' && storeType && storeType !== 'mandi') return false;
-    return true;
-  });
+  void storeType;
+  const visible = ADMIN_MODULE_LABELS;
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

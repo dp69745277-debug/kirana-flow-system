@@ -84,6 +84,12 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
+      if (String(storeRow.store_type || '').toLowerCase() === 'retail') {
+        setCustomer(null);
+        setStore(null);
+        return false;
+      }
+
       setCustomer(custRow as WholesaleCustomer);
       setStore(storeRow as Store);
       if ((custRow as WholesaleCustomer).preferred_language && !localStorage.getItem('vf_lang')) {
@@ -188,6 +194,9 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       if (storeErr || !storeRow) {
         return { ok: false, error: 'Linked wholesaler store not found' };
       }
+      if (String(storeRow.store_type || '').toLowerCase() === 'retail') {
+        return { ok: false, error: 'The Customer App portal is for Wholesale, Hybrid, and Mandi stores.' };
+      }
 
       const c = custRow as WholesaleCustomer;
       const s = storeRow as Store;
@@ -230,7 +239,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const isCustomerInactive = !!customer && customer.is_active === false;
   const loading = authLoading || storeLoading;
   const rawType = store?.store_type?.toString().trim().toLowerCase() ?? '';
-  const isStoreTypeMismatch = !!store && !['retail', 'wholesale', 'mix', 'hybrid', 'mandi'].includes(rawType);
+  const isStoreTypeMismatch = !!store && !['wholesale', 'mix', 'hybrid', 'mandi'].includes(rawType);
   const customerDefaults = useMemo(
     () => normalizeEnabledModules(brand.default_modules?.customer_app),
     [brand.default_modules?.customer_app]

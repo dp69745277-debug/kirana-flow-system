@@ -569,7 +569,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
 
   const isOnlinePaymentEnabled =
     gatewayMode?.is_enabled && gatewayMode.provider !== 'manual_upi';
-  const isPriorityHandover = store?.store_type?.toLowerCase() === 'mandi' || isModuleEnabled('truck_dispatch');
+  const isPriorityHandover = isModuleEnabled('truck_dispatch');
 
   if (loading) {
     return <Spinner label="Loading Ledger..." />;
@@ -1124,7 +1124,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             </div>
           )}
 
-          {balance > 0 && (
+          {balance > 0 && isModuleEnabled('truck_dispatch') && (
             <button
               type="button"
               onClick={() => {
@@ -1192,7 +1192,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
       )}
 
       {/* Cash Handover Modal */}
-      <Modal
+      {isModuleEnabled('truck_dispatch') && <Modal
         open={handoverModalOpen}
         onClose={() => setHandoverModalOpen(false)}
         title={tr('otp.giveCash')}
@@ -1295,7 +1295,7 @@ export function KhataScreen({ onOpenOrderFromKhata }: KhataScreenProps) {
             </Button>
           </form>
         )}
-      </Modal>
+      </Modal>}
 
       {/* 5. Passbook Heading & Statement Download */}
       <div className="flex items-center justify-between pt-1">

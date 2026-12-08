@@ -29,17 +29,27 @@ export type ModuleKey =
   | 'billing'
   | 'khata'
   | 'godown'
+  | 'distributors'
+  | 'suppliers'
+  | 'reports'
+  | 'staff'
   | 'truck_dispatch'
   | 'customer_catalog'
-  | 'voice_order';
+  | 'voice_order'
+  | 'kiku_voice';
 
 export interface EnabledModules {
   billing: boolean;
   khata: boolean;
   godown: boolean;
+  distributors: boolean;
+  suppliers: boolean;
+  reports: boolean;
+  staff: boolean;
   truck_dispatch: boolean;
   customer_catalog: boolean;
   voice_order: boolean;
+  kiku_voice: boolean;
 }
 
 export type DefaultModulesMap = Record<DefaultModulesTarget, EnabledModules>;
@@ -48,9 +58,14 @@ export const DEFAULT_ENABLED_MODULES: EnabledModules = {
   billing: true,
   khata: true,
   godown: true,
+  distributors: true,
+  suppliers: true,
+  reports: true,
+  staff: true,
   truck_dispatch: false,
   customer_catalog: true,
   voice_order: true,
+  kiku_voice: true,
 };
 
 export const DEFAULT_MODULES_BY_TYPE: DefaultModulesMap = {
@@ -58,41 +73,66 @@ export const DEFAULT_MODULES_BY_TYPE: DefaultModulesMap = {
     billing: true,
     khata: true,
     godown: true,
+    distributors: false,
+    suppliers: true,
+    reports: true,
+    staff: true,
     truck_dispatch: false,
     customer_catalog: false,
     voice_order: true,
+    kiku_voice: true,
   },
   wholesale: {
     billing: true,
     khata: true,
     godown: true,
+    distributors: true,
+    suppliers: true,
+    reports: true,
+    staff: true,
     truck_dispatch: false,
     customer_catalog: true,
     voice_order: true,
+    kiku_voice: true,
   },
   hybrid: {
     billing: true,
     khata: true,
     godown: true,
+    distributors: true,
+    suppliers: true,
+    reports: true,
+    staff: true,
     truck_dispatch: false,
     customer_catalog: true,
     voice_order: true,
+    kiku_voice: true,
   },
   mandi: {
     billing: true,
     khata: true,
     godown: true,
-    truck_dispatch: true,
+    distributors: true,
+    suppliers: true,
+    reports: true,
+    staff: true,
+    truck_dispatch: false,
     customer_catalog: true,
     voice_order: true,
+    kiku_voice: true,
   },
   customer_app: {
     billing: true,
     khata: true,
     godown: true,
-    truck_dispatch: true,
+    distributors: true,
+    suppliers: true,
+    reports: true,
+    staff: true,
+    truck_dispatch: false,
     customer_catalog: true,
     voice_order: true,
+    kiku_voice: true,
   },
 };
 
@@ -101,19 +141,18 @@ export function normalizeEnabledModules(
   storeType?: StoreType | null
 ): EnabledModules {
   const input = raw && typeof raw === 'object' ? raw : {};
-  const isMandi = storeType === 'mandi';
   return {
     billing: input.billing !== false,
     khata: input.khata !== false,
     godown: input.godown !== false,
-    truck_dispatch:
-      storeType !== undefined && storeType !== null
-        ? isMandi
-          ? input.truck_dispatch !== false
-          : false
-        : input.truck_dispatch !== false,
+    distributors: input.distributors !== false,
+    suppliers: input.suppliers !== false,
+    reports: input.reports !== false,
+    staff: input.staff !== false,
+    truck_dispatch: input.truck_dispatch === true,
     customer_catalog: input.customer_catalog !== false,
     voice_order: input.voice_order !== false,
+    kiku_voice: input.kiku_voice !== false,
   };
 }
 

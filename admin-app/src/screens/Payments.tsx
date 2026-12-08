@@ -74,7 +74,7 @@ export const PaymentsScreen: React.FC = () => {
         supabase.from('stores').select('*').order('shop_name'),
         supabase
           .from('platform_settings')
-          .select('*')
+          .select('id, app_name, brand_name, default_monthly_price, gateway_provider, gateway_enabled, gateway_mode, gateway_base_url, gateway_merchant_id, admin_upi_id')
           .order('updated_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
@@ -96,9 +96,6 @@ export const PaymentsScreen: React.FC = () => {
         setGatewayMode((d.gateway_mode as GatewayMode) || 'test');
         setGatewayBaseUrl(d.gateway_base_url || '');
         setGatewayMerchantId(d.gateway_merchant_id || '');
-        setGatewayApiKey(d.gateway_api_key || '');
-        setGatewayApiSecret(d.gateway_api_secret || '');
-        setGatewayWebhookSecret(d.gateway_webhook_secret || '');
         setAdminUpiId(d.admin_upi_id || 'kirana@upi');
       }
     } catch (err: unknown) {
@@ -176,16 +173,16 @@ export const PaymentsScreen: React.FC = () => {
         gateway_mode: gatewayMode,
         gateway_base_url: gatewayBaseUrl.trim() || null,
         gateway_merchant_id: gatewayMerchantId.trim() || null,
-        gateway_api_key: gatewayApiKey.trim() || null,
-        gateway_api_secret: gatewayApiSecret.trim() || null,
-        gateway_webhook_secret: gatewayWebhookSecret.trim() || null,
+        ...(gatewayApiKey.trim() ? { gateway_api_key: gatewayApiKey.trim() } : {}),
+        ...(gatewayApiSecret.trim() ? { gateway_api_secret: gatewayApiSecret.trim() } : {}),
+        ...(gatewayWebhookSecret.trim() ? { gateway_webhook_secret: gatewayWebhookSecret.trim() } : {}),
         admin_upi_id: adminUpiId.trim() || 'kirana@upi',
         updated_at: new Date().toISOString(),
       };
 
       const res = settingsId
-        ? await supabase.from('platform_settings').update(payload).eq('id', settingsId).select('*').single()
-        : await supabase.from('platform_settings').insert(payload).select('*').single();
+        ? await supabase.from('platform_settings').update(payload).eq('id', settingsId).select('id').single()
+        : await supabase.from('platform_settings').insert(payload).select('id').single();
 
       if (res.error) throw res.error;
       if (res.data?.id) setSettingsId(res.data.id);

@@ -17,6 +17,7 @@ import {
   FileText,
   Download,
   FileScan,
+  Warehouse,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -457,10 +458,11 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
           {showKhata && <QuickHubTile icon={<BookOpenCheck size={21} />} label="Credit Ledger" onClick={() => setPage('customers')} accent={personality.hex} />}
           {isMandi && showDispatch && <QuickHubTile icon={<Truck size={21} />} label="Dispatch" onClick={() => setPage('dispatches')} accent={personality.hex} />}
           {isMandi && <QuickHubTile icon={<Users size={21} />} label="Connected Buyers" onClick={() => setPage('buyers')} accent={personality.hex} />}
-          <QuickHubTile icon={<Truck size={21} />} label="Distributors" onClick={() => setPage('agencies')} accent={personality.hex} />
+          {!isMandi && isModuleEnabled('distributors') && <QuickHubTile icon={<Warehouse size={21} />} label="Distributors" onClick={() => setPage('mandi')} accent={personality.hex} />}
+          {isModuleEnabled('suppliers') && <QuickHubTile icon={<Truck size={21} />} label="Suppliers" onClick={() => setPage('agencies')} accent={personality.hex} />}
           {isOwner && (isModuleEnabled('billing') || isModuleEnabled('khata')) && <QuickHubTile icon={<CalendarDays size={21} />} label="Daily Summary" onClick={() => setPage('hisaab')} accent={personality.hex} />}
           {isOwner && <QuickHubTile icon={<Download size={21} />} label="Backup & Export" onClick={() => setPage('backup')} accent={personality.hex} />}
-          {isOwner && <QuickHubTile icon={<FileText size={21} />} label="Reports" onClick={() => setPage('reports')} accent={personality.hex} />}
+          {isOwner && isModuleEnabled('reports') && <QuickHubTile icon={<FileText size={21} />} label="Reports" onClick={() => setPage('reports')} accent={personality.hex} />}
         </div>
       </section>
 

@@ -226,7 +226,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const isModuleEnabled = useCallback(
     (key: ModuleKey) => {
-      if (key === 'truck_dispatch' && store?.store_type?.toLowerCase() !== 'mandi') return false;
       return modules[key] !== false;
     },
     [modules, store?.store_type]

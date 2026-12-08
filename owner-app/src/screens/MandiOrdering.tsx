@@ -102,6 +102,11 @@ export default function MandiOrdering() {
   const [otpAmount, setOtpAmount] = useState('');
   const [otpNotes, setOtpNotes] = useState('');
   const [generatingOtp, setGeneratingOtp] = useState(false);
+  const [directPaymentOpen, setDirectPaymentOpen] = useState(false);
+  const [directPaymentAmount, setDirectPaymentAmount] = useState('');
+  const [directPaymentMethod, setDirectPaymentMethod] = useState<'cash' | 'bank'>('cash');
+  const [directPaymentNotes, setDirectPaymentNotes] = useState('');
+  const [sendingDirectPayment, setSendingDirectPayment] = useState(false);
   const [freshOtpCode, setFreshOtpCode] = useState<string | null>(null);
 
   // Mandi UPI QR Modal
@@ -404,6 +409,31 @@ export default function MandiOrdering() {
     setUpiQrOpen(true);
   }
 
+  async function submitDirectPaymentReport() {
+    if (!store || !selectedMandiId || !mandi) return;
+    const amount = Number(directPaymentAmount);
+    if (!Number.isFinite(amount) || amount <= 0) return show('Enter a valid payment amount', true);
+    if (dueBalance <= 0) return show('There is no outstanding Distributor balance to report a payment against', true);
+    if (amount > dueBalance) return show('Payment report cannot exceed the current ledger balance', true);
+    setSendingDirectPayment(true);
+    const { error } = await supabase.rpc('request_buyer_direct_payment', {
+      p_buyer_store_id: store.id,
+      p_mandi_store_id: selectedMandiId,
+      p_amount: amount,
+      p_payment_method: directPaymentMethod,
+      p_notes: directPaymentNotes.trim() || null,
+    });
+    setSendingDirectPayment(false);
+    if (error) return show(error.message, true);
+    const phone = (mandi.whatsapp_number || mandi.phone || '').replace(/\D/g, '');
+    const message = `${directPaymentMethod === 'cash' ? 'Cash' : 'Bank'} payment report: ${store.shop_name} (${store.store_code}) paid ₹${amount.toLocaleString('en-IN')} toward its ledger. ${directPaymentNotes.trim() ? `Note: ${directPaymentNotes.trim()}. ` : ''}Please confirm it in your VyaparFlow app so both Khata balances stay in sync.`;
+    if (phone) window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    setDirectPaymentOpen(false);
+    setDirectPaymentAmount('');
+    setDirectPaymentNotes('');
+    show('Payment report saved. Distributor confirmation is pending.');
+  }
+
   function copyOwnId() {
     void navigator.clipboard.writeText(store!.store_code);
     setCopiedId(true);
@@ -412,6 +442,7 @@ export default function MandiOrdering() {
   }
 
   const mandi = workspace?.mandi_store;
+  const truckDispatchEnabled = mandi?.enabled_modules?.truck_dispatch === true;
   const dueBalance = Number(workspace?.customer_account?.current_khata_balance || 0);
   const upiHref = mandi?.upi_id
     ? buildUpiPaymentUri({
@@ -837,7 +868,7 @@ export default function MandiOrdering() {
                   )}
 
                   {/* Cash Handover to Driver Action Banner */}
-                  <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
+                  {truckDispatchEnabled && <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                         <KeyRound size={16} className="text-amber-600" />
@@ -854,10 +885,10 @@ export default function MandiOrdering() {
                     >
                       <KeyRound size={15} /> {t('otp.giveCash')}
                     </Button>
-                  </Card>
+                  </Card>}
 
                   {/* Cash Handover OTP Records */}
-                  {workspace.cash_handovers.length > 0 && (
+                  {truckDispatchEnabled && workspace.cash_handovers.length > 0 && (
                     <div className="space-y-2">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                         Cash Handover OTP History
@@ -895,7 +926,7 @@ export default function MandiOrdering() {
                   )}
 
                   {/* Truck Dispatches */}
-                  {workspace.dispatches.length > 0 && (
+                  {truckDispatchEnabled && workspace.dispatches.length > 0 && (
                     <div className="space-y-2.5">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                         Live Dispatches ({workspace.dispatches.length})
@@ -982,8 +1013,9 @@ export default function MandiOrdering() {
                         </p>
                       ) : null}
                     </div>
-                    {mandi.upi_id && (
-                      <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {mandi.upi_id ? (
+                        <>
                         <a href={upiHref}>
                           <Button className="min-h-[48px] px-4 bg-brand text-white font-bold">
                             Pay via UPI App
@@ -992,8 +1024,12 @@ export default function MandiOrdering() {
                         <Button variant="secondary" onClick={() => void handleOpenUpiPay()} className="min-h-[48px]">
                           <QrCode size={16} /> Show UPI QR
                         </Button>
-                      </div>
-                    )}
+                        </>
+                      ) : <p className="text-xs text-slate-500">This Distributor has not added a UPI ID yet.</p>}
+                      {dueBalance > 0 && <Button variant="secondary" onClick={() => { setDirectPaymentAmount(dueBalance.toFixed(2)); setDirectPaymentOpen(true); }} className="min-h-[48px] font-bold">
+                        Record Cash / Bank Payment (Notify Distributor)
+                      </Button>}
+                    </div>
                   </Card>
 
                   <div className="space-y-2">
@@ -1193,7 +1229,7 @@ export default function MandiOrdering() {
       </Modal>
 
       {/* Cash Handover OTP Modal */}
-      <Modal open={otpModalOpen} onClose={() => setOtpModalOpen(false)} title={t('otp.title')}>
+      {truckDispatchEnabled && <Modal open={otpModalOpen} onClose={() => setOtpModalOpen(false)} title={t('otp.title')}>
         {freshOtpCode ? (
           <div className="space-y-4 text-center py-2">
             <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{t('otp.generatedTitle')}</p>
@@ -1272,7 +1308,7 @@ export default function MandiOrdering() {
             </div>
           </div>
         )}
-      </Modal>
+      </Modal>}
 
       {/* UPI QR Pay Modal */}
       <Modal open={upiQrOpen} onClose={() => setUpiQrOpen(false)} title={`Pay ${mandi?.shop_name ?? ''} via UPI`}>
@@ -1291,6 +1327,31 @@ export default function MandiOrdering() {
               <Button className="w-full min-h-[48px] bg-brand text-white font-bold">Open UPI App to Pay</Button>
             </a>
           )}
+        </div>
+      </Modal>
+
+      <Modal open={directPaymentOpen} onClose={() => setDirectPaymentOpen(false)} title="Record Cash / Bank Payment">
+        <div className="space-y-3">
+          <p className="text-xs text-slate-500">This saves a pending payment report and notifies the connected Distributor owner. Your ledger changes only after they confirm it.</p>
+          <div>
+            <Label required>Amount (₹)</Label>
+            <Input type="number" min="0.01" step="0.01" inputMode="decimal" value={directPaymentAmount} onChange={(event) => setDirectPaymentAmount(event.target.value)} placeholder="Enter amount" />
+          </div>
+          <div>
+            <Label required>Payment method</Label>
+            <Select value={directPaymentMethod} onChange={(event) => setDirectPaymentMethod(event.target.value as 'cash' | 'bank')}>
+              <option value="cash">Cash</option>
+              <option value="bank">Bank transfer</option>
+            </Select>
+          </div>
+          <div>
+            <Label>Reference / note (optional)</Label>
+            <Textarea value={directPaymentNotes} onChange={(event) => setDirectPaymentNotes(event.target.value)} placeholder="e.g. Paid at counter or UTR reference" rows={3} />
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button variant="secondary" onClick={() => setDirectPaymentOpen(false)}>Cancel</Button>
+            <Button onClick={() => void submitDirectPaymentReport()} loading={sendingDirectPayment} disabled={sendingDirectPayment} className="bg-brand text-white">Send payment report</Button>
+          </div>
         </div>
       </Modal>
     </div>

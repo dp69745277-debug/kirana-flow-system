@@ -24,7 +24,7 @@ export const DEFAULT_ENABLED_MODULES: EnabledModules = {
   billing: true,
   khata: true,
   godown: true,
-  truck_dispatch: true,
+  truck_dispatch: false,
   customer_catalog: true,
   voice_order: true,
 };
@@ -35,7 +35,7 @@ export function normalizeEnabledModules(raw?: Partial<EnabledModules> | Record<s
     billing: input.billing !== false,
     khata: input.khata !== false,
     godown: input.godown !== false,
-    truck_dispatch: input.truck_dispatch !== false,
+    truck_dispatch: input.truck_dispatch === true,
     customer_catalog: input.customer_catalog !== false,
     voice_order: input.voice_order !== false,
   };

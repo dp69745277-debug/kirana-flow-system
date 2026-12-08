@@ -161,18 +161,19 @@ function Router() {
   const storeTypeLower = store.store_type?.toLowerCase() ?? 'retail';
   const isMandi = storeTypeLower === 'mandi';
   const isBuyerType = !isMandi && ['retail', 'wholesale', 'mix', 'hybrid'].includes(storeTypeLower);
-  const wholesaleOk = storeTypeLower !== 'retail' && hasFeature('wholesale_module');
+  const wholesaleOk = storeTypeLower === 'retail' || hasFeature('wholesale_module');
   if (page === 'orders' && (!wholesaleOk || (!isModuleEnabled('billing') && !isModuleEnabled('customer_catalog')))) setPage('dashboard');
-  if (page === 'mandi' && !isBuyerType) setPage('dashboard');
+  if (page === 'mandi' && (!isBuyerType || storeTypeLower === 'retail' || !isModuleEnabled('distributors'))) setPage('dashboard');
   if (page === 'buyers' && !isMandi) setPage('dashboard');
-  if (page === 'dispatches' && (!isMandi || !isModuleEnabled('truck_dispatch'))) setPage('dashboard');
+  if (page === 'dispatches' && !isModuleEnabled('truck_dispatch')) setPage('dashboard');
+  if (page === 'agencies' && !isModuleEnabled('suppliers')) setPage('dashboard');
   if (page === 'inventory' && !isModuleEnabled('godown')) setPage('dashboard');
   if (page === 'deadstock' && !isModuleEnabled('godown')) setPage('dashboard');
   if (page === 'customers' && !isModuleEnabled('khata')) setPage('dashboard');
-  if (page === 'staff' && !isOwner) setPage('dashboard');
+  if (page === 'staff' && (!isOwner || !isModuleEnabled('staff'))) setPage('dashboard');
   if (page === 'plan' && !isOwner) setPage('dashboard');
   if (page === 'hisaab' && (!isOwner || (!isModuleEnabled('billing') && !isModuleEnabled('khata')))) setPage('dashboard');
-  if (page === 'reports' && !isOwner) setPage('dashboard');
+  if (page === 'reports' && (!isOwner || !isModuleEnabled('reports'))) setPage('dashboard');
   if (page === 'backup' && !isOwner) setPage('dashboard');
 
   const screens: Record<PageKey, React.ReactNode> = {

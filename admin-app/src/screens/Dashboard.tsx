@@ -84,7 +84,7 @@ export const DashboardScreen: React.FC<DashboardProps> = ({
 
       // Fetch pricing plans & platform settings cleanly
       const [{ data: setRow }, { data: plansData }] = await Promise.all([
-        supabase.from('platform_settings').select('*').maybeSingle(),
+        supabase.from('platform_settings').select('id, default_monthly_price, admin_upi_id').maybeSingle(),
         supabase.from('pricing_plans').select('*'),
       ]);
 

@@ -195,8 +195,8 @@ export const SettingsScreen: React.FC = () => {
       };
 
       const res = id
-        ? await supabase.from('platform_settings').update(payload).eq('id', id).select('*').single()
-        : await supabase.from('platform_settings').insert(payload).select('*').single();
+        ? await supabase.from('platform_settings').update(payload).eq('id', id).select('id').single()
+        : await supabase.from('platform_settings').insert(payload).select('id').single();
 
       if (res.error) throw res.error;
       if (res.data?.id) setId(res.data.id);
@@ -247,8 +247,8 @@ export const SettingsScreen: React.FC = () => {
       };
 
       const res = id
-        ? await supabase.from('platform_settings').update(payload).eq('id', id).select('*').single()
-        : await supabase.from('platform_settings').insert(payload).select('*').single();
+        ? await supabase.from('platform_settings').update(payload).eq('id', id).select('id').single()
+        : await supabase.from('platform_settings').insert(payload).select('id').single();
 
       if (res.error) throw res.error;
 

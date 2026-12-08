@@ -17,7 +17,7 @@ import type { WholesaleCustomer, KhataTransaction, Order, StoreUser, StaffPermis
 const LEDGER_SHEET_HEADERS = ['Record Key', 'Entry Date', 'Customer', 'Customer Shop', 'Phone', 'Entry Type', 'Amount', 'Payment Mode', 'Balance After', 'Order ID', 'Notes'];
 
 export default function Customers() {
-  const { store, user, isOwner, lang } = useApp();
+  const { store, user, isOwner, lang, isModuleEnabled } = useApp();
   const { t } = useLanguage();
   const { brand } = useBrand();
   const { show, node: toastNode } = useToast();
@@ -45,6 +45,8 @@ export default function Customers() {
   const [editForm, setEditForm] = useState({ name: '', shop_name: '', phone: '', address: '', opening_balance: '' });
 
   const canViewKhata = isOwner || !!(user?.permissions as StaffPermissions)?.can_view_khata;
+  const isRetail = store?.store_type?.toLowerCase() === 'retail';
+  const canCustomerPortal = !isRetail && isModuleEnabled('customer_catalog');
 
   async function load() {
     if (!store) return;
@@ -93,14 +95,14 @@ export default function Customers() {
 
   async function addCustomer() {
     if (!store) return;
-    if (!form.name.trim() || !form.shop_name.trim() || !form.password) return show('Name, shop name and password are required', true);
+    if (!form.name.trim() || (canCustomerPortal && (!form.shop_name.trim() || !form.password))) return show(canCustomerPortal ? 'Name, shop name and password are required' : 'Customer name is required', true);
     if (!/^\d{10}$/.test(form.phone)) return show('Enter a valid 10-digit mobile number', true);
     setBusy(true);
     const { error } = await supabase.from('wholesale_customers').insert({
       store_id: store.id,
-      name: form.name.trim(), shop_name: form.shop_name.trim(),
+      name: form.name.trim(), shop_name: form.shop_name.trim() || form.name.trim(),
       phone: form.phone, address: form.address.trim() || null,
-      password_digest: form.password,
+      password_digest: canCustomerPortal ? form.password : null,
       credit_limit: Number(form.credit_limit) || 0,
       current_khata_balance: Number(form.opening_balance) || 0,
     });
@@ -115,7 +117,7 @@ export default function Customers() {
     if (error) return show(error.message, true);
     setAddModal(false);
     setForm({ name: '', shop_name: '', phone: '', address: '', password: '', credit_limit: '', opening_balance: '' });
-    show('Customer added — their Customer App login is ready');
+    show(canCustomerPortal ? 'Customer added — their Customer App login is ready' : 'Walk-in Khata customer added');
     void load();
   }
 
@@ -387,17 +389,17 @@ export default function Customers() {
       </Modal>
 
       {/* Add customer */}
-      <Modal open={addModal} onClose={() => setAddModal(false)} title="Add Wholesale Customer" wide>
+      <Modal open={addModal} onClose={() => setAddModal(false)} title={isRetail ? 'Add Walk-in Khata Customer' : 'Add Wholesale Customer'} wide>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><Label required>Customer Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-          <div><Label required>Customer Shop Name</Label><Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} /></div>
+          {!isRetail && <div><Label required>Customer Shop Name</Label><Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} /></div>}
           <div><Label required>Mobile Number</Label><Input inputMode="numeric" maxLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') })} /></div>
-          <div><Label required>Password (Customer App login)</Label><Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></div>
+          {canCustomerPortal && <div><Label required>Password (Customer App login)</Label><Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></div>}
           <div className="col-span-1 sm:col-span-2"><Label>Shop Address</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
-          <div><Label>Credit Limit (₹, optional)</Label><Input type="number" value={form.credit_limit} onChange={(e) => setForm({ ...form, credit_limit: e.target.value })} /></div>
-          <div><Label>Opening Ledger Balance (₹)</Label><Input type="number" value={form.opening_balance} onChange={(e) => setForm({ ...form, opening_balance: e.target.value })} /></div>
+          {!isRetail && <div><Label>Credit Limit (₹, optional)</Label><Input type="number" value={form.credit_limit} onChange={(e) => setForm({ ...form, credit_limit: e.target.value })} /></div>}
+          <div><Label>Opening Khata Balance (₹)</Label><Input type="number" value={form.opening_balance} onChange={(e) => setForm({ ...form, opening_balance: e.target.value })} /></div>
         </div>
-        <p className="mt-2 text-[11px] text-slate-400">The customer can log in to the Wholesale Customer App with this mobile number and password.</p>
+        {canCustomerPortal && <p className="mt-2 text-[11px] text-slate-400">The customer can log in to the Wholesale Customer App with this mobile number and password.</p>}
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setAddModal(false)}>Cancel</Button>
           <ClickSpark disabled={busy} sparkColor={['#10b981', '#34d399']}>

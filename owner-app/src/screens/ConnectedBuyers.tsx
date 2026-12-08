@@ -30,15 +30,17 @@ import {
   AnimatedContent,
   ClickSpark,
 } from '@/components/ui';
-import { formatDateTime, waLink } from '@/lib/format';
+import { formatINR, formatDateTime, waLink } from '@/lib/format';
 import type { ConnectedStoreSummary, StoreConnection } from '@/lib/types';
 
 export default function ConnectedBuyers() {
-  const { store } = useApp();
+  const { store, isOwner } = useApp();
   const { show, node: toastNode } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [connections, setConnections] = useState<StoreConnection[]>([]);
+  const [paymentRequests, setPaymentRequests] = useState<Array<{ id: string; buyer_store_id: string; amount: number; payment_method: 'cash' | 'bank'; notes: string | null; requested_at: string }>>([]);
+  const [reviewingPaymentId, setReviewingPaymentId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [copiedId, setCopiedId] = useState(false);
 
@@ -56,15 +58,18 @@ export default function ConnectedBuyers() {
   const loadConnections = useCallback(async () => {
     if (!store) return;
     setLoading(true);
-    const { data, error } = await supabase.rpc('get_store_connections', {
-      p_store_id: store.id,
-    });
+    const [{ data, error }, requests] = await Promise.all([
+      supabase.rpc('get_store_connections', { p_store_id: store.id }),
+      supabase.from('buyer_payment_requests').select('id,buyer_store_id,amount,payment_method,notes,requested_at')
+        .eq('mandi_store_id', store.id).eq('status', 'pending').order('requested_at', { ascending: false }),
+    ]);
     setLoading(false);
     if (error) {
       show(error.message, true);
       return;
     }
     setConnections(Array.isArray(data) ? (data as StoreConnection[]) : []);
+    setPaymentRequests((requests.data ?? []) as typeof paymentRequests);
   }, [store]);
 
   useEffect(() => {
@@ -75,6 +80,11 @@ export default function ConnectedBuyers() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'store_connections', filter: `mandi_store_id=eq.${store.id}` },
+        () => void loadConnections()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'buyer_payment_requests', filter: `mandi_store_id=eq.${store.id}` },
         () => void loadConnections()
       )
       .subscribe();
@@ -174,6 +184,15 @@ export default function ConnectedBuyers() {
     await loadConnections();
   }
 
+  async function reviewDirectPayment(requestId: string, action: 'confirmed' | 'rejected') {
+    setReviewingPaymentId(requestId);
+    const { error } = await supabase.rpc('review_buyer_direct_payment', { p_request_id: requestId, p_action: action });
+    setReviewingPaymentId(null);
+    if (error) return show(error.message, true);
+    show(action === 'confirmed' ? 'Payment confirmed and buyer Khata credited.' : 'Payment report declined.');
+    await loadConnections();
+  }
+
   function copyOwnId() {
     void navigator.clipboard.writeText(store!.store_code);
     setCopiedId(true);
@@ -184,6 +203,19 @@ export default function ConnectedBuyers() {
   return (
     <div className="space-y-4">
       {toastNode}
+
+      {isOwner && paymentRequests.length > 0 && (
+        <Card className="space-y-3 border-amber-300/70 bg-amber-50/50 p-4 dark:border-amber-900 dark:bg-amber-950/20">
+          <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-extrabold text-slate-900 dark:text-white">Direct Payment Reports</h2><Badge variant="amber" size="xs">{paymentRequests.length} pending</Badge></div>
+          {paymentRequests.map((request) => {
+            const buyer = connections.find((connection) => connection.buyer_store_id === request.buyer_store_id)?.buyer_store;
+            return <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3 dark:border-amber-900 dark:bg-slate-900">
+              <div><p className="text-xs font-bold text-slate-900 dark:text-white">{buyer?.shop_name || 'Connected buyer'} · {formatINR(Number(request.amount))} · {request.payment_method.toUpperCase()}</p><p className="text-[11px] text-slate-500">{request.notes || 'Payment reported by buyer'} · {formatDateTime(request.requested_at)}</p></div>
+              <div className="flex gap-2"><Button size="sm" onClick={() => void reviewDirectPayment(request.id, 'confirmed')} disabled={reviewingPaymentId === request.id} loading={reviewingPaymentId === request.id}>Confirm &amp; Credit</Button><Button size="sm" variant="outline" onClick={() => void reviewDirectPayment(request.id, 'rejected')} disabled={reviewingPaymentId === request.id}>Decline</Button></div>
+            </div>;
+          })}
+        </Card>
+      )}
 
       {/* Top Store ID Share + Primary CTA */}
       <Card className="p-4 flex flex-wrap items-center justify-between gap-3">

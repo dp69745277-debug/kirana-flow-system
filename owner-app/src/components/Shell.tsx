@@ -59,16 +59,16 @@ function groupOf(key: PageKey): NavGroup {
 const NAV: NavItem[] = [
   { key: 'dashboard', labelKey: 'dashboard', dictKey: 'nav.dashboard', icon: <LayoutDashboard size={20} /> },
   { key: 'inventory', labelKey: 'inventory', dictKey: 'nav.inventory', icon: <Package size={20} />, moduleKey: 'godown' },
-  { key: 'orders', labelKey: 'orders', dictKey: 'nav.orders', icon: <ShoppingCart size={20} />, wholesaleOnly: true },
-  { key: 'mandi', labelKey: 'mandi', dictKey: 'nav.mandi', icon: <Warehouse size={20} />, allowedTypes: ['wholesale', 'mix', 'retail'] },
+  { key: 'orders', labelKey: 'orders', dictKey: 'nav.orders', icon: <ShoppingCart size={20} /> },
+  { key: 'mandi', labelKey: 'mandi', dictKey: 'nav.mandi', icon: <Warehouse size={20} />, moduleKey: 'distributors', allowedTypes: ['wholesale', 'mix', 'retail'] },
   { key: 'buyers', labelKey: 'buyers', dictKey: 'nav.buyers', icon: <Handshake size={20} />, allowedTypes: ['mandi'] },
-  { key: 'dispatches', labelKey: 'dispatches', dictKey: 'nav.dispatches', icon: <Navigation size={20} />, moduleKey: 'truck_dispatch', allowedTypes: ['mandi'] },
+  { key: 'dispatches', labelKey: 'dispatches', dictKey: 'nav.dispatches', icon: <Navigation size={20} />, moduleKey: 'truck_dispatch' },
   { key: 'customers', labelKey: 'customers', dictKey: 'nav.customers', icon: <Users size={20} />, moduleKey: 'khata' },
   { key: 'hisaab', labelKey: 'hisaab', dictKey: 'nav.hisaab', icon: <Calculator size={20} />, ownerOnly: true },
-  { key: 'agencies', labelKey: 'agencies', dictKey: 'nav.agencies', icon: <Truck size={20} /> },
+  { key: 'agencies', labelKey: 'agencies', dictKey: 'nav.agencies', icon: <Truck size={20} />, moduleKey: 'suppliers' },
   { key: 'deadstock', labelKey: 'deadStock', dictKey: 'nav.deadstock', icon: <Skull size={20} />, moduleKey: 'godown', hideInMenu: true },
-  { key: 'reports', labelKey: 'reports', dictKey: 'nav.reports', icon: <BarChart3 size={20} />, ownerOnly: true },
-  { key: 'staff', labelKey: 'staff', dictKey: 'nav.staff', icon: <UserCog size={20} />, ownerOnly: true },
+  { key: 'reports', labelKey: 'reports', dictKey: 'nav.reports', icon: <BarChart3 size={20} />, ownerOnly: true, moduleKey: 'reports' },
+  { key: 'staff', labelKey: 'staff', dictKey: 'nav.staff', icon: <UserCog size={20} />, ownerOnly: true, moduleKey: 'staff' },
   { key: 'plan', labelKey: 'plan', dictKey: 'nav.plan', icon: <Crown size={20} />, ownerOnly: true },
   { key: 'backup', labelKey: 'backup', dictKey: 'nav.backup', icon: <Download size={20} />, ownerOnly: true },
   { key: 'profile', labelKey: 'profile', dictKey: 'nav.profile', icon: <StoreIcon size={20} /> },
@@ -142,7 +142,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
   const isLayer2Buyer = storeTypeLower === 'retail' || isWholesaleOrHybrid;
 
   const eligibleNav = NAV.filter((n) => {
-    if (n.key === 'dispatches' && !isMandi) return false;
+    if (n.key === 'dispatches' && !isModuleEnabled('truck_dispatch')) return false;
     if (n.key === 'buyers' && !isMandi) return false;
     if (n.key === 'mandi' && !isLayer2Buyer) return false;
     if (n.allowedTypes && !n.allowedTypes.includes(storeTypeLower === 'hybrid' ? 'mix' : (storeTypeLower as StoreType))) return false;

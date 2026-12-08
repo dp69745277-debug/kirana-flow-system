@@ -24,5 +24,8 @@ verify_jwt = false
 [functions.scan-purchase-bill]
 verify_jwt = true
 
+[functions.kiku-ai]
+verify_jwt = true
+
 [functions.sync-google-sheet-row]
 verify_jwt = true
