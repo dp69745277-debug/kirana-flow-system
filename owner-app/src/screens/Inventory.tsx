@@ -20,7 +20,7 @@ const emptyForm = {
 };
 
 export default function Inventory({ openScannerOnMount = false, onScannerCloseRequest }: { openScannerOnMount?: boolean; onScannerCloseRequest?: () => void } = {}) {
-  const { store, user, isOwner, hasFeature } = useApp();
+  const { store, user, isOwner, hasFeature, isModuleEnabled } = useApp();
   const { t } = useLanguage();
   const { show, node: toastNode } = useToast();
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -113,9 +113,9 @@ export default function Inventory({ openScannerOnMount = false, onScannerCloseRe
       avg_base_price: Number(form.avg_base_price) || 0,
       latest_price: Number(form.avg_base_price) || 0,
       auto_update_threshold: Number(form.auto_update_threshold) || 5,
-      wholesale_price: Number(form.wholesale_price) || 0,
+      wholesale_price: wholesale ? Number(form.wholesale_price) || 0 : 0,
       retail_price: Number(form.retail_price) || 0,
-      is_visible_to_customers: form.is_visible_to_customers,
+      is_visible_to_customers: wholesale && isModuleEnabled('customer_catalog') ? form.is_visible_to_customers : false,
     };
     let error;
     if (editing) {
@@ -429,10 +429,12 @@ export default function Inventory({ openScannerOnMount = false, onScannerCloseRe
             <Label>Retail Selling Price (₹/unit)</Label>
             <Input type="number" value={form.retail_price} onChange={(e) => setForm({ ...form, retail_price: Number(e.target.value) })} />
           </div>
-          <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-            <input type="checkbox" checked={form.is_visible_to_customers} onChange={(e) => setForm({ ...form, is_visible_to_customers: e.target.checked })} className="w-4 h-4 accent-emerald-600" />
-            Show in Customer App
-          </label>
+          {wholesale && isModuleEnabled('customer_catalog') && (
+            <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <input type="checkbox" checked={form.is_visible_to_customers} onChange={(e) => setForm({ ...form, is_visible_to_customers: e.target.checked })} className="w-4 h-4 accent-emerald-600" />
+              Show in Customer App
+            </label>
+          )}
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setItemModal(false)}>Cancel</Button>

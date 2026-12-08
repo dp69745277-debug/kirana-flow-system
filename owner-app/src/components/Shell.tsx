@@ -17,7 +17,7 @@ import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { NotificationBell } from '@/components/NotificationBell';
 import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
 import { CommandPalette } from '@/components/CommandPalette';
-import { AiMascotHelper } from '@/components/AiMascotHelper';
+import { KikuAssistant } from '@/components/KikuAssistant';
 import { t as legacyT } from '@/lib/i18n';
 import { getStorePersonality } from '@/lib/storeTheme';
 import { playClick } from '@/lib/sound';
@@ -149,7 +149,7 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
     if (n.wholesaleOnly && !((isWholesaleOrHybrid || isMandi) && hasFeature('wholesale_module'))) return false;
     if (n.ownerOnly && !isOwner) return false;
     if (n.moduleKey && !isModuleEnabled(n.moduleKey)) return false;
-    if (n.key === 'orders' && !isModuleEnabled('billing') && !isModuleEnabled('customer_catalog')) return false;
+    if (n.key === 'orders' && (storeTypeLower === 'retail' || !hasFeature('wholesale_module') || (!isModuleEnabled('billing') && !isModuleEnabled('customer_catalog')))) return false;
     if (n.key === 'hisaab' && !isModuleEnabled('billing') && !isModuleEnabled('khata')) return false;
     return true;
   });
@@ -512,8 +512,8 @@ export default function Shell({ page, setPage, children }: { page: PageKey; setP
         </button>
       </nav>
 
-      {/* Floating Animated AI Assistant Mascot */}
-      <AiMascotHelper />
+      {/* Floating Global Kiku Voice & Text Khata Assistant */}
+      <KikuAssistant onNavigate={setPage} />
     </div>
   );
 }

@@ -25,7 +25,9 @@ export default function Reports() {
   const [khata, setKhata] = useState<KhataTransaction[]>([]);
   const [search, setSearch] = useState('');
 
-  const wholesale = store?.store_type !== 'retail';
+  const isRetail = store?.store_type?.toLowerCase() === 'retail';
+  const wholesale = !isRetail;
+  const showKhata = isRetail || isModuleEnabled('khata');
 
   useEffect(() => {
     if (!store) return;
@@ -33,15 +35,15 @@ export default function Reports() {
       const [i, t, k] = await Promise.all([
         supabase.from('inventory_items').select('*').eq('store_id', store!.id),
         supabase.from('stock_transactions').select('*').eq('store_id', store!.id).order('created_at', { ascending: false }),
-        supabase.from('khata_transactions').select('*').eq('store_id', store!.id),
+        supabase.from('khata_transactions').select('*').eq('store_id', store!.id).neq('review_status', 'voided'),
       ]);
       setItems((i.data as InventoryItem[]) ?? []);
       setTxs((t.data as StockTransaction[]) ?? []);
       setKhata((k.data as KhataTransaction[]) ?? []);
-      if (wholesale) {
+      if (showKhata || wholesale) {
         const [c, o] = await Promise.all([
-          supabase.from('wholesale_customers').select('*').eq('store_id', store!.id),
-          supabase.from('orders').select('*').eq('store_id', store!.id).eq('status', 'delivered'),
+          supabase.from('wholesale_customers').select('*').eq('store_id', store!.id).eq('is_active', true),
+          wholesale ? supabase.from('orders').select('*').eq('store_id', store!.id).eq('status', 'delivered') : Promise.resolve({ data: [] }),
         ]);
         setCustomers((c.data as WholesaleCustomer[]) ?? []);
         setOrders((o.data as Order[]) ?? []);
@@ -49,7 +51,7 @@ export default function Reports() {
       setLoading(false);
     }
     void load();
-  }, [store, wholesale]);
+  }, [store, wholesale, showKhata]);
 
   const { start, end } = useMemo(() => {
     const s = new Date(); const e = new Date();
@@ -187,36 +189,40 @@ export default function Reports() {
             )}
           </Card>
 
-          {wholesale && (
+          {(wholesale || showKhata) && (
             <div className="grid lg:grid-cols-2 gap-4">
-              <Card className="p-4">
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('rep.customerLeaderboard')}</h3>
-                {leaderboard.length === 0 ? <p className="text-sm text-slate-400">No delivered orders in range</p> : (
-                  <ul className="space-y-1.5">
-                    {leaderboard.map((r, idx) => (
-                      <li key={r.customer!.id} className="flex items-center justify-between text-sm">
-                        <span className="truncate text-slate-700 dark:text-slate-200"><span className="text-slate-400 mr-2">#{idx + 1}</span>{r.customer!.shop_name}</span>
-                        <b className="text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(r.total)}</b>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-              <Card className="p-4">
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('rep.overdueAging')}</h3>
-                {aging.length === 0 ? <p className="text-sm text-slate-400">No outstanding ledger</p> : (
-                  <ul className="space-y-1.5">
-                    {aging.map(({ c, days }) => (
-                      <li key={c.id} className="flex items-center justify-between text-sm">
-                        <span className="truncate text-slate-700 dark:text-slate-200">{c.shop_name}</span>
-                        <span className={cn('text-xs font-medium tabular-nums', days > 30 ? 'text-red-600 dark:text-red-400' : days > 7 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400')}>
-                          {formatINR(c.current_khata_balance)} · {days}d
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
+              {wholesale && (
+                <Card className="p-4">
+                  <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('rep.customerLeaderboard')}</h3>
+                  {leaderboard.length === 0 ? <p className="text-sm text-slate-400">No delivered orders in range</p> : (
+                    <ul className="space-y-1.5">
+                      {leaderboard.map((r, idx) => (
+                        <li key={r.customer!.id} className="flex items-center justify-between text-sm">
+                          <span className="truncate text-slate-700 dark:text-slate-200"><span className="text-slate-400 mr-2">#{idx + 1}</span>{r.customer!.shop_name}</span>
+                          <b className="text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(r.total)}</b>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+              )}
+              {showKhata && (
+                <Card className="p-4">
+                  <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('rep.overdueAging')}</h3>
+                  {aging.length === 0 ? <p className="text-sm text-slate-400">No outstanding ledger</p> : (
+                    <ul className="space-y-1.5">
+                      {aging.map(({ c, days }) => (
+                        <li key={c.id} className="flex items-center justify-between text-sm">
+                          <span className="truncate text-slate-700 dark:text-slate-200">{isRetail ? c.name : c.shop_name}</span>
+                          <span className={cn('text-xs font-medium tabular-nums', days > 30 ? 'text-red-600 dark:text-red-400' : days > 7 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400')}>
+                            {formatINR(c.current_khata_balance)} · {days}d
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+              )}
             </div>
           )}
         </>

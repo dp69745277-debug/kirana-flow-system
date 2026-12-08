@@ -70,7 +70,7 @@ export function normalizeEnabledModules(
   const isRetail = cleanType === 'retail';
   return {
     billing: input.billing !== false,
-    khata: input.khata !== false,
+    khata: isRetail ? true : input.khata !== false,
     godown: input.godown !== false,
     distributors: !isRetail && input.distributors !== false,
     suppliers: input.suppliers !== false,

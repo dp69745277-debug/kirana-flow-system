@@ -41,6 +41,7 @@ interface DailyHisaabRow {
 }
 
 interface KhataTxSummaryRow {
+  customer_id?: string | null;
   type: string;
   amount: number;
   payment_mode: string | null;
@@ -69,11 +70,12 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
 
   const storeTypeLower = store?.store_type?.toLowerCase() ?? 'retail';
   const personality = getStorePersonality(storeTypeLower);
+  const isRetail = storeTypeLower === 'retail';
   const isMandi = storeTypeLower === 'mandi';
-  const wholesale = storeTypeLower !== 'retail';
+  const wholesale = !isRetail;
   const showGodown = isModuleEnabled('godown');
-  const showBilling = isModuleEnabled('billing') || isModuleEnabled('customer_catalog');
-  const showKhata = isModuleEnabled('khata');
+  const showBilling = !isRetail && (isModuleEnabled('billing') || isModuleEnabled('customer_catalog'));
+  const showKhata = isRetail || isModuleEnabled('khata');
   const showDispatch = isMandi && isModuleEnabled('truck_dispatch');
   const reminderNow = new Date();
   const reminderMonthKey = store ? `vf_month_backup_reminder:${store.id}:${reminderNow.getFullYear()}-${String(reminderNow.getMonth() + 1).padStart(2, '0')}` : '';
@@ -135,30 +137,44 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
       setHisaabRows((hisaabRes.data as DailyHisaabRow[]) ?? []);
       setDemoRowsPresent(Boolean(demoItems.count || demoCustomers.count || demoOrders.count || demoLedger.count));
 
-      if (wholesale) {
-        const [custRes, ordRes, otpRes, khataRes] = await Promise.all([
-          supabase.from('wholesale_customers').select('*').eq('store_id', store!.id),
-          supabase.from('orders').select('*').eq('store_id', store!.id).gte('created_at', sinceIso),
-          supabase.from('cash_handovers').select('id', { count: 'exact', head: true }).eq('store_id', store!.id).eq('status', 'given_to_driver'),
-          supabase
-            .from('khata_transactions')
-            .select('type, amount, payment_mode, created_at')
-            .eq('store_id', store!.id)
-            .gte('created_at', sinceIso),
+      if (showKhata || wholesale) {
+        const [custRes, khataRes] = await Promise.all([
+          showKhata
+            ? supabase.from('wholesale_customers').select('*').eq('store_id', store!.id).eq('is_active', true)
+            : Promise.resolve({ data: [] }),
+          showKhata
+            ? supabase
+                .from('khata_transactions')
+                .select('customer_id, type, amount, payment_mode, created_at')
+                .eq('store_id', store!.id)
+                .neq('review_status', 'voided')
+                .gte('created_at', sinceIso)
+            : Promise.resolve({ data: [] }),
         ]);
         if (!mounted) return;
         setCustomers((custRes.data as WholesaleCustomer[]) ?? []);
+        setKhataPayments((khataRes.data as KhataTxSummaryRow[]) ?? []);
+      }
+
+      if (wholesale) {
+        const [ordRes, otpRes] = await Promise.all([
+          supabase.from('orders').select('*').eq('store_id', store!.id).gte('created_at', sinceIso),
+          supabase.from('cash_handovers').select('id', { count: 'exact', head: true }).eq('store_id', store!.id).eq('status', 'given_to_driver'),
+        ]);
+        if (!mounted) return;
         setOrders((ordRes.data as Order[]) ?? []);
         setPendingOtpCount(otpRes.count ?? 0);
-        setKhataPayments((khataRes.data as KhataTxSummaryRow[]) ?? []);
       }
       setLoading(false);
     }
     void load();
+    const onKikuUpdate = () => void load();
+    window.addEventListener('kiku:khata-updated', onKikuUpdate);
     return () => {
       mounted = false;
+      window.removeEventListener('kiku:khata-updated', onKikuUpdate);
     };
-  }, [store, wholesale]);
+  }, [store, wholesale, showKhata]);
 
   if (!store) return null;
   if (loading) return <Spinner label={t('dash.loading')} />;
@@ -174,11 +190,20 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
   const agencyPayable = agencies.reduce((s, a) => s + a.balance, 0);
   const pendingOrders = orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length;
   const totalKhata = customers.reduce((s, c) => s + c.current_khata_balance, 0);
-  const overdueCustomers = customers.filter((c) => {
-    const last = orders
-      .filter((o) => o.customer_id === c.id && o.status === 'delivered')
+  const lastActivityForCustomer = (customerId: string): string | undefined => {
+    const lastOrd = orders
+      .filter((o) => o.customer_id === customerId && o.status === 'delivered')
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-    return c.current_khata_balance > 0 && last && daysAgo(last.created_at) > 30;
+    if (lastOrd?.created_at) return lastOrd.created_at;
+    const latestTx = khataPayments
+      .filter((k) => k.customer_id === customerId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    return latestTx?.created_at;
+  };
+
+  const overdueCustomers = customers.filter((c) => {
+    const lastIso = lastActivityForCustomer(c.id);
+    return c.current_khata_balance > 0 && lastIso && daysAgo(lastIso) > 30;
   }).length;
 
   // Build 7d / 30d Sales & Stock Flow dataset
@@ -198,6 +223,15 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
   let cashCollectionTotal = 0;
   let upiCollectionTotal = 0;
 
+  if (showKhata || wholesale) {
+    for (const kt of khataPayments) {
+      if (kt.type === 'credit_payment' || kt.type === 'credit' || kt.type === 'payment') {
+        if ((kt.payment_mode || '').toLowerCase() === 'upi') upiCollectionTotal += Number(kt.amount || 0);
+        else cashCollectionTotal += Number(kt.amount || 0);
+      }
+    }
+  }
+
   if (wholesale) {
     for (const o of orders) {
       if (o.status === 'cancelled') continue;
@@ -208,12 +242,6 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
         if (o.payment_mode === 'cash') cashCollectionTotal += Number(o.final_total || 0);
         else if (o.payment_mode === 'upi') upiCollectionTotal += Number(o.final_total || 0);
         else if (o.payment_mode === 'split') cashCollectionTotal += Number(o.paid_amount || 0);
-      }
-    }
-    for (const kt of khataPayments) {
-      if (kt.type === 'credit_payment' || kt.type === 'credit' || kt.type === 'payment') {
-        if ((kt.payment_mode || '').toLowerCase() === 'upi') upiCollectionTotal += Number(kt.amount || 0);
-        else cashCollectionTotal += Number(kt.amount || 0);
       }
     }
   }
@@ -273,8 +301,8 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
   const overdueList = customers
     .filter((c) => c.current_khata_balance > 0)
     .map((c) => {
-      const last = orders.filter((o) => o.customer_id === c.id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-      return { c, days: last ? daysAgo(last.created_at) : 999 };
+      const lastIso = lastActivityForCustomer(c.id);
+      return { c, days: lastIso ? daysAgo(lastIso) : 999 };
     })
     .sort((a, b) => b.days - a.days)
     .slice(0, 5);
@@ -417,7 +445,7 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
           />
         )}
 
-        {wholesale && showKhata ? (
+        {showKhata ? (
           <ExecutiveKpiCard
             label={t('dash.creditLedger')}
             value={totalKhata}
@@ -495,7 +523,7 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
           pendingCredit={totalKhata}
           agencyPayable={agencyPayable}
           onOpenHisaab={() => setPage('hisaab')}
-          onOpenCustomers={() => setPage(wholesale && showKhata ? 'customers' : 'agencies')}
+          onOpenCustomers={() => setPage(showKhata ? 'customers' : 'agencies')}
         />
       </div>
 
@@ -561,8 +589,8 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
           </Panel>
         )}
 
-        {/* Wholesale Khata widgets */}
-        {wholesale && showKhata && (
+        {/* Khata / Walk-in Ledger widgets */}
+        {showKhata && (
           <div className="space-y-4 lg:col-span-3 grid lg:grid-cols-2 gap-4">
             <Panel title={t('dash.topCustomers')} className="rounded-xl border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111318]" bodyClassName="p-0">
               {topCustomers.length === 0 ? (
@@ -571,8 +599,8 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
                 <table className="w-full text-sm">
                   <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                     {topCustomers.map((c, idx) => (
-                      <tr key={c.id}>
-                        <td className="px-4 py-2 truncate text-slate-700 dark:text-slate-200">{idx + 1}. {c.shop_name}</td>
+                      <tr key={c.id} className="cursor-pointer hover:bg-slate-50/70 dark:hover:bg-white/[0.03]" onClick={() => setPage('customers')}>
+                        <td className="px-4 py-2 truncate text-slate-700 dark:text-slate-200">{idx + 1}. {isRetail ? c.name : c.shop_name}</td>
                         <td className="px-4 py-2 text-right text-xs font-semibold tabular-nums">{formatINR(c.current_khata_balance)}</td>
                       </tr>
                     ))}
@@ -586,10 +614,10 @@ export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p
               ) : (
                 <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                   {overdueList.map(({ c, days }) => (
-                    <li key={c.id} className="flex items-center justify-between px-4 py-2 text-sm">
-                      <span className="truncate text-slate-700 dark:text-slate-200">{c.shop_name}</span>
+                    <li key={c.id} className="flex items-center justify-between px-4 py-2 text-sm cursor-pointer hover:bg-slate-50/70 dark:hover:bg-white/[0.03]" onClick={() => setPage('customers')}>
+                      <span className="truncate text-slate-700 dark:text-slate-200">{isRetail ? c.name : c.shop_name}</span>
                       <StatusPill tone={days > 30 ? 'red' : days > 7 ? 'amber' : 'slate'}>
-                        {formatINR(c.current_khata_balance)} · {days === 999 ? t('dash.noOrders') : `${days}d`}
+                        {formatINR(c.current_khata_balance)} · {days === 999 ? 'Due' : `${days}d`}
                       </StatusPill>
                     </li>
                   ))}

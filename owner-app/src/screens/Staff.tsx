@@ -72,6 +72,10 @@ export default function Staff() {
     return <EmptyState title="Owner only" message="Staff management is available to the store owner." />;
   }
 
+  const isRetail = store.store_type?.toLowerCase() === 'retail';
+  const visiblePermDefs = isRetail
+    ? PERM_DEFS.filter((p) => p.key !== 'can_manage_orders')
+    : PERM_DEFS;
   const staffOnly = staff.filter((s) => s.role === 'staff');
 
   function openPerms(s: StoreUser) {
@@ -193,7 +197,7 @@ export default function Staff() {
         </div>
         <p className="mt-3 text-xs font-medium text-slate-500">Initial permissions (adjustable later)</p>
         <div className="mt-1.5 space-y-1.5">
-          {PERM_DEFS.map((p) => (
+          {visiblePermDefs.map((p) => (
             <label key={p.key} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
               <input
                 type="checkbox" className="w-4 h-4 accent-emerald-600" checked={!!perms[p.key]}
@@ -210,7 +214,7 @@ export default function Staff() {
         {permModal && (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              {PERM_DEFS.map((p) => (
+              {visiblePermDefs.map((p) => (
                 <label key={p.key} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                   <input type="checkbox" className="w-4 h-4 accent-emerald-600" checked={!!perms[p.key]}
                     onChange={(e) => setPerms({ ...perms, [p.key]: e.target.checked })} /> {p.label}
@@ -248,27 +252,29 @@ export default function Staff() {
                     <label key={c.id} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                       <input type="checkbox" className="w-4 h-4 accent-emerald-600" checked={selCustomers.includes(c.id)}
                         onChange={(e) => setSelCustomers(e.target.checked ? [...selCustomers, c.id] : selCustomers.filter((x) => x !== c.id))} />
-                      <span className="truncate">{c.shop_name}</span>
+                      <span className="truncate">{isRetail ? c.name : c.shop_name}</span>
                     </label>
                   ))}
                 </div>
               )}
             </div>
 
-            <div>
-              <Label>Restricted Mode — Hide Ledger & Account Details (fulfillment only)</Label>
-              <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
-                {customers.map((c) => (
-                  <label key={c.id} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                    <input type="checkbox" className="w-4 h-4 accent-amber-600" checked={fulfillmentOnly.includes(c.id)}
-                      onChange={(e) => setFulfillmentOnly(e.target.checked ? [...fulfillmentOnly, c.id] : fulfillmentOnly.filter((x) => x !== c.id))} />
-                    <span className="truncate">{c.shop_name}</span>
-                  </label>
-                ))}
-                {customers.length === 0 && <p className="text-xs text-slate-400">No customers yet</p>}
+            {!isRetail && (
+              <div>
+                <Label>Restricted Mode — Hide Ledger &amp; Account Details (fulfillment only)</Label>
+                <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
+                  {customers.map((c) => (
+                    <label key={c.id} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                      <input type="checkbox" className="w-4 h-4 accent-amber-600" checked={fulfillmentOnly.includes(c.id)}
+                        onChange={(e) => setFulfillmentOnly(e.target.checked ? [...fulfillmentOnly, c.id] : fulfillmentOnly.filter((x) => x !== c.id))} />
+                      <span className="truncate">{c.shop_name}</span>
+                    </label>
+                  ))}
+                  {customers.length === 0 && <p className="text-xs text-slate-400">No customers yet</p>}
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">Balances, ledger history, and phone analytics remain hidden while staff can still pack and deliver orders.</p>
               </div>
-              <p className="mt-1 text-[11px] text-slate-400">Balances, ledger history, and phone analytics remain hidden while staff can still pack and deliver orders.</p>
-            </div>
+            )}
 
             <Button className="w-full" onClick={savePerms} disabled={busy}>{busy ? 'Saving…' : 'Save Permissions'}</Button>
           </div>
