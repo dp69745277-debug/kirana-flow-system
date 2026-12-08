@@ -31,7 +31,7 @@ const PartnerAppContent: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0F172A] flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400">
           <Loader2 className="w-7 h-7 animate-spin text-teal-600" />
           <p className="text-xs font-semibold">Loading Partner Portal...</p>
@@ -45,7 +45,7 @@ const PartnerAppContent: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0F172A] text-slate-900 dark:text-slate-100">
       <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
 
       <main className="lg:pl-64 pb-20 lg:pb-8">

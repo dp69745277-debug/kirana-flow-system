@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>VyaparFlow — Mandi & Wholesale Manager</title>
     <meta name="description" content="Manage Mandi Pedhi, wholesale orders, truck dispatch, staff permissions, daily hisaab, and digital khata in one place." />
-    <meta name="theme-color" content="#0F766E" />
+    <meta name="theme-color" content="#F7F8FA" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -34,7 +34,7 @@
     <!-- Theme initialization -->
     <script>
       try {
-        if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        if (localStorage.getItem('vf_theme') === 'dark') {
           document.documentElement.classList.add('dark');
         }
       } catch (e) {}

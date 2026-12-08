@@ -546,7 +546,7 @@ export default function Orders() {
                             items: lines.map((l) => ({ name: l.item_name_snapshot, qty: l.quantity, rate: l.final_unit_price, total: l.line_total })),
                             subtotal: o.subtotal, discount: o.discount_amount, total: o.final_total,
                             paymentMode: (o.payment_mode ?? 'cash').toUpperCase(), paidAmount: o.paid_amount, khataAmount: o.khata_amount,
-                            deliveredBy: users.find((u) => u.id === o.delivered_by_user_id)?.name ?? 'Staff', dateISO: o.updated_at,
+                            deliveredBy: users.find((u) => u.id === o.delivered_by_user_id)?.name ?? 'Staff', dateISO: o.updated_at, appName: brand.app_name,
                           });
                         }}><FileText size={13} /> {t('invoice.a4gst')}</Button>
                         {(['thermal_3inch', 'kacha_estimate'] as InvoiceFormat[]).map((fmt) => (

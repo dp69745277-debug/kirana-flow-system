@@ -25,7 +25,7 @@ export default function DispatchesScreen() {
   const { store, user } = useApp();
   const { brand } = useBrand();
   const { lang, t } = useLanguage();
-  const { toast } = useToast();
+  const { show: toast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [dispatches, setDispatches] = useState<TruckDispatch[]>([]);
@@ -174,7 +174,7 @@ export default function DispatchesScreen() {
       setVehicleNumber('');
       await loadData();
     } catch (err: unknown) {
-      toast((err as Error).message || 'Could not create dispatch', 'error');
+      toast((err as Error).message || 'Could not create dispatch', true);
     } finally {
       setSaving(false);
     }
@@ -191,7 +191,7 @@ export default function DispatchesScreen() {
   const handleVerifyOtp = async (handover: CashHandover) => {
     const code = (otpInputs[handover.id] || '').trim();
     if (code.length !== 4) {
-      toast('Enter valid 4-digit OTP', 'error');
+      toast('Enter valid 4-digit OTP', true);
       return;
     }
     setVerifyingId(handover.id);
@@ -202,7 +202,7 @@ export default function DispatchesScreen() {
       });
       if (error) throw error;
       if (data && data.ok === false) {
-        toast(data.error || 'Invalid 4-digit OTP code', 'error');
+        toast(data.error || 'Invalid 4-digit OTP code', true);
         return;
       }
       playNotificationChime('success');
@@ -210,7 +210,7 @@ export default function DispatchesScreen() {
       setTimeout(() => setCelebrationMsg(''), 5000);
       await loadData();
     } catch (err: unknown) {
-      toast((err as Error).message || 'OTP verification failed', 'error');
+      toast((err as Error).message || 'OTP verification failed', true);
     } finally {
       setVerifyingId(null);
     }
@@ -226,7 +226,7 @@ export default function DispatchesScreen() {
       toast('Cash handover marked Disputed');
       await loadData();
     } catch (err: unknown) {
-      toast((err as Error).message || 'Failed to mark disputed', 'error');
+      toast((err as Error).message || 'Failed to mark disputed', true);
     }
   };
 

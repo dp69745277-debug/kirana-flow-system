@@ -16,6 +16,16 @@ function formatPDFCurrency(amount: number | null | undefined): string {
   return 'Rs. ' + value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function addPoweredByFooter(doc: jsPDF, appName = 'VyaparFlow') {
+  const pageCount = doc.getNumberOfPages();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  for (let page = 1; page <= pageCount; page++) {
+    doc.setPage(page);
+    doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(120);
+    doc.text(`Powered by ${appName}`, doc.internal.pageSize.getWidth() / 2, pageHeight - 7, { align: 'center' });
+  }
+}
+
 export function generateInvoicePDF(opts: {
   store: Store;
   orderNumber: string;
@@ -31,6 +41,7 @@ export function generateInvoicePDF(opts: {
   khataAmount: number;
   deliveredBy: string;
   dateISO: string;
+  appName?: string;
 }) {
   const doc = new jsPDF();
   const s = opts.store;
@@ -67,7 +78,7 @@ export function generateInvoicePDF(opts: {
       formatPDFCurrency(it.rate),
       formatPDFCurrency(it.total),
     ]),
-    styles: { fontSize: 9, cellPadding: 2.5, charSpace: 0 },
+    styles: { fontSize: 9, cellPadding: 2.5 },
     headStyles: { fillColor: [16, 185, 129], textColor: 255 },
     columnStyles: {
       0: { cellWidth: 10, halign: 'center' },
@@ -99,7 +110,7 @@ export function generateInvoicePDF(opts: {
     startY: y,
     body: rows,
     theme: 'plain',
-    styles: { fontSize: 9, cellPadding: 1.5, charSpace: 0 },
+    styles: { fontSize: 9, cellPadding: 1.5 },
     columnStyles: {
       0: { cellWidth: 42, fontStyle: 'bold', halign: 'left' },
       1: { cellWidth: 40, halign: 'right' },
@@ -115,6 +126,8 @@ export function generateInvoicePDF(opts: {
   doc.text(`Delivered by: ${opts.deliveredBy || 'Store Staff'}`, 14, y);
   doc.text('Thank you for your business!', 14, y + 5);
 
+  addPoweredByFooter(doc, opts.appName);
+
   doc.save(`Invoice-${opts.orderNumber}.pdf`);
   playSuccess();
 }
@@ -128,6 +141,7 @@ export function generateKhataStatementPDF(opts: {
   openingBalance: number;
   entries: { date: string; ref: string; detail: string; debit: number; credit: number; balance: number }[];
   closingBalance: number;
+  appName?: string;
 }) {
   const doc = new jsPDF();
   const s = opts.store;
@@ -163,7 +177,7 @@ export function generateKhataStatementPDF(opts: {
       e.credit ? formatPDFCurrency(e.credit) : '',
       formatPDFCurrency(e.balance),
     ]),
-    styles: { fontSize: 8, cellPadding: 2, charSpace: 0 },
+    styles: { fontSize: 8, cellPadding: 2 },
     headStyles: { fillColor: [13, 148, 136], textColor: 255 },
     columnStyles: {
       0: { cellWidth: 24, halign: 'left' },
@@ -181,6 +195,8 @@ export function generateKhataStatementPDF(opts: {
   doc.setFontSize(10).setFont('helvetica', 'bold');
   doc.text(`Opening Balance: ${formatPDFCurrency(opts.openingBalance)}`, 14, y);
   doc.text(`Closing Balance: ${formatPDFCurrency(opts.closingBalance)}`, 14, y + 6);
+
+  addPoweredByFooter(doc, opts.appName);
 
   doc.save(`Ledger-Statement-${opts.customerShop.replace(/\s+/g, '-')}.pdf`);
   playSuccess();

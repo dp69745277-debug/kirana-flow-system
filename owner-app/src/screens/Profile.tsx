@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Copy, Check, Save, CreditCard, ShieldCheck, Eye, EyeOff, QrCode,
-  ChevronDown, ChevronUp, Upload, MapPin, Share2, Trash2, AlertTriangle,
+  ChevronDown, ChevronUp, Upload, MapPin, Share2, Trash2, AlertTriangle, LockKeyhole,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -37,6 +37,10 @@ export default function Profile() {
   const [showApiSecret, setShowApiSecret] = useState(false);
   const [showWebhookSecret, setShowWebhookSecret] = useState(false);
   const [gatewaySaving, setGatewaySaving] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showAccountPassword, setShowAccountPassword] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
 
   const [form, setForm] = useState({
     owner_name: store?.owner_name ?? '',
@@ -174,6 +178,24 @@ export default function Profile() {
     show('Payment Gateway Settings updated');
   }
 
+  async function saveAccountPassword() {
+    if (newPassword.length < 8) return show('Use a password with at least 8 characters.', true);
+    if (newPassword !== confirmPassword) return show('The passwords do not match.', true);
+
+    setSavingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setNewPassword('');
+      setConfirmPassword('');
+      show('Password set. OTP sign-in will keep working.');
+    } catch (err: unknown) {
+      show((err as Error).message || 'Could not update the password.', true);
+    } finally {
+      setSavingPassword(false);
+    }
+  }
+
   function copyWebhookUrl() {
     void navigator.clipboard.writeText(webhookUrl);
     setWebhookCopied(true);
@@ -304,6 +326,58 @@ export default function Profile() {
         </Card>
       ) : (
         <Card className="p-4 text-sm text-slate-500 dark:text-slate-400">{t('profile.ownerOnlyEdit')}</Card>
+      )}
+
+      {isOwner && (
+        <Card className="p-4 space-y-3">
+          <div className="flex items-start gap-3">
+            <LockKeyhole size={18} className="mt-0.5 text-emerald-600" />
+            <div>
+              <h3 className="font-semibold text-slate-800 dark:text-slate-100">Optional sign-in password</h3>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                OTP sign-in stays available. Add a password only if you want an extra way to sign in.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <Label>New password</Label>
+              <div className="relative">
+                <Input
+                  type={showAccountPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="pr-11"
+                  placeholder="At least 8 characters"
+                />
+                <button
+                  type="button"
+                  aria-label={showAccountPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowAccountPassword((value) => !value)}
+                  className="absolute inset-y-0 right-2 inline-flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                >
+                  {showAccountPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+            <div>
+              <Label>Confirm password</Label>
+              <Input
+                type={showAccountPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter your password"
+              />
+            </div>
+          </div>
+          <div>
+            <Button onClick={() => void saveAccountPassword()} disabled={savingPassword || !newPassword || !confirmPassword}>
+              <LockKeyhole size={15} /> {savingPassword ? 'Saving…' : 'Set password'}
+            </Button>
+          </div>
+        </Card>
       )}
 
       {isOwner && (

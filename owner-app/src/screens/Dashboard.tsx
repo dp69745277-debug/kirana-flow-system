@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   Package,
   Truck,
@@ -8,6 +9,12 @@ import {
   ArrowUpFromLine,
   Wallet,
   Users,
+  X,
+  ClipboardList,
+  CalendarDays,
+  BookOpenCheck,
+  Boxes,
+  FileText,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -38,7 +45,7 @@ interface KhataTxSummaryRow {
 }
 
 export default function Dashboard({ setPage }: { setPage: (p: import('@/components/Shell').PageKey) => void }) {
-  const { store, isOwner, isModuleEnabled } = useApp();
+  const { store, setStore, isOwner, isModuleEnabled } = useApp();
   const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -52,11 +59,13 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
   const [audit, setAudit] = useState<AuditLog[]>([]);
   const [pendingOtpCount, setPendingOtpCount] = useState(0);
   const [range, setRange] = useState<7 | 30>(7);
+  const [demoRowsPresent, setDemoRowsPresent] = useState(false);
+  const [clearingDemo, setClearingDemo] = useState(false);
+  const [demoBannerDismissed, setDemoBannerDismissed] = useState(false);
 
   const storeTypeLower = store?.store_type?.toLowerCase() ?? 'retail';
   const personality = getStorePersonality(storeTypeLower);
   const isMandi = storeTypeLower === 'mandi';
-  const canLinkMandi = !isMandi && ['retail', 'wholesale', 'mix', 'hybrid'].includes(storeTypeLower);
   const wholesale = storeTypeLower !== 'retail';
   const showGodown = isModuleEnabled('godown');
   const showBilling = isModuleEnabled('billing') || isModuleEnabled('customer_catalog');
@@ -70,7 +79,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
     const sinceDate = sinceIso.slice(0, 10);
 
     async function load() {
-      const [itemsRes, agRes, txRes, userRes, auditRes, hisaabRes] = await Promise.all([
+      const [itemsRes, agRes, txRes, userRes, auditRes, hisaabRes, demoItems, demoCustomers, demoOrders, demoLedger] = await Promise.all([
         supabase.from('inventory_items').select('*').eq('store_id', store!.id),
         supabase.from('agencies').select('*').eq('store_id', store!.id),
         supabase
@@ -93,6 +102,10 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
           .eq('store_id', store!.id)
           .gte('hisaab_date', sinceDate)
           .order('hisaab_date', { ascending: true }),
+        supabase.from('inventory_items').select('id', { count: 'exact', head: true }).eq('store_id', store!.id).eq('is_demo', true),
+        supabase.from('wholesale_customers').select('id', { count: 'exact', head: true }).eq('store_id', store!.id).eq('is_demo', true),
+        supabase.from('orders').select('id', { count: 'exact', head: true }).eq('store_id', store!.id).eq('is_demo', true),
+        supabase.from('khata_transactions').select('id', { count: 'exact', head: true }).eq('store_id', store!.id).eq('is_demo', true),
       ]);
       if (!mounted) return;
       setItems((itemsRes.data as InventoryItem[]) ?? []);
@@ -101,6 +114,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
       setUsers((userRes.data as StoreUser[]) ?? []);
       setAudit((auditRes.data as AuditLog[]) ?? []);
       setHisaabRows((hisaabRes.data as DailyHisaabRow[]) ?? []);
+      setDemoRowsPresent(Boolean(demoItems.count || demoCustomers.count || demoOrders.count || demoLedger.count));
 
       if (wholesale) {
         const [custRes, ordRes, otpRes, khataRes] = await Promise.all([
@@ -248,8 +262,33 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
 
   const userName = (id: string | null) => users.find((u) => u.id === id)?.name ?? 'System';
 
+  async function clearDemoData() {
+    if (!store || clearingDemo) return;
+    setClearingDemo(true);
+    const { error } = await supabase.rpc('clear_store_demo_data', { p_store_id: store.id });
+    setClearingDemo(false);
+    if (error) return;
+    setDemoRowsPresent(false);
+    setItems((current) => current.filter((item) => !item.is_demo));
+    setCustomers((current) => current.filter((customer) => !customer.is_demo));
+    setOrders((current) => current.filter((order) => !order.is_demo));
+    setStore({ ...store, has_cleared_demo: true });
+  }
+
   return (
     <div className="space-y-5">
+      {demoRowsPresent && !store.has_cleared_demo && !demoBannerDismissed && (
+        <section className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-blue-900 dark:bg-blue-950/30" aria-label="Sample data notice">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm dark:bg-slate-900 dark:text-blue-300"><Boxes size={18} /></span>
+            <div><p className="text-sm font-bold text-slate-900 dark:text-white">Sample data is loaded so you can explore how everything works.</p><p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">Your own entries stay safe when you clear the examples.</p></div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => setDemoBannerDismissed(true)} aria-label="Dismiss sample data notice" className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-white/70 dark:hover:bg-slate-800"><X size={17} /></button>
+            <button type="button" onClick={() => void clearDemoData()} disabled={clearingDemo} className="min-h-11 rounded-xl bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60">{clearingDemo ? 'Clearing…' : 'Clear Demo Data & Start Fresh'}</button>
+          </div>
+        </section>
+      )}
       {/* Store-Type Purpose & Identity Strip */}
       <div className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 ${personality.bannerClass}`}>
         <div className="flex items-center gap-2.5 min-w-0">
@@ -283,35 +322,6 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
           </Button>
         </div>
       )}
-
-      {/* Primary Quick Action Strip respecting enabled_modules */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
-          {showDispatch && (
-            <Button onClick={() => setPage('dispatches')} className="min-h-[44px] px-4 bg-brand text-white font-bold shadow-sm tactile-btn">
-              <Truck size={16} /> {t('cta.createDispatch')}
-            </Button>
-          )}
-          {isMandi && (
-            <Button variant="secondary" onClick={() => setPage('buyers')} className="min-h-[44px] px-4 font-bold tactile-btn">
-              <Users size={16} /> {t('nav.buyers')}
-            </Button>
-          )}
-          {!showDispatch && showBilling && wholesale && (
-            <Button onClick={() => setPage('orders')} className="min-h-[44px] px-4 bg-brand text-white font-bold shadow-sm tactile-btn">
-              <ShoppingCart size={16} /> {t('nav.orders')}
-            </Button>
-          )}
-          {canLinkMandi && (
-            <Button variant="secondary" onClick={() => setPage('mandi')} className="min-h-[44px] px-4 font-bold tactile-btn">
-              <Truck size={16} /> {t('nav.mandi')}
-            </Button>
-          )}
-        </div>
-        <Button variant="secondary" onClick={() => setPage('profile')} className="min-h-[42px] text-xs">
-          {isMandi ? t('pedhi.cardTitle') : t('shop.cardTitle')} / {t('nav.profile')}
-        </Button>
-      </div>
 
       {/* Executive KPI Cards with inline Sparklines & tabular-nums */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -406,6 +416,21 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
           />
         )}
       </div>
+
+      {/* High visibility shortcuts for the daily tasks this store can use. */}
+      <section aria-labelledby="quick-hub-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#111318] sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 id="quick-hub-title" className="text-base font-extrabold text-slate-900 dark:text-white">Quick Hub</h2><p className="mt-0.5 text-xs text-slate-500">Your everyday work, one tap away</p></div><ClipboardList size={19} className="text-slate-400" /></div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {showBilling && wholesale && <QuickHubTile icon={<ShoppingCart size={21} />} label="Orders" onClick={() => setPage('orders')} accent={personality.hex} />}
+          {showGodown && <QuickHubTile icon={<Package size={21} />} label="Inventory" onClick={() => setPage('inventory')} accent={personality.hex} />}
+          {showKhata && <QuickHubTile icon={<BookOpenCheck size={21} />} label="Credit Ledger" onClick={() => setPage('customers')} accent={personality.hex} />}
+          {isMandi && showDispatch && <QuickHubTile icon={<Truck size={21} />} label="Dispatch" onClick={() => setPage('dispatches')} accent={personality.hex} />}
+          {isMandi && <QuickHubTile icon={<Users size={21} />} label="Connected Buyers" onClick={() => setPage('buyers')} accent={personality.hex} />}
+          <QuickHubTile icon={<Truck size={21} />} label="Distributors" onClick={() => setPage('agencies')} accent={personality.hex} />
+          {isOwner && (isModuleEnabled('billing') || isModuleEnabled('khata')) && <QuickHubTile icon={<CalendarDays size={21} />} label="Daily Summary" onClick={() => setPage('hisaab')} accent={personality.hex} />}
+          {isOwner && <QuickHubTile icon={<FileText size={21} />} label="Reports" onClick={() => setPage('reports')} accent={personality.hex} />}
+        </div>
+      </section>
 
       {/* Interactive SVG Charts Row */}
       <div className="grid lg:grid-cols-3 gap-4">
@@ -541,5 +566,14 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
         )}
       </div>
     </div>
+  );
+}
+
+function QuickHubTile({ icon, label, onClick, accent }: { icon: ReactNode; label: string; onClick: () => void; accent: string }) {
+  return (
+    <button type="button" onClick={onClick} className="group flex min-h-[100px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600">
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-800" style={{ color: accent }}>{icon}</span>
+      <span className="mt-3 text-sm font-bold leading-tight text-slate-800 dark:text-slate-100">{label}</span>
+    </button>
   );
 }

@@ -3,7 +3,6 @@ import {
   Store as StoreIcon,
   ChevronLeft,
   CheckCircle2,
-  Database,
   ShieldCheck,
   AlertTriangle,
   ShoppingBag,
@@ -23,9 +22,6 @@ import { ThemeWipeButton } from '@/components/ThemeWipeButton';
 import { LegalFooter } from '@/components/LegalPages';
 import { sendOtp, verifyOtp, sendResetOtp, verifyResetOtp, type ServiceMode } from '@/services/otp';
 import {
-  defaultModulesForStoreType,
-  normalizeEnabledModules,
-  type EnabledModules,
   type Store,
   type StoreType,
 } from '@/lib/types';
@@ -45,7 +41,15 @@ export default function AuthScreen({
   onBack?: () => void;
   initialMode?: 'login' | 'register';
 }) {
-  const [mode, setMode] = useState<'login' | 'register' | 'storeType' | 'forgot'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode);
+  const [registerStep, setRegisterStep] = useState(0);
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [loginMethod, setLoginMethod] = useState<'otp' | 'password'>('otp');
+  const [loginOtpSent, setLoginOtpSent] = useState(false);
+  const [loginOtpInput, setLoginOtpInput] = useState('');
+  const [loginOtpMode, setLoginOtpMode] = useState<ServiceMode | ''>('');
+  const [loginOtpMessage, setLoginOtpMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const { show, node: toastNode } = useToast();
   const { refresh, setStore, setCompletingSignup } = useApp();
@@ -82,9 +86,7 @@ export default function AuthScreen({
   const [ownerName, setOwnerName] = useState('');
   const [shopName, setShopName] = useState('');
   const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
   const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
   const [referralCode, setReferralCode] = useState<string>(() => {
     if (typeof window === 'undefined') return '';
     const fromUrl = new URLSearchParams(window.location.search).get('ref');
@@ -197,35 +199,9 @@ export default function AuthScreen({
     }
   }, [phone, mode]);
 
-  async function handleRegisterStep1() {
-    if (!ownerName.trim() || !shopName.trim() || !address.trim()) return show('Please fill all fields', true);
-    if (!/^\d{10}$/.test(phone)) return show('Mobile number must be exactly 10 digits', true);
-    if (password.length < 8) return show('Password must be at least 8 characters', true);
-    if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-      return show('Password must contain at least one letter and one number', true);
-    }
-    if (password !== confirm) return show('Passwords do not match', true);
-
-    setBusy(true);
-    const result = await runDuplicateCheck(phone);
-    setBusy(false);
-
-    if (result.error) {
-      return show(result.error, true);
-    }
-    if (result.exists) {
-      return show('This email or mobile number is already registered.', true);
-    }
-
-    const cleanRef = referralCode.trim().toUpperCase();
-    if (cleanRef) {
-      const { data: refData } = await supabase.rpc('validate_referral_code', { p_code: cleanRef });
-      if (refData && !refData.valid) {
-        return show('Entered referral code is invalid or inactive. Clear it or verify the code.', true);
-      }
-    }
-
-    setMode('storeType');
+  function continueFromNames() {
+    if (!shopName.trim() || !ownerName.trim()) return show('Enter both your shop name and owner name.', true);
+    setRegisterStep(3);
   }
 
   async function handleSendOtp() {
@@ -241,6 +217,7 @@ export default function AuthScreen({
     if (!res.sent) return show(res.message, true);
     setOtpSent(true);
     setOtpVerified(false);
+    setRegisterStep(1);
     setOtpMode(res.mode);
     if (res.mode === 'dev' && res.devOtp) {
       setOtpBanner(`${t('auth.devOtpBanner')}: ${res.devOtp}`);
@@ -256,39 +233,11 @@ export default function AuthScreen({
     const res = await verifyOtp(phone, otpInput, 'signup');
     if (!res.valid) return show(res.message || 'Invalid OTP', true);
     setOtpVerified(true);
-    show('Mobile verified via OTP!');
+    setRegisterStep(2);
+    show('Mobile verified. Continue with your shop details.');
   }
 
-  async function fetchAdminDefaultModules(type: StoreType): Promise<EnabledModules> {
-    const planKey = type === 'mix' ? 'hybrid' : type;
-    try {
-      const { data: planRow } = await supabase
-        .from('pricing_plans')
-        .select('default_modules')
-        .eq('store_type', planKey)
-        .maybeSingle();
-      if (planRow?.default_modules && typeof planRow.default_modules === 'object') {
-        return normalizeEnabledModules(planRow.default_modules as Record<string, unknown>, type);
-      }
-    } catch {
-      // fall back to platform branding defaults or local defaults
-    }
-
-    try {
-      const { data: brandData } = await supabase.rpc('get_platform_branding');
-      const map = (brandData as { default_modules?: Record<string, Record<string, unknown>> } | null)?.default_modules;
-      const entry = map?.[planKey] ?? map?.[type];
-      if (entry && typeof entry === 'object') {
-        return normalizeEnabledModules(entry, type);
-      }
-    } catch {
-      // fall back to local defaults
-    }
-
-    return defaultModulesForStoreType(type);
-  }
-
-  async function handleCompleteSignup(type: StoreType, withDemo: boolean) {
+  async function handleCompleteSignup(type: StoreType) {
     const raw = (type ?? '').toString().toLowerCase().trim();
     const cleanType: StoreType = (raw === 'hybrid' ? 'mix' : raw) as StoreType;
     if (!['retail', 'wholesale', 'mix', 'mandi'].includes(cleanType)) {
@@ -300,7 +249,12 @@ export default function AuthScreen({
     setCompletingSignup(true);
 
     try {
-      const finalModules = await fetchAdminDefaultModules(cleanType);
+      if (!otpVerified) throw new Error('Verify your mobile number before creating your store.');
+      if (!city.trim() || !state.trim()) throw new Error('Enter both your city and state.');
+      const cleanRef = referralCode.trim().toUpperCase();
+      if (cleanRef && referralInfo?.checked && !referralInfo.valid) {
+        throw new Error('The referral code is invalid. Correct it or remove it to continue.');
+      }
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/signup-owner`, {
         method: 'POST',
         headers: {
@@ -311,13 +265,13 @@ export default function AuthScreen({
           ownerName: ownerName.trim(),
           shopName: shopName.trim(),
           phone: phone.trim(),
-          address: address.trim(),
-          password,
+          address: [city.trim(), state.trim()].join(', '),
+          city: city.trim(),
+          state: state.trim(),
+          referralCode: cleanRef,
           storeType: cleanType,
           store_type: cleanType,
           type: cleanType,
-          enabledModules: finalModules,
-          enabled_modules: finalModules,
           language: lang,
         }),
       });
@@ -329,98 +283,20 @@ export default function AuthScreen({
         return show(body.error ?? 'Registration failed', true);
       }
 
-      const email = `${phone}@kirana.app`;
+      let confirmedStore: Store | null = null;
       if (body?.session?.access_token && body?.session?.refresh_token) {
         const { error: sessErr } = await supabase.auth.setSession({
           access_token: body.session.access_token,
           refresh_token: body.session.refresh_token,
         });
         if (sessErr) {
-          const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
-          if (loginErr) {
-            setCompletingSignup(false);
-            setBusy(false);
-            return show(`Account created, but login failed: ${loginErr.message}`, true);
-          }
+          throw new Error(`Store created, but sign-in failed: ${sessErr.message}`);
         }
       } else {
-        const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
-        if (loginErr) {
-          setCompletingSignup(false);
-          setBusy(false);
-          return show(`Account created, but login failed: ${loginErr.message}`, true);
-        }
-      }
-
-      const isWholesale = cleanType === 'wholesale' || cleanType === 'mix' || cleanType === 'mandi';
-      const featureFlags: Record<string, boolean | number> = {
-        retail_module: true,
-        godown_inventory: true,
-        daily_hisaab: true,
-        agencies: true,
-        dead_stock_tracker: true,
-        reports: true,
-        staff_module: true,
-        wholesale_module: isWholesale,
-        wholesale_orders: isWholesale,
-        customer_directory: isWholesale,
-        khata_ledger: isWholesale,
-        whatsapp_reminders: isWholesale,
-        customer_app_accounts: isWholesale,
-        pdf_exports: true,
-        max_staff_limit: 10,
-      };
-
-      // Primary atomic persistence via SECURITY DEFINER RPC (reads Admin-configured default_modules)
-      let confirmedStore: Store | null = null;
-      const { data: rpcStore, error: rpcErr } = await supabase.rpc('finalize_owner_signup', {
-        p_store_type: cleanType,
-        p_enabled_modules: null,
-        p_language: lang,
-      });
-
-      if (!rpcErr && rpcStore) {
-        confirmedStore = rpcStore as Store;
-      } else {
-        // Direct authenticated owner table update fallback
-        const { data: updatedStore, error: updateErr } = await supabase
-          .from('stores')
-          .update({
-            store_type: cleanType,
-            feature_flags: featureFlags,
-            enabled_modules: finalModules,
-            language: lang,
-          })
-          .eq('phone', phone)
-          .select('*')
-          .single();
-
-        if (!updateErr && updatedStore) {
-          confirmedStore = updatedStore as Store;
-        } else {
-          // Retry without enabled_modules in case older schema lacks that column
-          const { data: fallbackStore, error: fallbackErr } = await supabase
-            .from('stores')
-            .update({
-              store_type: cleanType,
-              feature_flags: featureFlags,
-              language: lang,
-            })
-            .eq('phone', phone)
-            .select('*')
-            .single();
-
-          if (fallbackErr || !fallbackStore) {
-            const errMsg = rpcErr?.message || updateErr?.message || fallbackErr?.message || 'Failed to set store type';
-            show(`Account created, but failed setting store type (${cleanType}): ${errMsg}`, true);
-          } else {
-            confirmedStore = { ...(fallbackStore as Store), enabled_modules: finalModules };
-          }
-        }
+        throw new Error('Store created, but the secure sign-in session was missing. Sign in with a fresh OTP.');
       }
 
       // Link referral code cleanly if present
-      const cleanRef = referralCode.trim().toUpperCase();
       if (cleanRef) {
         await supabase.rpc('link_store_referral', { p_referral_code: cleanRef });
         try {
@@ -430,13 +306,11 @@ export default function AuthScreen({
         }
       }
 
-      if (withDemo) {
-        const storeToSeed = confirmedStore || (await supabase.from('stores').select('*').eq('phone', phone).maybeSingle()).data;
-        if (storeToSeed) {
-          const seeded = await seedDemoData(storeToSeed as never);
-          if (!seeded.ok) show(seeded.error ?? 'Seed failed', true);
-        }
-      }
+      const { data: createdStore, error: storeFetchError } = await supabase.from('stores').select('*').eq('phone', phone).single();
+      if (storeFetchError || !createdStore) throw new Error(storeFetchError?.message ?? 'Store was created but could not be loaded.');
+      confirmedStore = createdStore as Store;
+      const seeded = await seedDemoData(confirmedStore);
+      if (!seeded.ok) show(seeded.error ?? 'Sample data could not be loaded. You can start by adding your first item.', true);
 
       if (confirmedStore) {
         setStore(confirmedStore);
@@ -497,6 +371,55 @@ export default function AuthScreen({
     }
 
     setBusy(false);
+  }
+
+  async function handleLoginSendOtp() {
+    setLoginError('');
+    if (!/^\d{10}$/.test(phone)) return setLoginError('Enter your 10-digit mobile number.');
+    setBusy(true);
+    try {
+      const { data: exists, error } = await supabase.rpc('check_user_exists', {
+        p_email: `${phone}@kirana.app`, p_phone: phone, p_scope: 'owner',
+      });
+      if (error) throw error;
+      if (!exists) throw new Error('No active Owner or Staff account found for this mobile number.');
+      const result = await sendOtp(phone, 'whatsapp', 'login');
+      if (!result.sent) throw new Error(result.message);
+      setLoginOtpSent(true);
+      setLoginOtpInput('');
+      setLoginOtpMode(result.mode);
+      setLoginOtpMessage(result.mode === 'dev' && result.devOtp ? `Test OTP: ${result.devOtp}` : result.message);
+    } catch (err) {
+      setLoginError(err instanceof Error ? err.message : 'Could not send login OTP.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLoginVerifyOtp() {
+    setLoginError('');
+    setBusy(true);
+    try {
+      const verified = await verifyOtp(phone, loginOtpInput, 'login');
+      if (!verified.valid) throw new Error(verified.message || 'Invalid or expired OTP.');
+      const { data, error } = await supabase.functions.invoke('signup-owner', {
+        body: { action: 'otp_login', phone },
+      });
+      if (error || !data?.token_hash) throw new Error(data?.error || error?.message || 'Could not create a secure login session.');
+      const { data: sessionData, error: sessionError } = await supabase.auth.verifyOtp({
+        token_hash: String(data.token_hash), type: 'magiclink',
+      });
+      if (sessionError || !sessionData.user) throw new Error(sessionError?.message || 'Could not start your session.');
+      const { data: linked } = await supabase.from('store_users').select('id').eq('auth_user_id', sessionData.user.id).eq('is_active', true).maybeSingle();
+      if (!linked) {
+        await supabase.auth.signOut();
+        throw new Error('No active store or staff profile is linked to this number.');
+      }
+    } catch (err) {
+      setLoginError(err instanceof Error ? err.message : 'OTP sign-in failed.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   function openForgotMode() {
@@ -710,16 +633,14 @@ export default function AuthScreen({
 
           <div className="hidden lg:block mb-5">
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-              {mode === 'login' ? 'Sign In' : mode === 'forgot' ? 'Reset Password' : mode === 'storeType' ? 'Store Type' : 'Create Account'}
+              {mode === 'login' ? 'Sign In' : mode === 'forgot' ? 'Reset Password' : 'Create your store'}
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               {mode === 'login'
                 ? 'Owner & staff login with 10-digit mobile number'
                 : mode === 'forgot'
                 ? 'Verify your registered mobile or email'
-                : mode === 'storeType'
-                ? 'Step 2 of 2 — Select your business model'
-                : 'Step 1 of 2 — Business details'}
+                : `Step ${registerStep < 2 ? '1' : registerStep - 1} of 4 — ${['Mobile number', 'Verify OTP', 'Shop details', 'Business type', 'Location'][registerStep]}`}
             </p>
           </div>
 
@@ -754,34 +675,32 @@ export default function AuthScreen({
                       setLoginError('');
                       setLoginSuccess('');
                       setPhone(e.target.value.replace(/\D/g, ''));
+                      setLoginOtpSent(false);
+                      setLoginOtpInput('');
                     }}
                   />
                 </div>
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <Label required>Password</Label>
-                    <button
-                      type="button"
-                      onClick={openForgotMode}
-                      className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline"
-                    >
-                      Forgot Password?
-                    </button>
-                  </div>
-                  <Input
-                    type="password"
-                    placeholder="Your password"
-                    value={password}
-                    onChange={(e) => {
-                      setLoginError('');
-                      setPassword(e.target.value);
-                    }}
-                    onKeyDown={(e) => e.key === 'Enter' && void handleLogin()}
-                  />
-                </div>
-                <Button className="w-full min-h-[48px] bg-brand text-white" onClick={() => void handleLogin()} disabled={busy}>
-                  {busy ? <Spinner label="" /> : 'Login'}
-                </Button>
+                {loginMethod === 'password' ? (
+                  <>
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <Label required>Password</Label>
+                        <button type="button" onClick={openForgotMode} className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline">Forgot Password?</button>
+                      </div>
+                      <Input type="password" placeholder="Your password" value={password} onChange={(e) => { setLoginError(''); setPassword(e.target.value); }} onKeyDown={(e) => e.key === 'Enter' && void handleLogin()} />
+                    </div>
+                    <Button className="w-full min-h-[48px] bg-brand text-white" onClick={() => void handleLogin()} disabled={busy}>{busy ? <Spinner label="" /> : 'Login with Password'}</Button>
+                    <button type="button" onClick={() => setLoginMethod('otp')} className="w-full text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline">Sign in with OTP instead</button>
+                  </>
+                ) : (
+                  <>
+                    {loginOtpSent && <div className={`rounded-xl border p-3 text-xs font-semibold ${loginOtpMode === 'dev' ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-700 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200'}`}>{loginOtpMessage}</div>}
+                    {loginOtpSent && <Input aria-label="6-digit login OTP" inputMode="numeric" maxLength={6} placeholder="6-digit OTP" value={loginOtpInput} onChange={(e) => setLoginOtpInput(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => e.key === 'Enter' && void handleLoginVerifyOtp()} />}
+                    <Button className="w-full min-h-[48px] bg-brand text-white" onClick={() => void (loginOtpSent ? handleLoginVerifyOtp() : handleLoginSendOtp())} disabled={busy || (loginOtpSent && loginOtpInput.length < 4)}>{busy ? <Spinner label="" /> : loginOtpSent ? 'Verify OTP & Sign In' : 'Send Login OTP'}</Button>
+                    {loginOtpSent && <button type="button" onClick={() => void handleLoginSendOtp()} disabled={busy} className="w-full text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline">Resend OTP</button>}
+                    <button type="button" onClick={() => setLoginMethod('password')} className="w-full text-xs font-semibold text-slate-500 hover:underline">Use password instead</button>
+                  </>
+                )}
               </div>
               <p className="mt-4 text-center text-sm text-slate-500">
                 New business?{' '}
@@ -791,6 +710,8 @@ export default function AuthScreen({
                     setLoginError('');
                     setLoginSuccess('');
                     setDuplicateExists(false);
+                    setRegisterStep(0);
+                    setLoginMethod('otp');
                     setMode('register');
                   }}
                 >
@@ -942,214 +863,76 @@ export default function AuthScreen({
           )}
 
           {mode === 'register' && (
-            <div>
-              <div className="flex items-center gap-2 mb-3 lg:hidden">
-                {onBack && <button onClick={onBack} className="p-1 rounded hover:bg-slate-100"><ChevronLeft size={18} /></button>}
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Create Account</h2>
-              </div>
-              <p className="text-xs text-slate-500 mb-3 lg:hidden">Step 1 of 2 — Business details</p>
-              <div className="space-y-3">
-                <div>
-                  <Label required>Mobile Number</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      inputMode="numeric"
-                      maxLength={10}
-                      placeholder="10-digit mobile"
-                      value={phone}
-                      onChange={(e) => {
-                        setPhone(e.target.value.replace(/\D/g, ''));
-                        setOtpSent(false);
-                        setOtpVerified(false);
-                        setOtpBanner('');
-                        setOtpStatusMsg('');
-                        setOtpInput('');
-                      }}
-                    />
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => void handleSendOtp()}
-                      disabled={duplicateExists || checkingDuplicate}
-                      className="shrink-0 text-xs min-h-[44px]"
-                    >
-                      {checkingDuplicate ? 'Checking…' : t('auth.sendOtp')}
-                    </Button>
-                  </div>
-                </div>
-
-                {duplicateExists && (
-                  <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-3 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">
-                      <AlertTriangle size={16} className="text-amber-600 shrink-0" />
-                      <span>This email or mobile number is already registered.</span>
-                    </div>
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        setDuplicateExists(false);
-                        setCheckError('');
-                        setLoginError('');
-                        setMode('login');
-                      }}
-                      className="min-h-[38px] px-3 bg-brand text-white text-xs font-bold"
-                    >
-                      Sign In Instead
-                    </Button>
-                  </div>
-                )}
-
-                {checkError && !duplicateExists && (
-                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-2">
-                    <AlertTriangle size={15} className="shrink-0 mt-0.5" />
-                    <span>{checkError}</span>
-                  </div>
-                )}
-
-                {!duplicateExists && otpSent && (
-                  <div
-                    className={`rounded-xl border p-3 space-y-2 ${
-                      otpMode === 'dev' && otpBanner
-                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700'
-                        : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    <div
-                      className={`flex items-center justify-between text-xs font-bold ${
-                        otpMode === 'dev' && otpBanner
-                          ? 'text-amber-900 dark:text-amber-200'
-                          : 'text-slate-700 dark:text-slate-200'
-                      }`}
-                    >
-                      <span>
-                        {otpMode === 'dev' && otpBanner
-                          ? `${otpBanner} (DEV)`
-                          : otpStatusMsg || 'Enter the 6-digit verification OTP'}
-                      </span>
-                      {otpVerified && <span className="text-emerald-700 inline-flex items-center gap-1"><ShieldCheck size={13} /> Verified</span>}
-                    </div>
-                    {!otpVerified && (
-                      <div className="flex gap-2">
-                        <Input
-                          inputMode="numeric"
-                          maxLength={6}
-                          placeholder="Enter OTP"
-                          value={otpInput}
-                          onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
-                        />
-                        <Button type="button" variant="secondary" onClick={() => void handleVerifyOtpCode()} className="shrink-0 text-xs">
-                          {t('auth.verifyOtp')}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div>
-                  <Label required>Owner Name</Label>
-                  <Input placeholder="Full name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
-                </div>
-                <div>
-                  <Label required>Store Name</Label>
-                  <Input placeholder="Business name" value={shopName} onChange={(e) => setShopName(e.target.value)} />
-                </div>
-                <div>
-                  <Label required>Address</Label>
-                  <Input placeholder="City / Market address" value={address} onChange={(e) => setAddress(e.target.value)} />
-                </div>
-                <div>
-                  <Label>Referral Code (Optional)</Label>
-                  <Input
-                    placeholder="e.g. PARTNER123"
-                    value={referralCode}
-                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                    className="uppercase font-mono"
-                  />
-                  {referralInfo && (
-                    <p
-                      className={`text-[11px] font-medium mt-1 ${
-                        referralInfo.valid
-                          ? 'text-emerald-700 dark:text-emerald-400'
-                          : 'text-amber-700 dark:text-amber-400'
-                      }`}
-                    >
-                      {referralInfo.valid
-                        ? `Referred by ${referralInfo.partnerName}${
-                            referralInfo.discountPct ? ` (${referralInfo.discountPct}% partner discount enabled)` : ''
-                          }`
-                        : referralInfo.message}
-                    </p>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label required>Password</Label>
-                    <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                  </div>
-                  <div>
-                    <Label required>Confirm</Label>
-                    <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-                  </div>
-                </div>
-                <Button className="w-full min-h-[48px] bg-brand text-white" onClick={() => void handleRegisterStep1()} disabled={busy || duplicateExists}>
-                  {busy ? 'Checking…' : 'Continue'}
-                </Button>
-              </div>
-              <p className="mt-4 text-center text-sm text-slate-500">
-                Already registered?{' '}
-                <button className="font-semibold text-teal-700 dark:text-teal-400 hover:underline" onClick={() => setMode('login')}>Login</button>
-              </p>
-            </div>
-          )}
-
-          {mode === 'storeType' && (
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <button onClick={() => setMode('register')} className="p-1 rounded hover:bg-slate-100"><ChevronLeft size={18} /></button>
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 lg:hidden">Store Type</h2>
-              </div>
-              <p className="text-xs text-slate-500 mb-4 lg:hidden">Step 2 of 2 — Select your model</p>
-              <div className="grid grid-cols-2 gap-3">
-                {STORE_TYPES.map((st) => {
-                  const Icon = st.icon;
-                  const active = storeType === st.value;
-                  return (
-                    <button
-                      key={st.value}
-                      type="button"
-                      onClick={() => setStoreType(st.value)}
-                      className={`min-h-[96px] rounded-2xl border p-4 flex flex-col items-center justify-center gap-2.5 transition-all tactile-btn ${
-                        active
-                          ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/40 text-brand ring-2 ring-teal-500/30'
-                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:border-teal-400'
-                      }`}
-                    >
-                      <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${active ? 'bg-brand text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
-                        <Icon size={20} />
-                      </div>
-                      <span className="text-sm font-extrabold">{t(st.labelKey)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-5 space-y-2">
-                <Button
-                  className="w-full min-h-[48px] bg-brand text-white font-bold"
-                  onClick={() => void handleCompleteSignup(storeType, false)}
-                  disabled={busy}
-                >
-                  {busy ? 'Creating Account…' : 'Create My Account'}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => void handleCompleteSignup(storeType, true)}
-                  disabled={busy}
-                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline disabled:opacity-50"
-                >
-                  <Database size={14} /> Create + Load Sample Demo Data
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3">
+                <button type="button" onClick={() => registerStep === 0 ? setMode('login') : setRegisterStep((step) => Math.max(0, step - 1))} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+                  <ChevronLeft size={17} /> {registerStep === 0 ? 'Back to sign in' : 'Back'}
                 </button>
+                <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 dark:bg-teal-950/50 dark:text-teal-200">
+                  Step {registerStep < 2 ? 1 : registerStep - 1} of 4
+                </span>
               </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" aria-label={'Step ' + (registerStep < 2 ? 1 : registerStep - 1) + ' of 4'}>
+                <div className="h-full rounded-full bg-brand transition-all" style={{ width: String(registerStep < 2 ? 25 : (registerStep - 1) * 25) + '%' }} />
+              </div>
+
+              {registerStep === 0 && (
+                <div className="space-y-4">
+                  <div><h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Your mobile number</h2><p className="mt-1 text-sm text-slate-500">We’ll verify it before creating your store account.</p></div>
+                  <div><Label required>10-digit mobile number</Label><div className="flex items-center rounded-xl border border-slate-200 bg-white px-3 dark:border-slate-700 dark:bg-slate-900"><span className="pr-2 text-sm font-semibold text-slate-500">+91</span><Input className="border-0 px-1 shadow-none focus:ring-0" inputMode="numeric" maxLength={10} placeholder="98765 43210" value={phone} onChange={(e) => { setPhone(e.target.value.replace(/\D/g, '')); setOtpSent(false); setOtpVerified(false); setOtpInput(''); }} autoFocus /></div></div>
+                  {duplicateExists && <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">This number is already registered. <button type="button" onClick={() => { setMode('login'); setLoginMethod('otp'); }} className="font-bold underline">Sign in instead</button></div>}
+                  {checkError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{checkError}</p>}
+                  <Button className="w-full min-h-[50px] bg-brand text-white font-bold" onClick={() => void handleSendOtp()} disabled={busy || checkingDuplicate || duplicateExists || phone.length !== 10}>{busy || checkingDuplicate ? 'Checking number…' : 'Continue with OTP'}</Button>
+                </div>
+              )}
+
+              {registerStep === 1 && (
+                <div className="space-y-4">
+                  <div><h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Verify your number</h2><p className="mt-1 text-sm text-slate-500">Enter the code sent to +91 {phone}.</p></div>
+                  {otpBanner && <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{otpBanner} (DEV)</div>}
+                  {otpStatusMsg && <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{otpStatusMsg}</div>}
+                  <div><Label required>6-digit verification code</Label><Input autoFocus inputMode="numeric" maxLength={6} placeholder="Enter OTP" value={otpInput} onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => e.key === 'Enter' && void handleVerifyOtpCode()} /></div>
+                  <Button className="w-full min-h-[50px] bg-brand text-white font-bold" onClick={() => void handleVerifyOtpCode()} disabled={busy || otpInput.length < 4}>{busy ? 'Verifying…' : 'Verify & Continue'}</Button>
+                  <button type="button" onClick={() => void handleSendOtp()} disabled={busy} className="w-full py-2 text-sm font-semibold text-teal-700 hover:underline dark:text-teal-400">Resend code</button>
+                </div>
+              )}
+
+              {registerStep === 2 && (
+                <div className="space-y-4">
+                  <div><h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Tell us about your shop</h2><p className="mt-1 text-sm text-slate-500">We’ll set up your workspace with the right tools.</p></div>
+                  <div><Label required>Shop name</Label><Input autoFocus placeholder="e.g. Patel Kirana & General Store" value={shopName} onChange={(e) => setShopName(e.target.value)} /></div>
+                  <div><Label required>Owner name</Label><Input placeholder="Your full name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && continueFromNames()} /></div>
+                  <Button className="w-full min-h-[50px] bg-brand text-white font-bold" onClick={continueFromNames}>Continue</Button>
+                </div>
+              )}
+
+              {registerStep === 3 && (
+                <div className="space-y-4">
+                  <div><h2 className="text-xl font-extrabold text-slate-900 dark:text-white">What kind of business?</h2><p className="mt-1 text-sm text-slate-500">Choose the closest fit. You can configure features later.</p></div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[STORE_TYPES[0], STORE_TYPES[1], STORE_TYPES[3], STORE_TYPES[2]].map((st) => {
+                      const Icon = st.icon;
+                      const active = storeType === st.value;
+                      const activeClasses = 'border-teal-600 bg-teal-50 text-brand ring-2 ring-teal-500/30 dark:bg-teal-950/40';
+                      const idleClasses = 'border-slate-200 bg-white text-slate-800 hover:border-teal-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100';
+                      return <button key={st.value} type="button" onClick={() => setStoreType(st.value)} aria-pressed={active} className={'min-h-[112px] rounded-2xl border p-4 flex flex-col items-center justify-center gap-2 transition-all tactile-btn ' + (active ? activeClasses : idleClasses)}><span className={'h-11 w-11 rounded-xl flex items-center justify-center ' + (active ? 'bg-brand text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')}><Icon size={21} /></span><span className="text-sm font-extrabold">{t(st.labelKey)}</span></button>;
+                    })}
+                  </div>
+                  <Button className="w-full min-h-[50px] bg-brand text-white font-bold" onClick={() => setRegisterStep(4)}>Continue</Button>
+                </div>
+              )}
+
+              {registerStep === 4 && (
+                <div className="space-y-4">
+                  <div><h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Where is your shop?</h2><p className="mt-1 text-sm text-slate-500">Your location helps personalize your business workspace.</p></div>
+                  <div><Label required>City</Label><Input autoFocus placeholder="City or town" value={city} onChange={(e) => setCity(e.target.value)} /></div>
+                  <div><Label required>State</Label><Input placeholder="State" value={state} onChange={(e) => setState(e.target.value)} /></div>
+                  <div><Label>Referral code <span className="font-normal text-slate-400">(optional)</span></Label><Input placeholder="Partner code" value={referralCode} onChange={(e) => setReferralCode(e.target.value.toUpperCase())} className="uppercase font-mono" />{referralInfo && <p className={'mt-1 text-xs ' + (referralInfo.valid ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400')}>{referralInfo.valid ? 'Referred by ' + referralInfo.partnerName + (referralInfo.discountPct ? ' (' + referralInfo.discountPct + '% discount)' : '') : referralInfo.message}</p>}</div>
+                  <p className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-900 dark:text-slate-300">Your secure sign-in uses mobile OTP. No password is needed to get started.</p>
+                  <Button className="w-full min-h-[50px] bg-brand text-white font-bold" onClick={() => void handleCompleteSignup(storeType)} disabled={busy || !city.trim() || !state.trim()}>{busy ? 'Creating your store…' : 'Create my store'}</Button>
+                </div>
+              )}
+              <p className="pt-1 text-center text-xs text-slate-500">Already have an account? <button type="button" className="font-semibold text-teal-700 hover:underline dark:text-teal-400" onClick={() => setMode('login')}>Sign in</button></p>
             </div>
           )}
           </div>

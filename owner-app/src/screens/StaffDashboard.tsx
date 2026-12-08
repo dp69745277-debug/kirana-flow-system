@@ -25,7 +25,7 @@ export default function StaffDashboard({ setPage }: { setPage: (p: import('@/com
     if (!store) return;
     let mounted = true;
     async function load() {
-      const queries: Promise<unknown>[] = [
+      const queries: PromiseLike<unknown>[] = [
         supabase.from('inventory_items').select('*').eq('store_id', store!.id),
         supabase.from('stock_transactions').select('*').eq('store_id', store!.id)
           .gte('created_at', new Date(new Date().setHours(0, 0, 0, 0)).toISOString())

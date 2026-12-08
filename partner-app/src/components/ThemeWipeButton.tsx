@@ -9,7 +9,7 @@ export function ThemeWipeButton({ className = '' }: { className?: string }) {
       const saved = localStorage.getItem(THEME_KEY);
       if (saved === 'dark') return true;
       if (saved === 'light') return false;
-      return document.documentElement.classList.contains('dark');
+      return false;
     } catch {
       return false;
     }

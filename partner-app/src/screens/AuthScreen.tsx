@@ -284,7 +284,7 @@ export const AuthScreen: React.FC = () => {
       : `${defaults.default_partner_commission_value}% commission on paid subscriptions`;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] flex flex-col justify-between p-4 sm:p-6">
+    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0F172A] flex flex-col justify-between p-4 sm:p-6">
       <div className="max-w-md w-full mx-auto flex justify-end">
         <ThemeWipeButton />
       </div>

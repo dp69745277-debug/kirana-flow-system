@@ -28,29 +28,42 @@ export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'amber';
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'amber' | 'outline';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
-export function Button({ variant = 'primary', className, onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+export function Button({ variant = 'primary', size = 'md', loading = false, icon, className, onClick, disabled, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize; loading?: boolean; icon?: ReactNode }) {
   const styles: Record<ButtonVariant, string> = {
     primary: 'bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-900 focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950',
     secondary: 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400',
     danger: 'bg-red-500/5 text-red-600 dark:text-red-400 border border-red-500/40 hover:bg-red-500 hover:text-white dark:hover:bg-red-600 dark:hover:text-white active:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-500 transition-colors',
     ghost: 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800',
     amber: 'bg-amber-500 text-white hover:bg-amber-600 active:bg-amber-700 focus-visible:ring-2 focus-visible:ring-amber-500',
+    outline: 'border border-slate-300 bg-transparent text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800',
+  };
+  const sizes: Record<ButtonSize, string> = {
+    sm: 'min-h-[36px] px-3 py-2 text-xs',
+    md: 'min-h-[44px] px-4 py-2.5 text-sm',
+    lg: 'min-h-[50px] px-5 py-3 text-base',
   };
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none min-h-[44px] outline-none',
+        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none outline-none',
+        sizes[size],
         styles[variant],
         className
       )}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       onClick={(e) => {
         playClick();
         onClick?.(e);
       }}
       {...props}
-    />
+    >
+      {icon}
+      {children}
+    </button>
   );
 }
 
@@ -134,6 +147,7 @@ export function Modal({
   title,
   children,
   wide,
+  size = 'md',
   footer,
 }: {
   open: boolean;
@@ -141,6 +155,7 @@ export function Modal({
   title: string;
   children: ReactNode;
   wide?: boolean;
+  size?: 'sm' | 'md' | 'lg';
   footer?: ReactNode;
 }) {
   useEffect(() => {
@@ -160,7 +175,8 @@ export function Modal({
       <div
         className={cn(
           'w-full sm:max-w-lg max-h-[90dvh] flex flex-col rounded-t-xl sm:rounded-lg overflow-hidden bg-white dark:bg-slate-900 shadow-xl animate-modal-scale-up border border-slate-200 dark:border-slate-800',
-          wide && 'sm:max-w-2xl'
+          (wide || size === 'lg') && 'sm:max-w-2xl',
+          size === 'sm' && 'sm:max-w-sm'
         )}
       >
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-4 shrink-0 bg-white dark:bg-slate-900">

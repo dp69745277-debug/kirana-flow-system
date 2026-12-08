@@ -93,7 +93,7 @@ function MainApp() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAF9F6] dark:bg-[#090d16]">
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] dark:bg-[#090d16]">
         <Spinner label={`Loading ${brand.app_name} Buyer Portal...`} />
       </div>
     );
@@ -123,7 +123,7 @@ function MainApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#090d16] flex flex-col selection:bg-teal-600 selection:text-white w-full overflow-x-hidden">
+    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#090d16] flex flex-col selection:bg-teal-600 selection:text-white w-full overflow-x-hidden">
       {/* Top Sticky App Bar */}
       <Navbar activeTab={activeTab} onSelectTab={(tab) => setActiveTab(tab as typeof activeTab)} />
 

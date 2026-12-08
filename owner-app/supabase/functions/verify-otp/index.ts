@@ -171,7 +171,10 @@ Deno.serve(async (req: Request) => {
 
     const { error: verifyErr } = await admin
       .from("otp_verifications")
-      .update({ verified: true })
+      .update({
+        verified: true,
+        ...(purpose === "signup" ? { expires_at: new Date(Date.now() + 30 * 60_000).toISOString() } : {}),
+      })
       .eq("id", row.id);
 
     if (verifyErr) {

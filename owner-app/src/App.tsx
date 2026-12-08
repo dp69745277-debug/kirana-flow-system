@@ -65,7 +65,7 @@ function Router() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#090d16] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#090d16] flex items-center justify-center">
         <Spinner label={`Loading ${brand.app_name}…`} />
       </div>
     );
@@ -100,7 +100,7 @@ function Router() {
 
   if (!store) {
     return (
-      <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#090d16] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#090d16] flex items-center justify-center p-4">
         <Card className="w-full max-w-md p-6 sm:p-8 text-center space-y-5 shadow-xl border-slate-200 dark:border-slate-800">
           <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-600 flex items-center justify-center">
             <AlertCircle size={28} />

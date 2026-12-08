@@ -149,6 +149,7 @@ export interface Store {
   referred_by_partner_id?: string | null;
   referral_code_used?: string | null;
   admin_notes?: string | null;
+  has_cleared_demo?: boolean;
 }
 
 export interface FeatureFlags {
@@ -228,6 +229,7 @@ export interface InventoryItem {
   wholesale_price: number;
   retail_price: number;
   is_visible_to_customers: boolean;
+  is_demo?: boolean;
   last_movement_at: string;
   created_at: string;
 }
@@ -271,6 +273,7 @@ export interface WholesaleCustomer {
   current_khata_balance: number;
   is_active: boolean;
   created_at: string;
+  is_demo?: boolean;
 }
 
 export type OrderStatus = 'placed' | 'seen' | 'packed' | 'out_for_delivery' | 'ready_for_pickup' | 'delivered' | 'cancelled';
@@ -295,6 +298,8 @@ export interface Order {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  is_demo?: boolean;
+  customer?: Pick<WholesaleCustomer, 'name' | 'shop_name' | 'phone'> | null;
 }
 
 export interface OrderItem {
@@ -308,6 +313,7 @@ export interface OrderItem {
   line_total: number;
   price_adjusted_by_user_id: string | null;
   created_at: string;
+  is_demo?: boolean;
 }
 
 export interface KhataTransaction {
@@ -322,6 +328,7 @@ export interface KhataTransaction {
   performed_by_user_id: string | null;
   notes: string | null;
   created_at: string;
+  is_demo?: boolean;
 }
 
 export interface DailyHisaab {

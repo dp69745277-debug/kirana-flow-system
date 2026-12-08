@@ -22,11 +22,60 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json();
+    const action = String(body.action ?? "signup").trim().toLowerCase();
+    const phone = (body.phone ?? "").toString().replace(/\D/g, "");
+    if (!/^\d{10}$/.test(phone)) {
+      return new Response(JSON.stringify({ error: "Mobile number must be exactly 10 digits" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    if (action === "otp_login") {
+      const { data: consumed, error: consumeError } = await admin.rpc("consume_verified_otp", {
+        p_phone: phone,
+        p_purpose: "login",
+      });
+      if (consumeError || !consumed) {
+        return new Response(JSON.stringify({ error: "Please verify a fresh login OTP first." }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
+        type: "magiclink",
+        email: `${phone}@kirana.app`,
+      });
+      const tokenHash = linkData?.properties?.hashed_token;
+      if (linkError || !tokenHash) {
+        return new Response(JSON.stringify({ error: linkError?.message ?? "Could not create login session." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ token_hash: tokenHash, type: "magiclink" }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (action !== "signup") {
+      return new Response(JSON.stringify({ error: "Unsupported signup action" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const shopName = (body.shopName ?? "").toString().trim();
     const ownerName = (body.ownerName ?? "").toString().trim();
-    const phone = (body.phone ?? "").toString().replace(/\D/g, "");
-    const password = (body.password ?? "").toString();
-    const address = (body.address ?? "").toString().trim() || null;
+    const password = (body.password ?? "").toString() || randomPassword();
+    const city = (body.city ?? "").toString().trim() || null;
+    const state = (body.state ?? "").toString().trim() || null;
+    const address = (body.address ?? [city, state].filter(Boolean).join(", ")).toString().trim() || null;
+    const referralCode = (body.referralCode ?? "").toString().trim().toUpperCase();
     const rawType = (body.storeType ?? body.store_type ?? body.type ?? "").toString().trim().toLowerCase();
     if (!["retail", "wholesale", "mix", "hybrid", "mandi"].includes(rawType)) {
       return new Response(JSON.stringify({ error: `Invalid or missing store_type: "${rawType}"` }), {
@@ -43,14 +92,12 @@ Deno.serve(async (req: Request) => {
     const language = ["en", "mr", "hi", "hinglish"].includes(String(body.language ?? "")) ? String(body.language) : "en";
     const marketYard = (body.marketYard ?? "").toString().trim() || null;
     const galaNumber = (body.galaNumber ?? "").toString().trim() || null;
-    const city = (body.city ?? "").toString().trim() || null;
-    const state = (body.state ?? "").toString().trim() || null;
     const upiId = (body.upiId ?? "").toString().trim() || null;
     const gstin = (body.gstin ?? "").toString().trim() || null;
     const whatsappNumber = (body.whatsappNumber ?? "").toString().trim() || phone;
 
-    if (!shopName || !ownerName || !password) {
-      return new Response(JSON.stringify({ error: "Missing required fields" }), {
+    if (!shopName || !ownerName || !city || !state) {
+      return new Response(JSON.stringify({ error: "Shop name, owner name, city, and state are required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -61,17 +108,22 @@ Deno.serve(async (req: Request) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    if (password.length < 8) {
+    if (body.password && (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))) {
       return new Response(JSON.stringify({ error: "Password must be at least 8 characters, with a letter and a number" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+    if (referralCode) {
+      const { data: referral, error: referralError } = await admin.rpc("validate_referral_code", { p_code: referralCode });
+      if (referralError || !referral?.valid) {
+        return new Response(JSON.stringify({ error: referral?.reason ?? "Referral code is invalid or inactive." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
 
     // One auth user per store phone. Email is a derived login handle.
     const email = `${phone}@kirana.app`;
@@ -83,6 +135,17 @@ Deno.serve(async (req: Request) => {
     if (existing) {
       return new Response(JSON.stringify({ error: "This mobile number is already registered" }), {
         status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { data: consumed, error: consumeError } = await admin.rpc("consume_verified_otp", {
+      p_phone: phone,
+      p_purpose: "signup",
+    });
+    if (consumeError || !consumed) {
+      return new Response(JSON.stringify({ error: "Please verify a fresh signup OTP before continuing." }), {
+        status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -162,6 +225,11 @@ Deno.serve(async (req: Request) => {
     });
   }
 });
+
+function randomPassword(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (value) => (value % 36).toString(36)).join("") + "A7";
+}
 
 function defaultModulesForStoreType(storeType: string): Record<string, boolean> {
   const isMandi = storeType === "mandi";

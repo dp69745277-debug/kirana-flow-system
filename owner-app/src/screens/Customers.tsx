@@ -178,7 +178,7 @@ export default function Customers() {
     });
     generateKhataStatementPDF({
       store, customerName: selected.name, customerShop: selected.shop_name, customerPhone: selected.phone,
-      rangeLabel: label, openingBalance: 0, entries: rows, closingBalance: running,
+      rangeLabel: label, openingBalance: 0, entries: rows, closingBalance: running, appName: brand.app_name,
     });
   }
 
