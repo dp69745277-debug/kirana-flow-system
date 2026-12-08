@@ -29,10 +29,10 @@ function getRecognition() {
 }
 
 function hasWakeWord(text: string) {
-  return /^\s*(kiku|कीकू|किकू|किकु)\b/i.test(text.trim());
+  return /^(kiku|कीकू|किकू|किकु)(?=$|[\s,.:;!?])/i.test(text.trim());
 }
 
-export function KikuVoiceKhata({ visible }: { visible: boolean }) {
+export function KikuVoiceKhata({ visible, onOpen }: { visible: boolean; onOpen: () => void }) {
   const { store, user, isModuleEnabled } = useApp();
   const { speechLang } = useLanguage();
   const storeId = store?.id;
@@ -196,6 +196,26 @@ export function KikuVoiceKhata({ visible }: { visible: boolean }) {
     try { recognition.start(); } catch { setListening(false); setStatus('Could not start the microphone.'); }
   }
 
+  async function toggleVoiceMode() {
+    if (voiceMode) {
+      setVoiceMode(false);
+      setStatus('Kiku Voice Mode is off.');
+      return;
+    }
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setStatus('Microphone permission needs a secure HTTPS page and a supported browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+      setVoiceMode(true);
+      setStatus('Kiku is enabled and will listen while this app tab is open.');
+    } catch {
+      setStatus('Allow microphone access in the browser to enable Kiku.');
+    }
+  }
+
   async function undo() {
     if (!undoEntry) return;
     const { error } = await supabase.rpc('undo_kiku_voice_entry', { p_entry_id: undoEntry.id });
@@ -207,16 +227,18 @@ export function KikuVoiceKhata({ visible }: { visible: boolean }) {
     await refreshDrafts();
   }
 
-  if (!visible || !enabled || !storeId) return null;
+  if (!enabled || !storeId) return null;
   const goToLedger = () => window.dispatchEvent(new CustomEvent('kiku:open-ledger'));
   return (
-    <section className="border-b border-slate-100 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+    <>
+    {voiceMode && !visible && <button type="button" onClick={onOpen} className="fixed bottom-36 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-white/95 px-3 py-2 text-[11px] font-extrabold text-emerald-800 shadow-lg backdrop-blur dark:border-emerald-800 dark:bg-slate-900/95 dark:text-emerald-300 lg:bottom-20 lg:right-6"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />Kiku सुन रहा है</button>}
+    {visible && <section className="border-b border-slate-100 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><BookOpen size={17} /></div>
           <div><p className="text-xs font-extrabold text-slate-900 dark:text-white">Kiku Voice Khata</p><p className="text-[10px] text-slate-500">Hindi · Marathi · Hinglish · English</p></div>
         </div>
-        <button type="button" role="switch" aria-checked={voiceMode} onClick={() => setVoiceMode((value) => !value)} className={'relative h-6 w-11 shrink-0 rounded-full ' + (voiceMode ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700')}>
+        <button type="button" role="switch" aria-checked={voiceMode} onClick={() => void toggleVoiceMode()} className={'relative h-6 w-11 shrink-0 rounded-full ' + (voiceMode ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700')}>
           <span className={'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ' + (voiceMode ? 'translate-x-5' : 'translate-x-0.5')} />
         </button>
       </div>
@@ -230,6 +252,7 @@ export function KikuVoiceKhata({ visible }: { visible: boolean }) {
         <button type="button" onClick={goToLedger} className="flex w-full items-center justify-between text-left text-[11px] font-extrabold text-slate-800 dark:text-slate-100"><span>Voice Drafts (Pending Review)</span><span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">{pendingDrafts.length}</span></button>
         {pendingDrafts.slice(0, 3).map((draft) => <button key={draft.id} type="button" onClick={goToLedger} className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-2 text-left dark:bg-slate-800/60"><span className="min-w-0 truncate text-[10px] text-slate-600 dark:text-slate-300">{draft.wholesale_customers?.name || draft.wholesale_customers?.shop_name || 'Customer'} · {draft.created_by_name || 'Kiku'}</span><span className="shrink-0 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">{formatINR(draft.amount)}</span></button>)}
       </div>
-    </section>
+    </section>}
+    </>
   );
 }

@@ -202,7 +202,7 @@ export function AiMascotHelper() {
         )}
       </AnimatePresence>
 
-      <KikuVoiceKhata visible={open} />
+      <KikuVoiceKhata visible={open} onOpen={() => setOpen(true)} />
 
       {/* Floating Assistant Trigger Button */}
       <div className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-40">
