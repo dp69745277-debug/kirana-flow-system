@@ -3,9 +3,12 @@ import { CalendarDays, Calculator } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
+import { queueGoogleSheetSync } from '@/lib/googleSheets';
 import { Button, Input, Label, Card, MetricTile, MetricStrip, StatusPill, Panel, DataTable, Tr, Td, Spinner, useToast, EmptyState, ClickSpark } from '@/components/ui';
 import { formatINR, todayISO } from '@/lib/format';
 import type { DailyHisaab, KhataTransaction, StoreUser } from '@/lib/types';
+
+const DAILY_SUMMARY_HEADERS = ['Record Key', 'Date', 'Cash Sales', 'UPI / Online Sales', 'Auto Khata Sales', 'Expenses', 'Notes', 'Last Updated'];
 
 export default function Hisaab() {
   const { store, user } = useApp();
@@ -81,6 +84,12 @@ export default function Hisaab() {
       : await supabase.from('daily_hisaab').insert(payload);
     setBusy(false);
     if (error) return show(error.message, true);
+    if (store.google_sheet_webhook_url) {
+      const rowKey = `DailySummary:${store.id}:${date}`;
+      queueGoogleSheetSync(store.id, 'Daily Summary', DAILY_SUMMARY_HEADERS, [
+        rowKey, date, cashN, upiN, autoCredit, expensesN, notes.trim(), new Date().toISOString(),
+      ], rowKey);
+    }
     show('Daily summary saved');
     void load();
   }

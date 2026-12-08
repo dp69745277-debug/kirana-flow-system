@@ -12,6 +12,7 @@ import { DigitalPedhiCardModal } from '@/components/DigitalPedhiCardModal';
 import { LegalFooter } from '@/components/LegalPages';
 import type { PaymentGatewayProvider, PaymentGatewayMode } from '@/lib/types';
 import { getStorePersonality } from '@/lib/storeTheme';
+import type { PageKey } from '@/components/Shell';
 
 const TYPE_LABEL: Record<string, string> = {
   retail: 'Retail',
@@ -21,7 +22,7 @@ const TYPE_LABEL: Record<string, string> = {
   mandi: 'Distributor',
 };
 
-export default function Profile() {
+export default function Profile({ setPage }: { setPage: (page: PageKey) => void }) {
   const { store, user, isOwner, refresh, signOut } = useApp();
   const { t } = useLanguage();
   const { show, node: toastNode } = useToast();
@@ -247,6 +248,16 @@ export default function Profile() {
       </Card>
 
       <DigitalPedhiCardModal open={cardModalOpen} onClose={() => setCardModalOpen(false)} store={store} />
+
+      {isOwner && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div>
+            <h3 className="font-semibold text-slate-900 dark:text-slate-100">Backup &amp; Export</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Download a complete Excel copy or connect your own Google Sheet.</p>
+          </div>
+          <Button variant="secondary" onClick={() => setPage('backup')}>Open Backup &amp; Export</Button>
+        </Card>
+      )}
 
       {isOwner ? (
         <Card className="p-4 space-y-4">

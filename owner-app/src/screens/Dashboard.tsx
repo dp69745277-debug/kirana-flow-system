@@ -15,6 +15,8 @@ import {
   BookOpenCheck,
   Boxes,
   FileText,
+  Download,
+  FileScan,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -44,7 +46,7 @@ interface KhataTxSummaryRow {
   created_at: string;
 }
 
-export default function Dashboard({ setPage }: { setPage: (p: import('@/components/Shell').PageKey) => void }) {
+export default function Dashboard({ setPage, onScanPurchaseBill }: { setPage: (p: import('@/components/Shell').PageKey) => void; onScanPurchaseBill?: () => void }) {
   const { store, setStore, isOwner, isModuleEnabled } = useApp();
   const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
@@ -62,6 +64,7 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
   const [demoRowsPresent, setDemoRowsPresent] = useState(false);
   const [clearingDemo, setClearingDemo] = useState(false);
   const [demoBannerDismissed, setDemoBannerDismissed] = useState(false);
+  const [showMonthBackupReminder, setShowMonthBackupReminder] = useState(false);
 
   const storeTypeLower = store?.store_type?.toLowerCase() ?? 'retail';
   const personality = getStorePersonality(storeTypeLower);
@@ -71,6 +74,21 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
   const showBilling = isModuleEnabled('billing') || isModuleEnabled('customer_catalog');
   const showKhata = isModuleEnabled('khata');
   const showDispatch = isMandi && isModuleEnabled('truck_dispatch');
+  const reminderNow = new Date();
+  const reminderMonthKey = store ? `vf_month_backup_reminder:${store.id}:${reminderNow.getFullYear()}-${String(reminderNow.getMonth() + 1).padStart(2, '0')}` : '';
+
+  useEffect(() => {
+    if (!store || !isOwner || reminderNow.getDate() < 28) {
+      setShowMonthBackupReminder(false);
+      return;
+    }
+    setShowMonthBackupReminder(localStorage.getItem(reminderMonthKey) !== 'dismissed');
+  }, [isOwner, reminderMonthKey, store?.id]);
+
+  function dismissMonthBackupReminder() {
+    if (reminderMonthKey) localStorage.setItem(reminderMonthKey, 'dismissed');
+    setShowMonthBackupReminder(false);
+  }
 
   useEffect(() => {
     if (!store) return;
@@ -289,6 +307,18 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
           </div>
         </section>
       )}
+      {isOwner && reminderNow.getDate() >= 28 && showMonthBackupReminder && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 dark:border-emerald-900/60 dark:bg-emerald-950/25" aria-label="Month-end backup reminder">
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-emerald-900 dark:text-emerald-100">
+            <Download size={17} className="shrink-0" />
+            <span>Month-end reminder: Download your monthly Excel backup in 1 click.</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={() => setPage('backup')}>Download backup</Button>
+            <button type="button" onClick={dismissMonthBackupReminder} className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-white/80 dark:hover:bg-slate-800" aria-label="Dismiss reminder for this month"><X size={16} /></button>
+          </div>
+        </section>
+      )}
       {/* Store-Type Purpose & Identity Strip */}
       <div className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 ${personality.bannerClass}`}>
         <div className="flex items-center gap-2.5 min-w-0">
@@ -423,11 +453,13 @@ export default function Dashboard({ setPage }: { setPage: (p: import('@/componen
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
           {showBilling && wholesale && <QuickHubTile icon={<ShoppingCart size={21} />} label="Orders" onClick={() => setPage('orders')} accent={personality.hex} />}
           {showGodown && <QuickHubTile icon={<Package size={21} />} label="Inventory" onClick={() => setPage('inventory')} accent={personality.hex} />}
+          {isOwner && showGodown && <QuickHubTile icon={<FileScan size={21} />} label="Scan Purchase Bill" onClick={() => onScanPurchaseBill?.()} accent={personality.hex} />}
           {showKhata && <QuickHubTile icon={<BookOpenCheck size={21} />} label="Credit Ledger" onClick={() => setPage('customers')} accent={personality.hex} />}
           {isMandi && showDispatch && <QuickHubTile icon={<Truck size={21} />} label="Dispatch" onClick={() => setPage('dispatches')} accent={personality.hex} />}
           {isMandi && <QuickHubTile icon={<Users size={21} />} label="Connected Buyers" onClick={() => setPage('buyers')} accent={personality.hex} />}
           <QuickHubTile icon={<Truck size={21} />} label="Distributors" onClick={() => setPage('agencies')} accent={personality.hex} />
           {isOwner && (isModuleEnabled('billing') || isModuleEnabled('khata')) && <QuickHubTile icon={<CalendarDays size={21} />} label="Daily Summary" onClick={() => setPage('hisaab')} accent={personality.hex} />}
+          {isOwner && <QuickHubTile icon={<Download size={21} />} label="Backup & Export" onClick={() => setPage('backup')} accent={personality.hex} />}
           {isOwner && <QuickHubTile icon={<FileText size={21} />} label="Reports" onClick={() => setPage('reports')} accent={personality.hex} />}
         </div>
       </section>

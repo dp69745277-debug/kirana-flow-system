@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Settings2, ArrowDownToLine, ArrowUpFromLine, Package, Pencil, Trash2 } from 'lucide-react';
+import { FileScan, Plus, Search, Settings2, ArrowDownToLine, ArrowUpFromLine, Package, Pencil, Trash2 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
@@ -10,6 +10,7 @@ import { formatINR } from '@/lib/format';
 import { UNIT_TYPES, METRICS } from '@/lib/types';
 import type { Category, Agency, InventoryItem, StockTransaction, AuditLog } from '@/lib/types';
 import DeadStock from '@/screens/DeadStock';
+import { ScanPurchaseBillModal } from '@/components/ScanPurchaseBillModal';
 
 const emptyForm = {
   name: '', brand: '', category_id: '', default_agency_id: '',
@@ -18,7 +19,7 @@ const emptyForm = {
   wholesale_price: 0, retail_price: 0, is_visible_to_customers: true,
 };
 
-export default function Inventory() {
+export default function Inventory({ openScannerOnMount = false, onScannerCloseRequest }: { openScannerOnMount?: boolean; onScannerCloseRequest?: () => void } = {}) {
   const { store, user, isOwner, hasFeature } = useApp();
   const { t } = useLanguage();
   const { show, node: toastNode } = useToast();
@@ -49,6 +50,7 @@ export default function Inventory() {
   const [txReason, setTxReason] = useState('Retail Counter');
   const [txNotes, setTxNotes] = useState('');
   const [busy, setBusy] = useState(false);
+  const [scanBillOpen, setScanBillOpen] = useState(false);
 
   const wholesale = store?.store_type !== 'retail';
 
@@ -66,6 +68,7 @@ export default function Inventory() {
   }
 
   useEffect(() => { void load(); /* eslint-disable-next-line */ }, [store?.id]);
+  useEffect(() => { if (openScannerOnMount) setScanBillOpen(true); }, [openScannerOnMount]);
 
   const filtered = useMemo(() => items.filter((i) => {
     const hay = `${i.name} ${i.brand ?? ''}`.toLowerCase();
@@ -237,6 +240,7 @@ export default function Inventory() {
   return (
     <div className="space-y-4">
       {toastNode}
+      <ScanPurchaseBillModal open={scanBillOpen} onClose={() => { setScanBillOpen(false); onScannerCloseRequest?.(); }} onConfirmed={load} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161920] p-1 gap-1">
@@ -293,6 +297,7 @@ export default function Inventory() {
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
         <Button variant="secondary" onClick={() => setCatModal(true)}><Settings2 size={16} /></Button>
+        {isOwner && <Button variant="secondary" onClick={() => setScanBillOpen(true)} icon={<FileScan size={16} />}>Scan Purchase Bill</Button>}
         <Button onClick={openAdd}><Plus size={16} /> {t('inv.addItem')}</Button>
       </div>
 

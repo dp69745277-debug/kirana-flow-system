@@ -19,6 +19,8 @@ import { supabase } from '@/lib/supabase';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { useBrand } from '@/context/BrandContext';
 import { DefaultModulesCard } from '@/components/DefaultModulesCard';
+import { DatabaseBackupCleanup } from '@/components/DatabaseBackupCleanup';
+import { GeminiApiKeyCard } from '@/components/GeminiApiKeyCard';
 import { AdminsScreen } from '@/screens/Admins';
 import type { OtpProvider } from '@/lib/types';
 import {
@@ -838,6 +840,9 @@ export const SettingsScreen: React.FC = () => {
             </div>
           </Card>
         </form>
+
+        <GeminiApiKeyCard isSuperAdmin={isSuperAdmin} />
+        <DatabaseBackupCleanup isSuperAdmin={isSuperAdmin} />
 
         {/* 4. Default Modules by Type */}
         <DefaultModulesCard

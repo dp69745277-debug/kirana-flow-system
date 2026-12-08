@@ -25,6 +25,7 @@ import Reports from '@/screens/Reports';
 import Staff from '@/screens/Staff';
 import MyPlanScreen from '@/screens/MyPlan';
 import Profile from '@/screens/Profile';
+import BackupExport from '@/screens/BackupExport';
 import { Button, Card, Spinner } from '@/components/ui';
 
 function clearLocalSessionStorage() {
@@ -48,6 +49,7 @@ function Router() {
   const [page, setPage] = useState<PageKey>('dashboard');
   const [authStartMode, setAuthStartMode] = useState<'login' | 'register'>('login');
   const [signingOutOrphan, setSigningOutOrphan] = useState(false);
+  const [scanBillRequested, setScanBillRequested] = useState(false);
   const [cfReturnPending, setCfReturnPending] = useState<boolean>(() =>
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('cf_order_id')
   );
@@ -155,10 +157,11 @@ function Router() {
   if (page === 'plan' && !isOwner) setPage('dashboard');
   if (page === 'hisaab' && (!isOwner || (!isModuleEnabled('billing') && !isModuleEnabled('khata')))) setPage('dashboard');
   if (page === 'reports' && !isOwner) setPage('dashboard');
+  if (page === 'backup' && !isOwner) setPage('dashboard');
 
   const screens: Record<PageKey, React.ReactNode> = {
-    dashboard: isOwner ? <Dashboard setPage={setPage} /> : <StaffDashboard setPage={setPage} />,
-    inventory: <Inventory />,
+    dashboard: isOwner ? <Dashboard setPage={setPage} onScanPurchaseBill={() => { setScanBillRequested(true); setPage('inventory'); }} /> : <StaffDashboard setPage={setPage} />,
+    inventory: <Inventory openScannerOnMount={scanBillRequested} onScannerCloseRequest={() => setScanBillRequested(false)} />,
     orders: <Orders />,
     mandi: <MandiOrdering />,
     buyers: <ConnectedBuyers />,
@@ -170,7 +173,8 @@ function Router() {
     reports: <Reports />,
     staff: <Staff />,
     plan: <MyPlanScreen />,
-    profile: <Profile />,
+    profile: <Profile setPage={setPage} />,
+    backup: <BackupExport />,
   };
 
   return (

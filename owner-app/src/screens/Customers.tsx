@@ -3,6 +3,7 @@ import { Plus, MessageCircle, FileText, Phone, Users, Search } from 'lucide-reac
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
+import { queueGoogleSheetSync } from '@/lib/googleSheets';
 import {
   Button, Input, Select, Label, Card, Badge, Modal, EmptyState, Spinner, useToast, ConfirmDialog, cn,
   AnimatedContent, ClickSpark,
@@ -12,6 +13,8 @@ import { generateKhataStatementPDF } from '@/lib/pdf';
 import { useBrand } from '@/context/BrandContext';
 import { buildKhataReminderText } from '@/services/whatsapp';
 import type { WholesaleCustomer, KhataTransaction, Order, StoreUser, StaffPermissions } from '@/lib/types';
+
+const LEDGER_SHEET_HEADERS = ['Record Key', 'Entry Date', 'Customer', 'Customer Shop', 'Phone', 'Entry Type', 'Amount', 'Payment Mode', 'Balance After', 'Order ID', 'Notes'];
 
 export default function Customers() {
   const { store, user, isOwner, lang } = useApp();
@@ -143,6 +146,13 @@ export default function Customers() {
     }
     setBusy(false);
     if (error) return show(error.message, true);
+    if (store.google_sheet_webhook_url) {
+      const rowKey = `CustomerLedger:Manual:${store.id}:${crypto.randomUUID()}`;
+      queueGoogleSheetSync(store.id, 'Customer Ledger', LEDGER_SHEET_HEADERS, [
+        rowKey, new Date().toISOString(), selected.name, selected.shop_name, selected.phone,
+        khataType, amt, khataType === 'credit_payment' ? khataMode : '', newBal, '', khataNotes.trim(),
+      ], rowKey);
+    }
     setKhataModal(false); setKhataAmount(''); setKhataNotes('');
     show('Ledger entry recorded');
     void load();

@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Package, ShoppingCart, Users, Calculator,
   Truck, Skull, BarChart3, UserCog, Store as StoreIcon,
   Menu, X, LogOut, Copy, Check, QrCode, Navigation,
-  Warehouse, Handshake, Crown, Search,
+  Warehouse, Handshake, Crown, Search, Download,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useBrand } from '@/context/BrandContext';
@@ -25,7 +25,7 @@ import type { PriceAlert, InventoryItem, ModuleKey, StoreType } from '@/lib/type
 
 export type PageKey =
   | 'dashboard' | 'inventory' | 'orders' | 'mandi' | 'buyers' | 'dispatches' | 'customers' | 'hisaab'
-  | 'agencies' | 'deadstock' | 'reports' | 'staff' | 'plan' | 'profile';
+  | 'agencies' | 'deadstock' | 'reports' | 'staff' | 'plan' | 'profile' | 'backup';
 
 type NavGroup = 'core' | 'accounts' | 'insights' | 'account';
 
@@ -70,6 +70,7 @@ const NAV: NavItem[] = [
   { key: 'reports', labelKey: 'reports', dictKey: 'nav.reports', icon: <BarChart3 size={20} />, ownerOnly: true },
   { key: 'staff', labelKey: 'staff', dictKey: 'nav.staff', icon: <UserCog size={20} />, ownerOnly: true },
   { key: 'plan', labelKey: 'plan', dictKey: 'nav.plan', icon: <Crown size={20} />, ownerOnly: true },
+  { key: 'backup', labelKey: 'backup', dictKey: 'nav.backup', icon: <Download size={20} />, ownerOnly: true },
   { key: 'profile', labelKey: 'profile', dictKey: 'nav.profile', icon: <StoreIcon size={20} /> },
 ];
 

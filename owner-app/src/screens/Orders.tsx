@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Plus, ShoppingCart, Phone, MessageCircle, FileText, Trash2, QrCode, CheckCircle2, RefreshCw, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { supabase } from '@/lib/supabase';
+import { queueGoogleSheetSync } from '@/lib/googleSheets';
 import {
   Button, Input, Select, Label, Badge, MetricTile, MetricStrip, Modal, ConfirmDialog, EmptyState, Spinner, useToast, cn,
   AnimatedContent, ClickSpark,
@@ -20,6 +21,9 @@ const STATUS_FLOW: Record<string, { next: string; label: string }> = {
   seen: { next: 'packed', label: 'Mark Packed' },
   packed: { next: '', label: '' }, // branch depends on fulfillment_type
 };
+
+const ORDER_SHEET_HEADERS = ['Record Key', 'Order Number', 'Date', 'Customer', 'Shop', 'Phone', 'Status', 'Subtotal', 'Discount', 'Total', 'Paid', 'Ledger Amount', 'Payment Mode', 'Lines'];
+const LEDGER_SHEET_HEADERS = ['Record Key', 'Entry Date', 'Customer', 'Customer Shop', 'Phone', 'Entry Type', 'Amount', 'Payment Mode', 'Balance After', 'Order ID', 'Notes'];
 
 function statusBadge(s: Order['status']) {
   const map: Record<string, { tone: 'blue' | 'amber' | 'teal' | 'green' | 'red' | 'slate'; label: string }> = {
@@ -359,12 +363,19 @@ export default function Orders() {
     if (khata > 0) {
       const customer = customers.find((c) => c.id === settleOrder.customer_id);
       const newBal = (customer?.current_khata_balance ?? 0) + khata;
-      await supabase.from('khata_transactions').insert({
+      const ledgerResult = await supabase.from('khata_transactions').insert({
         store_id: store.id, customer_id: settleOrder.customer_id, order_id: settleOrder.id,
         type: 'debit_order', amount: khata, payment_mode: null, balance_after: newBal,
         performed_by_user_id: user.id, notes: settleOrder.order_number,
       });
       await supabase.from('wholesale_customers').update({ current_khata_balance: newBal }).eq('id', settleOrder.customer_id);
+      if (!ledgerResult.error && store.google_sheet_webhook_url && customer) {
+        const rowKey = `CustomerLedger:Order:${settleOrder.id}`;
+        queueGoogleSheetSync(store.id, 'Customer Ledger', LEDGER_SHEET_HEADERS, [
+          rowKey, new Date().toISOString(), customer.name, customer.shop_name, customer.phone,
+          'debit_order', khata, '', newBal, settleOrder.id, settleOrder.order_number,
+        ], rowKey);
+      }
     }
 
     // Only physical cash collection by staff goes to pending hisaab (owner approves it).
@@ -381,6 +392,15 @@ export default function Orders() {
       action: `Order ${settleOrder.order_number} delivered — ${formatINR(total)} (${actualPaymentMode})`,
       entity_type: 'order', entity_id: settleOrder.id,
     });
+    if (store.google_sheet_webhook_url) {
+      const customer = customers.find((c) => c.id === settleOrder.customer_id);
+      const rowKey = `Order:${settleOrder.id}`;
+      const lineSummary = lines.map((line) => `${line.item_name_snapshot} × ${line.quantity} @ ₹${line.final_unit_price}`).join(' | ');
+      queueGoogleSheetSync(store.id, 'Orders', ORDER_SHEET_HEADERS, [
+        rowKey, settleOrder.order_number, new Date().toISOString(), customer?.name ?? '', customer?.shop_name ?? '', customer?.phone ?? '',
+        'delivered', subtotal, discount, total, paid, khata, actualPaymentMode, lineSummary,
+      ], rowKey);
+    }
     setBusy(false);
     setSettleOrder(null);
     show('Order delivered & settled successfully');
@@ -437,6 +457,14 @@ export default function Orders() {
       store_id: store.id, actor_user_id: user.id,
       action: `Manual order ${orderNumber} created (${formatINR(subtotal)})`, entity_type: 'order', entity_id: orderData.id,
     });
+    if (store.google_sheet_webhook_url) {
+      const customer = customers.find((c) => c.id === newCustomer);
+      const rowKey = `Order:${orderData.id}`;
+      queueGoogleSheetSync(store.id, 'Orders', ORDER_SHEET_HEADERS, [
+        rowKey, orderNumber, orderData.created_at ?? new Date().toISOString(), customer?.name ?? '', customer?.shop_name ?? '', customer?.phone ?? '',
+        'placed', subtotal, 0, subtotal, 0, 0, '', linesPayload.map((line) => `${line.item_name_snapshot} × ${line.quantity} @ ₹${line.final_unit_price}`).join(' | '),
+      ], rowKey);
+    }
     setBusy(false);
     setCreateModal(false);
     setNewLines([{ item_id: '', quantity: '' }]);

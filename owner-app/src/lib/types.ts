@@ -150,6 +150,8 @@ export interface Store {
   referral_code_used?: string | null;
   admin_notes?: string | null;
   has_cleared_demo?: boolean;
+  google_sheet_webhook_url?: string | null;
+  google_sheet_last_synced_at?: string | null;
 }
 
 export interface FeatureFlags {
@@ -247,6 +249,8 @@ export interface StockTransaction {
   payment_status: string | null;
   notes: string | null;
   bill_photo_url: string | null;
+    invoice_number?: string | null;
+    gst_percent?: number | null;
   created_at: string;
 }
 
